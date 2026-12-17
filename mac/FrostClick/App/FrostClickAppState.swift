@@ -1,53 +1,39 @@
 import AppKit
+import Darwin
 import FinderSync
 import Foundation
 import Observation
 import ServiceManagement
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general
-    case newFile
-    case sendTo
-    case favorites
-    case folderIcons
-    case toolbox
-    case updates
+    case overview
+    case actions
+    case templates
+    case folders
+    case icons
+    case settings
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .general: return "通用设置"
-        case .newFile: return "新建文件"
-        case .sendTo: return "发送文件到…"
-        case .favorites: return "常用目录"
-        case .folderIcons: return "文件（夹）图标"
-        case .toolbox: return "工具箱"
-        case .updates: return "应用内更新"
+        case .overview: return "概览"
+        case .actions: return "右键动作"
+        case .templates: return "新建模板"
+        case .folders: return "目录直达"
+        case .icons: return "图标工坊"
+        case .settings: return "设置"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .general: return "gearshape.fill"
-        case .newFile: return "doc.badge.plus"
-        case .sendTo: return "arrow.right.doc.on.clipboard"
-        case .favorites: return "heart.fill"
-        case .folderIcons: return "folder.fill"
-        case .toolbox: return "square.grid.2x2.fill"
-        case .updates: return "arrow.down.circle.fill"
-        }
-    }
-
-    var badgeColor: NSColor {
-        switch self {
-        case .general: return .systemBlue
-        case .newFile: return .systemCyan
-        case .sendTo: return .systemGreen
-        case .favorites: return .systemPink
-        case .folderIcons: return .systemOrange
-        case .toolbox: return .systemPurple
-        case .updates: return .systemTeal
+        case .overview: return "square.grid.2x2"
+        case .actions: return "cursorarrow.click.2"
+        case .templates: return "doc.badge.plus"
+        case .folders: return "folder"
+        case .icons: return "sparkles.rectangle.stack"
+        case .settings: return "gearshape"
         }
     }
 }
@@ -55,12 +41,13 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class FrostClickAppState {
-    var selectedSection: SettingsSection = .general
+    var selectedSection: SettingsSection = .overview
     var showMenuBarIcon: Bool
     var settings: FrostClickSettings
     var extensionEnabled: Bool?
     var containerResolution: SharedContainerResolution = .unavailable(reason: "未检测")
     var rustVersionText: String = "读取中…"
+    var memoryFootprintMB: Double = 0
     var lastStatusMessage: String = "已就绪"
     var lastErrorMessage: String?
     var fileInfoItems: [FileInfoItemDetails] = []
@@ -91,10 +78,21 @@ final class FrostClickAppState {
         self.showMenuBarIcon = loadedSettings.general.showMenuBarIcon
 
         loadRustVersion()
-        refreshIntegrationStatus()
-        persistSettings(bumpRevision: false)
-        _ = queue.sweepExpiredRequests()
-        consumePendingQueue()
+        sampleMemoryFootprint()
+
+        // Run container initialization, stale file cleanup, and pending handoff asynchronously
+        // so launch never blocks the main thread.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.refreshIntegrationStatus(forceContainerProbe: false)
+            if !FileManager.default.fileExists(atPath: (try? self.store.settingsFileURL().path) ?? "") {
+                self.persistSettings(bumpRevision: false)
+            }
+            _ = self.store.sweepStaleTempFiles()
+            _ = self.queue.sweepExpiredRequests()
+            self.consumePendingQueue()
+            self.sampleMemoryFootprint()
+        }
 
         executor.onOpenSettings = { [weak self] in
             self?.onOpenSettingsWindow?()
@@ -140,9 +138,23 @@ final class FrostClickAppState {
         }
     }
 
-    func refreshIntegrationStatus() {
+    func refreshIntegrationStatus(forceContainerProbe: Bool = true) {
         extensionEnabled = FIFinderSyncController.isExtensionEnabled
-        containerResolution = store.resolveContainer()
+        containerResolution = store.resolveContainer(forceRefresh: forceContainerProbe)
+        sampleMemoryFootprint()
+    }
+
+    func sampleMemoryFootprint() {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size) / 4
+        let kerr: kern_return_t = withUnsafeMutablePointer(to: &info) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), intPtr, &count)
+            }
+        }
+        if kerr == KERN_SUCCESS {
+            memoryFootprintMB = Double(info.phys_footprint) / (1024.0 * 1024.0)
+        }
     }
 
     func setShowMenuBarIcon(_ enabled: Bool) {

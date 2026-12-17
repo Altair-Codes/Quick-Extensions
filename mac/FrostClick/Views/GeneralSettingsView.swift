@@ -2,30 +2,40 @@ import SwiftUI
 
 struct GeneralSettingsView: View {
     @Bindable var state: FrostClickAppState
+    @Bindable var updateManager: AppUpdateManager
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                Text("设置")
+                    .font(.largeTitle.weight(.bold))
+
                 startupCard
-                integrationCard
-                cloudTipCard
+                updateCard
                 permissionsCard
+                cloudTipCard
             }
-            .padding(20)
+            .padding(24)
         }
     }
 
     private var startupCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("启动与显示", systemImage: "paperplane.fill")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("启动、语言与作用范围", systemImage: "gearshape")
+                    .font(.headline)
+                Spacer()
+                StatusPill(text: state.settings.general.scopeMode.displayTitle, tone: .ice)
+            }
 
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
+            Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 12) {
                 GridRow {
                     Toggle("显示菜单栏图标", isOn: Binding(
                         get: { state.showMenuBarIcon },
                         set: { state.setShowMenuBarIcon($0) }
                     ))
+                    .toggleStyle(.switch)
+
                     Picker("语言", selection: Binding(
                         get: { state.settings.general.language },
                         set: { state.settings.general.language = $0; state.persistSettings() }
@@ -34,7 +44,7 @@ struct GeneralSettingsView: View {
                             Text(mode.displayTitle).tag(mode)
                         }
                     }
-                    .frame(width: 220)
+                    .frame(width: 230)
                 }
 
                 GridRow {
@@ -42,6 +52,8 @@ struct GeneralSettingsView: View {
                         get: { state.settings.general.launchAtLogin },
                         set: { state.setLaunchAtLogin($0) }
                     ))
+                    .toggleStyle(.switch)
+
                     Picker("使用范围", selection: Binding(
                         get: { state.settings.general.scopeMode },
                         set: { state.settings.general.scopeMode = $0; state.persistSettings() }
@@ -50,7 +62,7 @@ struct GeneralSettingsView: View {
                             Text(mode.displayTitle).tag(mode)
                         }
                     }
-                    .frame(width: 220)
+                    .frame(width: 230)
                 }
             }
 
@@ -58,6 +70,7 @@ struct GeneralSettingsView: View {
                 get: { state.settings.general.compactAllIntoSubmenu },
                 set: { state.settings.general.compactAllIntoSubmenu = $0; state.persistSettings() }
             ))
+            .toggleStyle(.switch)
 
             if state.settings.general.scopeMode == .customOnly {
                 Divider()
@@ -68,7 +81,7 @@ struct GeneralSettingsView: View {
                     Button("添加目录…") {
                         state.addCustomScopeFolder()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
                 }
 
                 if state.settings.general.customScopePaths.isEmpty {
@@ -95,103 +108,141 @@ struct GeneralSettingsView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(18)
         .frostGlassCard()
     }
 
-    private var integrationCard: some View {
+    private var updateCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Finder 扩展与配置同步", systemImage: "puzzlepiece.extension.fill")
+                Label("应用内更新（GitHub Releases）", systemImage: "arrow.down.circle")
                     .font(.headline)
                 Spacer()
-                Button("刷新状态") {
-                    state.refreshIntegrationStatus()
-                }
-                .buttonStyle(.bordered)
+                StatusPill(
+                    text: "v\(updateManager.currentVersion) (Build \(updateManager.currentBuild) · \(updateManager.currentArch))",
+                    tone: .neutral
+                )
             }
 
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                GridRow {
-                    Text("Finder Sync 扩展")
-                        .foregroundStyle(.secondary)
-                    HStack(spacing: 10) {
-                        Label(
-                            state.extensionEnabled == true ? "已启用" : "未启用（请在系统设置勾选霜键）",
-                            systemImage: state.extensionEnabled == true ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
-                        )
-                        .foregroundStyle(state.extensionEnabled == true ? .green : .orange)
-                        Button("打开扩展设置…") {
-                            state.openExtensionSettings()
-                        }
-                        .buttonStyle(.link)
-                    }
-                }
-
-                GridRow {
-                    Text("共享配置存储")
-                        .foregroundStyle(.secondary)
-                    switch state.containerResolution {
-                    case let .appGroup(url):
-                        Label("App Group 已就绪（\(url.lastPathComponent)）", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    case let .applicationSupport(url):
-                        Label("共享目录已就绪（\(url.path)）", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    case let .unavailable(reason):
-                        Label("不可用：\(reason)", systemImage: "xmark.octagon.fill")
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                GridRow {
-                    Text("Rust 核心引擎")
-                        .foregroundStyle(.secondary)
-                    Text(state.rustVersionText)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .padding(16)
-        .frostGlassCard()
-    }
-
-    private var cloudTipCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("在桌面、iCloud 或 OneDrive 文件夹中使用说明", systemImage: "icloud.fill")
-                .font(.headline)
-            Text("Apple 的 Finder Sync 扩展在 iCloud Drive、OneDrive 等同步盘目录中可能被系统其它同步扩展接管右键菜单。若某目录未显示霜键直接右键，可通过 Finder「服务 → 用霜键打开…」或右上角霜键菜单栏图标快捷执行动作，我们严格遵守系统规则、绝不注入 Finder 或模拟按键。")
-                .font(.callout)
+            Text("更新源：https://github.com/\(UpdateConstants.repositoryOwner)/\(UpdateConstants.repositoryName)/releases")
+                .font(.caption.monospaced())
                 .foregroundStyle(.secondary)
 
-            if !state.serviceReceivedURLs.isEmpty {
-                Divider()
-                Text("最近从「服务」收到 \(state.serviceReceivedURLs.count) 项：\(state.serviceReceivedURLs.map(\.lastPathComponent).joined(separator: "、"))")
-                    .font(.caption)
-                    .foregroundStyle(.cyan)
+            switch updateManager.phase {
+            case .idle:
+                if let checked = updateManager.lastCheckedAt {
+                    Text("上次检查：\(checked.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            case .checking:
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("正在拉取最新 update-manifest.json …")
+                        .font(.callout)
+                }
+            case let .upToDate(ver):
+                Label("当前已安装最新版本（v\(ver)）。", systemImage: "checkmark.seal.fill")
+                    .font(.callout)
+                    .foregroundStyle(.green)
+            case let .available(manifest, asset):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("发现新版本 v\(manifest.version) (Build \(manifest.build)) · \(ByteCountFormatter.string(fromByteCount: Int64(asset.sizeBytes), countStyle: .file))")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.cyan)
+                    if !manifest.releaseNotes.isEmpty {
+                        Text(manifest.releaseNotes)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 10) {
+                        Button("立即下载更新并重启") {
+                            Task { await updateManager.downloadAndInstallUpdate() }
+                        }
+                        .buttonStyle(FrostPrimaryPillButtonStyle())
+                        Button("在浏览器查看 Releases") {
+                            updateManager.openReleasesPage()
+                        }
+                        .buttonStyle(FrostSecondaryPillButtonStyle())
+                    }
+                }
+            case let .downloading(progress):
+                ProgressView(value: progress) {
+                    Text("正在下载更新包：\(Int(progress * 100))%")
+                        .font(.callout)
+                }
+            case .verifying:
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("正在校验 SHA-256 与代码签名…")
+                }
+            case .installing:
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("正在原子替换并重启…")
+                }
+            case let .failed(msg):
+                Label(msg, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+            }
+
+            HStack {
+                Toggle("启动时自动检查更新", isOn: $updateManager.autoCheckOnLaunch)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                Spacer()
+                Button("检查更新") {
+                    Task { await updateManager.checkForUpdates(silent: false) }
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                .disabled(updateManager.phase.isBusy)
             }
         }
-        .padding(16)
+        .padding(18)
         .frostGlassCard()
     }
 
     private var permissionsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("系统权限与目录访问", systemImage: "key.fill")
-                .font(.headline)
-            Text("对「废纸篓」、外置加密卷或受系统保护的文件夹执行删除、写入权限变更或改图标时，若系统弹出拒绝提示，可在系统设置中为 FrostClick 开启「完全磁盘访问权限」或单独授权。")
+            HStack {
+                Label("系统权限与 Rust 安全核心", systemImage: "key")
+                    .font(.headline)
+                Spacer()
+                StatusPill(text: state.rustVersionText, tone: .neutral)
+            }
+
+            Text("对「废纸篓」、外置卷或受系统保护目录执行彻底删除、写入权限变更或换标时，若系统提示权限不足，可按需开启「完全磁盘访问权限」。")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button("打开完全磁盘访问权限设置…") {
+
+            HStack(spacing: 10) {
+                Button("打开系统扩展设置…") {
+                    state.openExtensionSettings()
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                Button("打开完全磁盘访问权限…") {
                     state.openFullDiskAccessSettings()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                Spacer()
             }
         }
-        .padding(16)
+        .padding(18)
+        .frostGlassCard()
+    }
+
+    private var cloudTipCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("桌面、iCloud 与 OneDrive 使用说明", systemImage: "icloud")
+                .font(.headline)
+            Text("Apple 的 Finder Sync 扩展在 iCloud Drive、OneDrive 等同步盘目录中可能被其它同步扩展接管右键菜单。遇到此类目录时，可使用 Finder「服务 → 用霜键打开…」或右上角菜单栏图标快捷执行。")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .padding(18)
         .frostGlassCard()
     }
 }

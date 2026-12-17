@@ -76,6 +76,8 @@ public struct RegisteredScopeList: Codable, Equatable, Sendable {
 public final class SharedContainerStore {
     public let appGroupIdentifier: String
     private let overrideRootURL: URL?
+    private let resolutionLock = NSLock()
+    private var cachedResolution: SharedContainerResolution?
 
     public init(
         appGroupIdentifier: String = FrostClickConstants.resolvedAppGroupIdentifier(),
@@ -97,26 +99,66 @@ public final class SharedContainerStore {
         return FileManager.default.homeDirectoryForCurrentUser
     }
 
-    public func resolveContainer() -> SharedContainerResolution {
+    public func invalidateResolutionCache() {
+        resolutionLock.lock()
+        cachedResolution = nil
+        resolutionLock.unlock()
+    }
+
+    public func resolveContainer(forceRefresh: Bool = false) -> SharedContainerResolution {
         if let overrideRootURL {
             return .applicationSupport(overrideRootURL)
         }
 
+        resolutionLock.lock()
+        if !forceRefresh, let cached = cachedResolution {
+            resolutionLock.unlock()
+            return cached
+        }
+        resolutionLock.unlock()
+
+        let resolved: SharedContainerResolution
         // Only use App Group if both containerURL exists AND a real write probe succeeds (prevents EPERM on Ad-hoc builds).
         if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
             let probeDir = groupURL.appendingPathComponent("FrostClick", isDirectory: true)
             if probeWritableDirectory(probeDir) {
-                return .appGroup(groupURL)
+                resolved = .appGroup(groupURL)
+            } else {
+                resolved = resolveApplicationSupportFallback()
             }
+        } else {
+            resolved = resolveApplicationSupportFallback()
         }
 
+        resolutionLock.lock()
+        cachedResolution = resolved
+        resolutionLock.unlock()
+        return resolved
+    }
+
+    private func resolveApplicationSupportFallback() -> SharedContainerResolution {
         let appSupportRoot = Self.realUserHomeURL()
             .appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true)
         if probeWritableDirectory(appSupportRoot) {
             return .applicationSupport(appSupportRoot)
         }
-
         return .unavailable(reason: "无法写入 \(appSupportRoot.path)")
+    }
+
+    /// Removes orphaned `.tmp-*` staging files left behind by interrupted writes or crashes.
+    @discardableResult
+    public func sweepStaleTempFiles() -> Int {
+        guard let dir = try? containerDirectory(),
+              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
+            return 0
+        }
+        var removed = 0
+        for file in files where file.lastPathComponent.contains(".tmp-") {
+            if (try? FileManager.default.removeItem(at: file)) != nil {
+                removed += 1
+            }
+        }
+        return removed
     }
 
     private func probeWritableDirectory(_ dir: URL) -> Bool {

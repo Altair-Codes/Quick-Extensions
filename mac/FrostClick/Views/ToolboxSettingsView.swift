@@ -1,86 +1,118 @@
 import SwiftUI
 
 struct ToolboxSettingsView: View {
+    enum FilterTab: String, CaseIterable {
+        case all = "全部"
+        case apps = "进入 App"
+        case fileOps = "文件工具"
+        case system = "图片与权限"
+    }
+
     @Bindable var state: FrostClickAppState
+    @State private var activeFilter: FilterTab = .all
+    @State private var searchQuery: String = ""
     @State private var selectedID: String?
     @State private var editingID: String?
     @State private var editingName: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Text("启用").frame(width: 44, alignment: .leading)
-                Text("图标").frame(width: 36, alignment: .leading)
-                Text("显示名称（双击编辑 / 拖动排序）")
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                Text("右键动作")
+                    .font(.largeTitle.weight(.bold))
                 Spacer()
-                Text("选项").frame(width: 190, alignment: .leading)
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.top, 14)
+                TextField("搜索动作…", text: $searchQuery)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 170)
 
-            List(selection: $selectedID) {
-                ForEach($state.settings.toolbox.items) { $item in
-                    HStack(spacing: 12) {
-                        Toggle("", isOn: Binding(
-                            get: { item.enabled },
-                            set: { item.enabled = $0; state.persistSettings() }
-                        ))
-                        .labelsHidden()
-                        .frame(width: 44, alignment: .leading)
-
-                        Image(nsImage: FolderIconRenderer.menuIcon(forToolbox: item, size: 20))
-                            .resizable()
-                            .frame(width: 20, height: 20)
-                            .frame(width: 36, alignment: .leading)
-
-                        if editingID == item.id {
-                            TextField("动作名称", text: $editingName, onCommit: {
-                                let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                if !trimmed.isEmpty {
-                                    item.displayName = trimmed
-                                    state.persistSettings()
-                                }
-                                editingID = nil
-                            })
-                            .textFieldStyle(.roundedBorder)
-                            .onExitCommand { editingID = nil }
-                        } else {
-                            Text(item.displayName)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                                .onTapGesture(count: 2) {
-                                    editingName = item.displayName
-                                    editingID = item.id
-                                }
-                        }
-
-                        optionControl(for: $item)
-                            .frame(width: 190, alignment: .leading)
+                Picker("分类", selection: $activeFilter) {
+                    ForEach(FilterTab.allCases, id: \.self) { tab in
+                        Text(tab.rawValue).tag(tab)
                     }
-                    .padding(.vertical, 3)
-                    .tag(item.id)
                 }
-                .onMove { indices, newOffset in
-                    state.settings.toolbox.items.move(fromOffsets: indices, toOffset: newOffset)
-                    state.persistSettings()
-                }
+                .pickerStyle(.segmented)
+                .frame(width: 280)
             }
-            .listStyle(.inset(alternatesRowBackgrounds: true))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 1)
-            )
+            .padding(.top, 24)
+
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    Text("启用").frame(width: 48, alignment: .leading)
+                    Text("图标").frame(width: 32, alignment: .leading)
+                    Text("名称（双击改名）")
+                    Spacer()
+                    Text("选项 / 路径").frame(width: 200, alignment: .leading)
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+
+                Divider()
+
+                List(selection: $selectedID) {
+                    ForEach($state.settings.toolbox.items) { $item in
+                        if matchesFilter(item) {
+                            HStack(spacing: 12) {
+                                Toggle("", isOn: Binding(
+                                    get: { item.enabled },
+                                    set: { item.enabled = $0; state.persistSettings() }
+                                ))
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .frame(width: 48, alignment: .leading)
+
+                                Image(nsImage: FolderIconRenderer.menuIcon(forToolbox: item, size: 20))
+                                    .resizable()
+                                    .frame(width: 20, height: 20)
+                                    .frame(width: 32, alignment: .leading)
+
+                                if editingID == item.id {
+                                    TextField("动作名称", text: $editingName, onCommit: {
+                                        let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        if !trimmed.isEmpty {
+                                            item.displayName = trimmed
+                                            state.persistSettings()
+                                        }
+                                        editingID = nil
+                                    })
+                                    .textFieldStyle(.roundedBorder)
+                                    .onExitCommand { editingID = nil }
+                                } else {
+                                    Text(item.displayName)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture(count: 2) {
+                                            editingName = item.displayName
+                                            editingID = item.id
+                                        }
+                                }
+
+                                optionControl(for: $item)
+                                    .frame(width: 200, alignment: .leading)
+                            }
+                            .padding(.vertical, 3)
+                            .tag(item.id)
+                        }
+                    }
+                    .onMove { indices, newOffset in
+                        guard searchQuery.isEmpty && activeFilter == .all else { return }
+                        state.settings.toolbox.items.move(fromOffsets: indices, toOffset: newOffset)
+                        state.persistSettings()
+                    }
+                }
+                .listStyle(.inset)
+            }
+            .frostGlassCard()
 
             HStack(spacing: 10) {
-                Button("新建进入 app…") {
+                Button("添加应用 (.app)…") {
                     state.addOpenAppAction()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FrostPrimaryPillButtonStyle())
 
-                Button("删除") {
+                Button("移除应用") {
                     if let selectedID,
                        let target = state.settings.toolbox.items.first(where: { $0.id == selectedID }),
                        target.kind == .openApp {
@@ -89,41 +121,61 @@ struct ToolboxSettingsView: View {
                         state.persistSettings()
                     }
                 }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
                 .disabled(!canDeleteSelectedApp)
 
                 Spacer()
 
-                Button("重置") {
+                Button("重置默认") {
                     state.resetToolbox()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FrostSecondaryPillButtonStyle())
             }
 
-            Grid(alignment: .leading, horizontalSpacing: 36, verticalSpacing: 8) {
-                GridRow {
-                    Toggle("显示图标", isOn: Binding(
-                        get: { state.settings.toolbox.showIcons },
-                        set: { state.settings.toolbox.showIcons = $0; state.persistSettings() }
-                    ))
-                    Toggle("合并显示图片转换右键菜单", isOn: Binding(
-                        get: { state.settings.toolbox.mergeImageConvertSubmenu },
-                        set: { state.settings.toolbox.mergeImageConvertSubmenu = $0; state.persistSettings() }
-                    ))
-                }
-                GridRow {
-                    Toggle("合并显示文件（夹）右键菜单", isOn: Binding(
-                        get: { state.settings.toolbox.mergeFileActionsSubmenu },
-                        set: { state.settings.toolbox.mergeFileActionsSubmenu = $0; state.persistSettings() }
-                    ))
-                    Toggle("合并显示进入 app 右键菜单", isOn: Binding(
-                        get: { state.settings.toolbox.mergeOpenAppSubmenu },
-                        set: { state.settings.toolbox.mergeOpenAppSubmenu = $0; state.persistSettings() }
-                    ))
-                }
+            HStack(spacing: 20) {
+                Toggle("显示图标", isOn: Binding(
+                    get: { state.settings.toolbox.showIcons },
+                    set: { state.settings.toolbox.showIcons = $0; state.persistSettings() }
+                ))
+                Toggle("合并工具箱子菜单", isOn: Binding(
+                    get: { state.settings.toolbox.mergeFileActionsSubmenu },
+                    set: { state.settings.toolbox.mergeFileActionsSubmenu = $0; state.persistSettings() }
+                ))
+                Toggle("合并进入 App 子菜单", isOn: Binding(
+                    get: { state.settings.toolbox.mergeOpenAppSubmenu },
+                    set: { state.settings.toolbox.mergeOpenAppSubmenu = $0; state.persistSettings() }
+                ))
+                Toggle("合并图片转换子菜单", isOn: Binding(
+                    get: { state.settings.toolbox.mergeImageConvertSubmenu },
+                    set: { state.settings.toolbox.mergeImageConvertSubmenu = $0; state.persistSettings() }
+                ))
             }
-            .padding(.bottom, 12)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(14)
+            .frostGlassCard(cornerRadius: 12)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 24)
+    }
+
+    private func matchesFilter(_ item: ToolboxActionItem) -> Bool {
+        if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let q = searchQuery.lowercased()
+            if !item.displayName.lowercased().contains(q) && !(item.appPath?.lowercased().contains(q) ?? false) {
+                return false
+            }
+        }
+        switch activeFilter {
+        case .all:
+            return true
+        case .apps:
+            return item.kind == .openApp
+        case .fileOps:
+            return [.copyPath, .copyFilename, .addFavorite, .fileInfo, .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop].contains(item.kind)
+        case .system:
+            return [.setWallpaper, .printFile, .convertImage, .grantWritePermission, .toggleHidden, .permanentDelete].contains(item.kind)
+        }
     }
 
     private var canDeleteSelectedApp: Bool {
@@ -142,8 +194,8 @@ struct ToolboxSettingsView: View {
                 get: { item.wrappedValue.optionValue ?? "hide" },
                 set: { item.wrappedValue.optionValue = $0; state.persistSettings() }
             )) {
-                Text("剪切时不隐藏选中的文件").tag("hide")
-                Text("粘贴时移动选中项目").tag("move")
+                Text("剪切时不隐藏文件").tag("hide")
+                Text("粘贴时移动项目").tag("move")
             }
             .labelsHidden()
         case .permanentDelete:

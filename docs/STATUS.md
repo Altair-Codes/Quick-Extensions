@@ -54,11 +54,11 @@
    - 已保留 `dist/FrostClick.app`（`12M`，已被 `.gitignore` 忽略）供 T01 真机点测
    - 已删除 `build/` 与 `target/` 全部中间编译缓存
 
-## 新增交付：v0.2.0 全功能正式版与扩展共享修复
+## 新增交付：v0.3.0 原创极简 Bento 界面、新图标与卡顿根治
 
-- **修复扩展通信 `EPERM`**：[FrostClickFinder.entitlements](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FrostClickFinder.entitlements) 在保持 `app-sandbox = true` 的同时加入 `temporary-exception.files.home-relative-path.read-write`（`/Library/Application Support/FrostClick/`）；[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 通过 POSIX `getpwuid` 解析真实用户主目录并实测可写性，根治 Ad-hoc 包无法写入 `Group Containers` 的报错。
-- **全功能分栏设置与右键工具箱**：新增 [FrostClickSettings.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickSettings.swift)、[FolderIconRenderer.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FolderIconRenderer.swift)、[ActionExecutionEngine.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/ActionExecutionEngine.swift)、[OfficeTemplateFactory.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/OfficeTemplateFactory.swift)、[FolderIconService.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/FolderIconService.swift) 及 7 大设置页面与文件信息浮窗。
-- **自动化验证（v0.2.1）**：修复 `v0.2.0` 启动时 `MenuBarExtra(..., isInserted:)` 回调触发 `@Observable` 1,716 层同步递归栈溢出问题（拆分独立 `showMenuBarIcon`、幂等去重、异步派发及 `persistSettings` 防重入）；Rust 18 项单测通过；`xcodebuild test` 共 **13** 项全通过；并完成 `v0.2.1` 实机拉起冒烟测试（4 秒存活无闪退、`settings.json` 正常生成）。
+- **卡顿与内存优化**：[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 新增进程级容器路径缓存（消除重复磁盘探针写入）与 `.tmp-*` 孤儿文件清扫；[FolderIconRenderer.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FolderIconRenderer.swift) 全面接入 `NSCache` 与现代 `drawingHandler`；[FrostClickAppState.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickAppState.swift) 将初始化清理异步化并读取真实 `phys_footprint`。
+- **全新原创界面与透明圆角新 Logo**：重做无黑框透明超椭圆冰蓝液态玻璃图标（[generate-app-icon.sh](file:///Users/songh/Documents/personal-project-folder/frost-click/scripts/generate-app-icon.sh)）；重构 6 页极简 Apple 原生界面（[OverviewDashboardView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/OverviewDashboardView.swift)、[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MainSettingsView.swift)、[FoldersHubView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FoldersHubView.swift) 等）。
+- **自动化与冒烟实测（v0.3.0）**：Rust 18 项单测通过；`xcodebuild test` 共 **13** 项全通过；真机拉起 `dist/FrostClick.app` 冒烟 4 秒存活（`CPU 1.4%`、`RSS 125,760 KB`，无残留 `.tmp-*` 临时文件）。
 
 ### 未测场景与下一步
 

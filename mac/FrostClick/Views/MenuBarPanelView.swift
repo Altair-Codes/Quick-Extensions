@@ -20,7 +20,7 @@ struct MenuBarPanelView: View {
 
             if case let .available(manifest, _) = updateManager.phase {
                 Button {
-                    state.selectedSection = .updates
+                    state.selectedSection = .settings
                     openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                 } label: {
@@ -77,7 +77,7 @@ struct MenuBarPanelView: View {
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 Button("检查更新") {
-                    state.selectedSection = .updates
+                    state.selectedSection = .settings
                     openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                     Task {

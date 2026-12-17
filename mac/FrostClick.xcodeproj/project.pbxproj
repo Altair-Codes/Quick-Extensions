@@ -46,11 +46,10 @@
 		FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000150000000000000001 /* MenuBarPanelView.swift */; };
 		FC1000250000000000000001 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000260000000000000001 /* GeneralSettingsView.swift */; };
 		FC1000260000000000000001 /* NewFileSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000270000000000000001 /* NewFileSettingsView.swift */; };
-		FC1000270000000000000001 /* SendToSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000280000000000000001 /* SendToSettingsView.swift */; };
-		FC1000280000000000000001 /* FavoritesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000290000000000000001 /* FavoritesSettingsView.swift */; };
+		FC1000270000000000000001 /* FoldersHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000280000000000000001 /* FoldersHubView.swift */; };
+		FC1000280000000000000001 /* OverviewDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000290000000000000001 /* OverviewDashboardView.swift */; };
 		FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000300000000000000001 /* FolderIconSettingsView.swift */; };
 		FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000310000000000000001 /* ToolboxSettingsView.swift */; };
-		FC1000310000000000000001 /* UpdatesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000320000000000000001 /* UpdatesSettingsView.swift */; };
 		FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000330000000000000001 /* FileInfoWindowView.swift */; };
 
 		FC1000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC2000160000000000000001 /* Assets.xcassets */; };
@@ -144,11 +143,10 @@
 		FC2000150000000000000001 /* MenuBarPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanelView.swift; sourceTree = "<group>"; };
 		FC2000260000000000000001 /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
 		FC2000270000000000000001 /* NewFileSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFileSettingsView.swift; sourceTree = "<group>"; };
-		FC2000280000000000000001 /* SendToSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendToSettingsView.swift; sourceTree = "<group>"; };
-		FC2000290000000000000001 /* FavoritesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesSettingsView.swift; sourceTree = "<group>"; };
+		FC2000280000000000000001 /* FoldersHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldersHubView.swift; sourceTree = "<group>"; };
+		FC2000290000000000000001 /* OverviewDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewDashboardView.swift; sourceTree = "<group>"; };
 		FC2000300000000000000001 /* FolderIconSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderIconSettingsView.swift; sourceTree = "<group>"; };
 		FC2000310000000000000001 /* ToolboxSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxSettingsView.swift; sourceTree = "<group>"; };
-		FC2000320000000000000001 /* UpdatesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesSettingsView.swift; sourceTree = "<group>"; };
 		FC2000330000000000000001 /* FileInfoWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInfoWindowView.swift; sourceTree = "<group>"; };
 
 		FC2000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -283,11 +281,10 @@
 				FC2000150000000000000001 /* MenuBarPanelView.swift */,
 				FC2000260000000000000001 /* GeneralSettingsView.swift */,
 				FC2000270000000000000001 /* NewFileSettingsView.swift */,
-				FC2000280000000000000001 /* SendToSettingsView.swift */,
-				FC2000290000000000000001 /* FavoritesSettingsView.swift */,
+				FC2000280000000000000001 /* FoldersHubView.swift */,
+				FC2000290000000000000001 /* OverviewDashboardView.swift */,
 				FC2000300000000000000001 /* FolderIconSettingsView.swift */,
 				FC2000310000000000000001 /* ToolboxSettingsView.swift */,
-				FC2000320000000000000001 /* UpdatesSettingsView.swift */,
 				FC2000330000000000000001 /* FileInfoWindowView.swift */,
 			);
 			path = Views;
@@ -519,11 +516,10 @@
 				FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */,
 				FC1000250000000000000001 /* GeneralSettingsView.swift in Sources */,
 				FC1000260000000000000001 /* NewFileSettingsView.swift in Sources */,
-				FC1000270000000000000001 /* SendToSettingsView.swift in Sources */,
-				FC1000280000000000000001 /* FavoritesSettingsView.swift in Sources */,
+				FC1000270000000000000001 /* FoldersHubView.swift in Sources */,
+				FC1000280000000000000001 /* OverviewDashboardView.swift in Sources */,
 				FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */,
 				FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */,
-				FC1000310000000000000001 /* UpdatesSettingsView.swift in Sources */,
 				FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

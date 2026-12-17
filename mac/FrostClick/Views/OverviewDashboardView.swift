@@ -1,0 +1,352 @@
+import SwiftUI
+
+struct OverviewDashboardView: View {
+    @Bindable var state: FrostClickAppState
+    @Bindable var updateManager: AppUpdateManager
+
+    private let columns = [
+        GridItem(.flexible(minimum: 300), spacing: 16, alignment: .top),
+        GridItem(.flexible(minimum: 300), spacing: 16, alignment: .top),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .center) {
+                    Text("概览")
+                        .font(.largeTitle.weight(.bold))
+                    Spacer()
+                    StatusPill(
+                        text: osPlatformBadgeText,
+                        tone: .ice,
+                        useLiquidGlass: true
+                    )
+                }
+
+                LazyVGrid(columns: columns, spacing: 16) {
+                    finderExtensionCard
+                    templatesSummaryCard
+                    foldersSummaryCard
+                    toolboxSummaryCard
+                    iconWorkshopCard
+                    runtimeAndUpdateCard
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private var osPlatformBadgeText: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        if #available(macOS 26.0, *) {
+            return "macOS \(v.majorVersion).\(v.minorVersion) · 液态玻璃"
+        }
+        return "macOS \(v.majorVersion).\(v.minorVersion) · 原生材质"
+    }
+
+    private var finderExtensionCard: some View {
+        let enabled = state.extensionEnabled == true
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Finder 右键扩展", systemImage: "cursorarrow.click.2")
+                    .font(.headline)
+                Spacer()
+                StatusPill(
+                    text: enabled ? "已启用" : "未启用",
+                    tone: enabled ? .green : .red
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("作用范围：\(state.settings.general.scopeMode.displayTitle)")
+                    .font(.subheadline.weight(.medium))
+                Text(containerSummaryText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 8) {
+                if !enabled {
+                    Button("打开扩展设置") {
+                        state.openExtensionSettings()
+                    }
+                    .buttonStyle(FrostPrimaryPillButtonStyle())
+                } else {
+                    Button("打开扩展设置") {
+                        state.openExtensionSettings()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                }
+
+                Button("刷新状态") {
+                    state.refreshIntegrationStatus(forceContainerProbe: true)
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                Spacer()
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var templatesSummaryCard: some View {
+        let enabledTemplates = state.settings.newFile.templates.filter(\.enabled)
+        let previewNames = enabledTemplates.prefix(5).map(\.name).joined(separator: "、")
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("新建文件模板", systemImage: "doc.badge.plus")
+                    .font(.headline)
+                Spacer()
+                StatusPill(text: "已启用 \(enabledTemplates.count) 项", tone: .ice)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(previewNames.isEmpty ? "暂未启用模板" : previewNames)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(2)
+                Text("Rust 独占防覆盖创建 · 自动顺延命名（未命名.md → 未命名 2.md）")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Toggle("提示音", isOn: Binding(
+                    get: { state.settings.newFile.playSound },
+                    set: { state.settings.newFile.playSound = $0; state.persistSettings() }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                Spacer()
+
+                Button("管理模板") {
+                    state.selectedSection = .templates
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var foldersSummaryCard: some View {
+        let favCount = state.settings.favorites.items.count
+        let sendCount = state.settings.sendTo.destinations.count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("目录直达与传输", systemImage: "folder")
+                    .font(.headline)
+                Spacer()
+                StatusPill(
+                    text: state.settings.favorites.enabled ? "运行中" : "已停用",
+                    tone: state.settings.favorites.enabled ? .green : .neutral
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("常用目录 \(favCount) 个 · 发送目标 \(sendCount) 个")
+                    .font(.subheadline.weight(.medium))
+                Text("支持在 Finder 右键直达目录，或一键移动 / 复制文件到指定文件夹。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Toggle("启用常用目录", isOn: Binding(
+                    get: { state.settings.favorites.enabled },
+                    set: { state.settings.favorites.enabled = $0; state.persistSettings() }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                Spacer()
+
+                Button("进入目录直达") {
+                    state.selectedSection = .folders
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var toolboxSummaryCard: some View {
+        let activeTools = state.settings.toolbox.items.filter(\.enabled)
+        let activeApps = activeTools.filter { $0.kind == .openApp }.prefix(3).map(\.displayName)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("右键动作与 IDE", systemImage: "wrench.and.screwdriver")
+                    .font(.headline)
+                Spacer()
+                StatusPill(text: "已启用 \(activeTools.count) 项", tone: .ice)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(activeApps.isEmpty ? "已配置终端与文件工具箱" : activeApps.joined(separator: " · "))
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Text("含拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Toggle("收纳进子菜单", isOn: Binding(
+                    get: { state.settings.general.compactAllIntoSubmenu },
+                    set: { state.settings.general.compactAllIntoSubmenu = $0; state.persistSettings() }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                Spacer()
+
+                Button("配置右键动作") {
+                    state.selectedSection = .actions
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var iconWorkshopCard: some View {
+        let presets = Array(FolderIconPreset.builtInPresets.prefix(4))
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("文件夹图标工坊", systemImage: "sparkles.rectangle.stack")
+                    .font(.headline)
+                Spacer()
+                StatusPill(
+                    text: "\(FolderIconPreset.builtInPresets.count) 款内置 + \(state.settings.folderIcons.customIcons.count) 自定义",
+                    tone: .neutral
+                )
+            }
+
+            HStack(spacing: 12) {
+                ForEach(presets) { preset in
+                    Image(nsImage: FolderIconRenderer.renderFolderPresetIcon(preset, size: 44))
+                        .resizable()
+                        .frame(width: 34, height: 34)
+                }
+                Spacer()
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Toggle("右键菜单显示", isOn: Binding(
+                    get: { state.settings.folderIcons.enabledInContextMenu },
+                    set: { state.settings.folderIcons.enabledInContextMenu = $0; state.persistSettings() }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                Spacer()
+
+                Button("进入图标工坊") {
+                    state.selectedSection = .icons
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var runtimeAndUpdateCard: some View {
+        let memText = String(format: "%.1f MB · 预算 < 100 MB", state.memoryFootprintMB)
+        let memTone: FrostPillTone = state.memoryFootprintMB > 100 ? .red : .green
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("低占用事件驱动", systemImage: "bolt.shield")
+                    .font(.headline)
+                Spacer()
+                StatusPill(text: memText, tone: memTone)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("无轮询定时器 · 空闲 0% CPU · 当前版本 v\(updateManager.currentVersion)")
+                    .font(.subheadline.weight(.medium))
+                Text(updateStatusLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 8) {
+                if case .available = updateManager.phase {
+                    Button("立即更新并重启") {
+                        Task { await updateManager.downloadAndInstallUpdate() }
+                    }
+                    .buttonStyle(FrostPrimaryPillButtonStyle())
+                } else {
+                    Button(updateManager.phase.isBusy ? "检查中…" : "检查更新") {
+                        Task { await updateManager.checkForUpdates(silent: false) }
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .disabled(updateManager.phase.isBusy)
+                }
+
+                Button("重新检测") {
+                    state.refreshIntegrationStatus(forceContainerProbe: true)
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                Spacer()
+            }
+        }
+        .padding(18)
+        .frame(minHeight: 168)
+        .frostGlassCard()
+    }
+
+    private var containerSummaryText: String {
+        switch state.containerResolution {
+        case .appGroup:
+            return "共享容器：App Group 已就绪，配置实时同步至扩展。"
+        case let .applicationSupport(url):
+            return "共享存储：\(url.path)（配置实时同步至扩展）"
+        case let .unavailable(reason):
+            return "共享存储异常：\(reason)"
+        }
+    }
+
+    private var updateStatusLine: String {
+        switch updateManager.phase {
+        case .idle:
+            return "Rust 核心：\(state.rustVersionText)"
+        case .checking:
+            return "正在检查 GitHub Releases 最新版本…"
+        case let .upToDate(ver):
+            return "当前已是最新版本（v\(ver)）。"
+        case let .available(manifest, _):
+            return "发现新版本 v\(manifest.version)（Build \(manifest.build)），支持应用内一键替换重启。"
+        case let .downloading(p):
+            return "正在下载更新包：\(Int(p * 100))%"
+        case .verifying:
+            return "正在校验 SHA-256 与代码签名…"
+        case .installing:
+            return "正在原子替换应用并重启…"
+        case let .failed(msg):
+            return msg
+        }
+    }
+}

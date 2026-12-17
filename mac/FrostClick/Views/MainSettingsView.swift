@@ -4,137 +4,139 @@ struct MainSettingsView: View {
     @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         NavigationSplitView {
             VStack(spacing: 0) {
-                sidebarHeader
-                List(SettingsSection.allCases, selection: $state.selectedSection) { section in
-                    HStack(spacing: 10) {
-                        Image(systemName: section.systemImage)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
-                            .background(Color(nsColor: section.badgeColor).gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-
-                        Text(section.title)
-                            .font(.body)
-
-                        Spacer()
-
-                        if section == .updates, case .available = updateManager.phase {
-                            Circle()
-                                .fill(Color.cyan)
-                                .frame(width: 8, height: 8)
-                        }
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(SettingsSection.allCases) { section in
+                        sidebarRow(section)
                     }
-                    .padding(.vertical, 3)
-                    .tag(section)
                 }
-                .listStyle(.sidebar)
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
 
-                Divider()
+                Spacer()
+
                 sidebarFooter
             }
-            .navigationSplitViewColumnWidth(min: 195, ideal: 215, max: 240)
+            .background(colorScheme == .dark ? Color.black.opacity(0.15) : Color(nsColor: .windowBackgroundColor))
+            .navigationSplitViewColumnWidth(min: 176, ideal: 188, max: 215)
         } detail: {
-            VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                detailBackground
+                    .ignoresSafeArea()
+
                 detailView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                statusBar
+
+                if let err = state.lastErrorMessage {
+                    toastBanner(text: err, isError: true)
+                } else if state.lastStatusMessage != "已就绪" {
+                    toastBanner(text: state.lastStatusMessage, isError: false)
+                }
             }
-            .background(Color(nsColor: .windowBackgroundColor))
         }
         .navigationSplitViewStyle(.balanced)
     }
 
-    private var sidebarHeader: some View {
-        VStack(spacing: 6) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .cyan.opacity(0.25), radius: 8, y: 3)
+    private var detailBackground: Color {
+        colorScheme == .dark
+            ? Color(nsColor: .windowBackgroundColor)
+            : Color(red: 0.968, green: 0.975, blue: 0.985)
+    }
 
-            Text("霜键 · FrostClick")
-                .font(.headline)
-
-            Text("v\(updateManager.currentVersion) · 一键触达，无限可能。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+    private func sidebarRow(_ section: SettingsSection) -> some View {
+        let isSelected = state.selectedSection == section
+        return Button {
+            state.selectedSection = section
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: section.systemImage)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .frame(width: 18, alignment: .center)
+                Text(section.title)
+                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
+                Spacer()
+                if section == .settings, case .available = updateManager.phase {
+                    Circle()
+                        .fill(isSelected ? Color.white : Color.cyan)
+                        .frame(width: 7, height: 7)
+                }
+            }
+            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.88))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? Color.accentColor : Color.clear)
+            )
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 10)
+        .buttonStyle(.plain)
     }
 
     private var sidebarFooter: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(state.extensionEnabled == true ? Color.green : Color.orange)
-                .frame(width: 8, height: 8)
-            Text(state.extensionEnabled == true ? "Finder 扩展已启用" : "Finder 扩展未启用")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button {
-                state.openExtensionSettings()
-            } label: {
-                Image(systemName: "gearshape")
+        VStack(alignment: .leading, spacing: 6) {
+            Divider()
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(state.extensionEnabled == true ? Color.green : Color.orange)
+                    .frame(width: 7, height: 7)
+                Text(state.extensionEnabled == true ? "扩展已启用" : "扩展未启用")
                     .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("v\(updateManager.currentVersion)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.tertiary)
             }
-            .buttonStyle(.borderless)
-            .help("打开系统扩展设置")
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
+            .padding(.top, 4)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
     }
 
     @ViewBuilder
     private var detailView: some View {
         switch state.selectedSection {
-        case .general:
-            GeneralSettingsView(state: state)
-        case .newFile:
-            NewFileSettingsView(state: state)
-        case .sendTo:
-            SendToSettingsView(state: state)
-        case .favorites:
-            FavoritesSettingsView(state: state)
-        case .folderIcons:
-            FolderIconSettingsView(state: state)
-        case .toolbox:
+        case .overview:
+            OverviewDashboardView(state: state, updateManager: updateManager)
+        case .actions:
             ToolboxSettingsView(state: state)
-        case .updates:
-            UpdatesSettingsView(updateManager: updateManager)
+        case .templates:
+            NewFileSettingsView(state: state)
+        case .folders:
+            FoldersHubView(state: state)
+        case .icons:
+            FolderIconSettingsView(state: state)
+        case .settings:
+            GeneralSettingsView(state: state, updateManager: updateManager)
         }
     }
 
-    private var statusBar: some View {
+    private func toastBanner(text: String, isError: Bool) -> some View {
         HStack(spacing: 8) {
-            if let err = state.lastErrorMessage {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                Text(err)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .lineLimit(1)
-            } else {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.cyan)
-                Text(state.lastStatusMessage)
-                    .font(.caption)
+            Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(isError ? Color.red : Color.accentColor)
+            Text(text)
+                .font(.caption)
+                .lineLimit(1)
+            Button {
+                state.lastErrorMessage = nil
+                state.lastStatusMessage = "已就绪"
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
-            Spacer()
-            Text("r\(state.settings.revision)")
-                .font(.caption.monospaced())
-                .foregroundStyle(.tertiary)
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 7)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+        .padding(.bottom, 14)
     }
 }

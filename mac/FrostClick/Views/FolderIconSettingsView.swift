@@ -9,41 +9,34 @@ struct FolderIconSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                headerCard
+                HStack(alignment: .center) {
+                    Text("图标工坊")
+                        .font(.largeTitle.weight(.bold))
+                    Spacer()
+                    Toggle("右键菜单显示", isOn: Binding(
+                        get: { state.settings.folderIcons.enabledInContextMenu },
+                        set: { state.settings.folderIcons.enabledInContextMenu = $0; state.persistSettings() }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+
+                    Button("恢复默认图标…") {
+                        state.resetFolderIconInteractively()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                }
+
                 presetGridCard
                 customIconsCard
             }
-            .padding(20)
+            .padding(24)
         }
-    }
-
-    private var headerCard: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("文件（夹）图标")
-                    .font(.headline)
-                Text("点击下方任意图标可直接选择文件夹立即换标；也可在 Finder 右键菜单快速更换或恢复默认。")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Toggle("在右键菜单中显示", isOn: Binding(
-                get: { state.settings.folderIcons.enabledInContextMenu },
-                set: { state.settings.folderIcons.enabledInContextMenu = $0; state.persistSettings() }
-            ))
-            Button("恢复默认图标…") {
-                state.resetFolderIconInteractively()
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding(16)
-        .frostGlassCard()
     }
 
     private var presetGridCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("内置图标库（共 \(FolderIconPreset.builtInPresets.count) 款）")
+                Text("内置图标库（点击图标即可选择文件夹换标）")
                     .font(.headline)
                 Spacer()
                 Picker("分类", selection: $selectedCategory) {
@@ -63,20 +56,20 @@ struct FolderIconSettingsView: View {
                         VStack(spacing: 6) {
                             Image(nsImage: FolderIconRenderer.renderFolderPresetIcon(preset, size: 72))
                                 .resizable()
-                                .frame(width: 60, height: 60)
+                                .frame(width: 58, height: 58)
                             Text(preset.name)
-                                .font(.caption)
+                                .font(.caption.weight(.medium))
                                 .foregroundStyle(.primary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(Color.cyan.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(16)
+        .padding(18)
         .frostGlassCard()
     }
 
@@ -89,11 +82,11 @@ struct FolderIconSettingsView: View {
                 Button("导入 PNG / JPG / ICNS…") {
                     state.importCustomFolderIcon()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(FrostPrimaryPillButtonStyle())
             }
 
             if state.settings.folderIcons.customIcons.isEmpty {
-                Text("暂未导入自定义图标。支持导入任意图片并自动裁剪为 512×512 高清文件夹图标。")
+                Text("暂未导入自定义图标。支持导入任意图片并自动裁剪归一化为 512×512 高清文件夹图标。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
@@ -105,7 +98,7 @@ struct FolderIconSettingsView: View {
                                 Image(nsImage: img)
                                     .resizable()
                                     .scaledToFit()
-                                    .frame(width: 56, height: 56)
+                                    .frame(width: 54, height: 54)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             Text(item.name)
@@ -115,7 +108,7 @@ struct FolderIconSettingsView: View {
                                 Button("应用") {
                                     state.applyCustomIconInteractively(item)
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(FrostSecondaryPillButtonStyle())
                                 .controlSize(.mini)
 
                                 Button("删") {
@@ -127,13 +120,13 @@ struct FolderIconSettingsView: View {
                                 .foregroundStyle(.red)
                             }
                         }
-                        .padding(8)
-                        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .padding(10)
+                        .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                 }
             }
         }
-        .padding(16)
+        .padding(18)
         .frostGlassCard()
     }
 }

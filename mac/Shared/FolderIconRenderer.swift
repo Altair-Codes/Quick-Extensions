@@ -121,46 +121,14 @@ public enum FolderIconRenderer {
             if FileManager.default.fileExists(atPath: appPath) {
                 out = resized(NSWorkspace.shared.icon(forFile: appPath), to: size)
             } else {
-                out = menuSymbolIcon("terminal.fill", tint: .labelColor, size: size)
+                out = menuSymbolIcon(MenuSymbolSpec.terminalFallback.name, tint: colorFromHex(MenuSymbolSpec.terminalFallback.tintHex), size: size)
             }
             cache.setObject(out, forKey: key)
             return out
         }
 
-        switch item.kind {
-        case .openApp:
-            return menuSymbolIcon("app.dashed", tint: .systemBlue, size: size)
-        case .copyPath:
-            return menuSymbolIcon("link", tint: .systemTeal, size: size)
-        case .copyFilename:
-            return menuSymbolIcon("doc.on.clipboard", tint: .systemBlue, size: size)
-        case .addFavorite:
-            return menuSymbolIcon("heart.fill", tint: .systemPink, size: size)
-        case .fileInfo:
-            return menuSymbolIcon("info.circle.fill", tint: .systemBlue, size: size)
-        case .newFolderWithSelection:
-            return menuSymbolIcon("folder.badge.plus", tint: .systemBlue, size: size)
-        case .cutFiles:
-            return menuSymbolIcon("scissors", tint: .systemOrange, size: size)
-        case .dissolveFolder:
-            return menuSymbolIcon("folder.badge.minus", tint: .systemIndigo, size: size)
-        case .airDrop:
-            return menuSymbolIcon("dot.radiowaves.left.and.right", tint: .systemBlue, size: size)
-        case .sendAliasToDesktop:
-            return menuSymbolIcon("arrowshape.turn.up.right.fill", tint: .systemCyan, size: size)
-        case .setWallpaper:
-            return menuSymbolIcon("photo.fill", tint: .systemPurple, size: size)
-        case .printFile:
-            return menuSymbolIcon("printer.fill", tint: .systemGray, size: size)
-        case .convertImage:
-            return menuSymbolIcon("photo.badge.arrow.down", tint: .systemTeal, size: size)
-        case .grantWritePermission:
-            return menuSymbolIcon("lock.open.fill", tint: .systemYellow, size: size)
-        case .toggleHidden:
-            return menuSymbolIcon("eye.slash.fill", tint: .systemGray, size: size)
-        case .permanentDelete:
-            return menuSymbolIcon("trash.fill", tint: .systemRed, size: size)
-        }
+        let spec = MenuSymbolSpec.forToolboxKind(item.kind)
+        return menuSymbolIcon(spec.name, tint: colorFromHex(spec.tintHex), size: size)
     }
 
     public static func menuSymbolIcon(_ symbolName: String, tint: NSColor, size: CGFloat = 16) -> NSImage {
@@ -179,9 +147,61 @@ public enum FolderIconRenderer {
     }
 
     public static func resized(_ image: NSImage, to size: CGFloat) -> NSImage {
-        let copy = (image.copy() as? NSImage) ?? image
-        copy.size = NSSize(width: size, height: size)
-        return copy
+        autoreleasepool {
+            let pixelDim = Int(max(16, (size * 2.0).rounded()))
+            guard let rep = rasterizeBitmapRep(from: image, pixelSize: pixelDim, pointSize: size) else {
+                let fallback = NSImage(size: NSSize(width: size, height: size))
+                return fallback
+            }
+            let out = NSImage(size: NSSize(width: size, height: size))
+            out.addRepresentation(rep)
+            return out
+        }
+    }
+
+    public static func pngData32x32(from image: NSImage) -> Data? {
+        autoreleasepool {
+            guard let rep = rasterizeBitmapRep(from: image, pixelSize: 32, pointSize: 16) else {
+                return nil
+            }
+            return rep.representation(using: .png, properties: [:])
+        }
+    }
+
+    private static func rasterizeBitmapRep(from image: NSImage, pixelSize: Int, pointSize: CGFloat) -> NSBitmapImageRep? {
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: pixelSize,
+            pixelsHigh: pixelSize,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else {
+            return nil
+        }
+        rep.size = NSSize(width: pointSize, height: pointSize)
+
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        guard let ctx = NSGraphicsContext(bitmapImageRep: rep) else {
+            return nil
+        }
+        NSGraphicsContext.current = ctx
+        ctx.imageInterpolation = .high
+        NSColor.clear.set()
+        NSRect(x: 0, y: 0, width: pointSize, height: pointSize).fill()
+        image.draw(
+            in: NSRect(x: 0, y: 0, width: pointSize, height: pointSize),
+            from: .zero,
+            operation: .sourceOver,
+            fraction: 1.0
+        )
+        ctx.flushGraphics()
+        return rep
     }
 
     private static func drawTintedSymbol(_ image: NSImage, color: NSColor) -> NSImage {

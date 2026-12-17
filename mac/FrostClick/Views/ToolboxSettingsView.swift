@@ -54,6 +54,13 @@ struct ToolboxSettingsView: View {
                     ForEach($state.settings.toolbox.items) { $item in
                         if matchesFilter(item) {
                             HStack(spacing: 12) {
+                                if searchQuery.isEmpty && activeFilter == .all {
+                                    Image(systemName: "line.3.horizontal")
+                                        .font(.caption)
+                                        .foregroundStyle(.tertiary)
+                                        .help("按住拖动调整右键菜单顺序")
+                                }
+
                                 Toggle("", isOn: Binding(
                                     get: { item.enabled },
                                     set: { item.enabled = $0; state.persistSettings() }
@@ -124,6 +131,20 @@ struct ToolboxSettingsView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
                 .disabled(!canDeleteSelectedApp)
 
+                Button("上移") { moveSelected(offset: -1) }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .disabled(!canMoveSelected(offset: -1))
+
+                Button("下移") { moveSelected(offset: 1) }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .disabled(!canMoveSelected(offset: 1))
+
+                if searchQuery.isEmpty && activeFilter == .all {
+                    Text("提示：也可直接在列表内拖动排序")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Spacer()
 
                 Button("重置默认") {
@@ -184,6 +205,28 @@ struct ToolboxSettingsView: View {
             return false
         }
         return item.kind == .openApp
+    }
+
+    private func canMoveSelected(offset: Int) -> Bool {
+        guard searchQuery.isEmpty && activeFilter == .all,
+              let selectedID,
+              let idx = state.settings.toolbox.items.firstIndex(where: { $0.id == selectedID }) else {
+            return false
+        }
+        let target = idx + offset
+        return target >= 0 && target < state.settings.toolbox.items.count
+    }
+
+    private func moveSelected(offset: Int) {
+        guard searchQuery.isEmpty && activeFilter == .all,
+              let selectedID,
+              let idx = state.settings.toolbox.items.firstIndex(where: { $0.id == selectedID }) else {
+            return
+        }
+        let target = idx + offset
+        guard target >= 0 && target < state.settings.toolbox.items.count else { return }
+        state.settings.toolbox.items.swapAt(idx, target)
+        state.persistSettings()
     }
 
     @ViewBuilder

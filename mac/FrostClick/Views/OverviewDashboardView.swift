@@ -270,15 +270,24 @@ struct OverviewDashboardView: View {
     }
 
     private var runtimeAndUpdateCard: some View {
-        let memText = String(format: "%.1f MB · 预算 < 100 MB", state.memoryFootprintMB)
-        let memTone: FrostPillTone = state.memoryFootprintMB > 100 ? .red : .green
+        let hostMemText = String(format: "宿主 %.1f MB", state.memoryFootprintMB)
+        let extTuple: (text: String, tone: FrostPillTone) = {
+            if let extMB = state.extensionMemoryFootprintMB {
+                return (
+                    String(format: "扩展 %.1f MB · < 20 MB", extMB),
+                    extMB < 20.0 ? .green : .red
+                )
+            }
+            return ("扩展待机", .neutral)
+        }()
 
         return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: 6) {
                 Label("低占用事件驱动", systemImage: "bolt.shield")
                     .font(.headline)
                 Spacer()
-                StatusPill(text: memText, tone: memTone)
+                StatusPill(text: extTuple.text, tone: extTuple.tone)
+                StatusPill(text: hostMemText, tone: state.memoryFootprintMB > 120 ? .red : .ice)
             }
 
             VStack(alignment: .leading, spacing: 4) {

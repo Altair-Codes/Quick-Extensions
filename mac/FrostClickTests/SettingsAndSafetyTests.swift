@@ -1,3 +1,5 @@
+import AppKit
+import Darwin
 import XCTest
 
 final class SettingsAndSafetyTests: XCTestCase {
@@ -76,5 +78,101 @@ final class SettingsAndSafetyTests: XCTestCase {
             settings.revision += 1
         }
         XCTAssertEqual(settings.revision, initialRev)
+    }
+
+    func testSchemaV2MigratesToV3WithMergedOpenApps() throws {
+        var legacy = FrostClickSettings.defaultSettings()
+        legacy.schemaVersion = 2
+        legacy.toolbox.mergeOpenAppSubmenu = false
+        legacy.favorites.items.append(FolderShortcutItem(path: "/Users/alice/Projects", displayName: "Projects"))
+
+        let migrated = legacy.migratedToCurrentSchema()
+        XCTAssertEqual(migrated.schemaVersion, FrostClickSettings.currentSchemaVersion)
+        XCTAssertTrue(migrated.toolbox.mergeOpenAppSubmenu)
+        XCTAssertTrue(migrated.favorites.items.contains { $0.path == "/Users/alice/Projects" })
+    }
+
+    func testPortableExportDesensitizesPrivatePathsAndImportsCleanly() throws {
+        let home = "/Users/secretuser"
+        var host = FrostClickSettings.defaultSettings()
+        host.general.customScopePaths = ["~/SecretWork", "/Volumes/PrivateDisk"]
+        host.favorites.items.append(FolderShortcutItem(path: "\(home)/Workspace/Repo", displayName: "Repo"))
+        host.sendTo.destinations.append(FolderShortcutItem(path: "\(home)/Archive", displayName: "Archive"))
+        host.newFile.templates.append(NewFileTemplateItem(
+            id: "tpl.imported.local1",
+            name: "LocalDoc",
+            suffix: "docx",
+            kind: .importedFile,
+            importedRelativePath: "local1.docx"
+        ))
+        host.folderIcons.customIcons.append(CustomFolderIconItem(id: "cust1", name: "MyIcon", relativePath: "cust1.png"))
+
+        let exported = host.sanitizedForExport(homePath: home)
+        XCTAssertTrue(exported.general.customScopePaths.isEmpty)
+        XCTAssertTrue(exported.favorites.items.contains { $0.path == "~/Workspace/Repo" })
+        XCTAssertTrue(exported.sendTo.destinations.contains { $0.path == "~/Archive" })
+        XCTAssertFalse(exported.newFile.templates.contains { $0.kind == .importedFile })
+        XCTAssertTrue(exported.folderIcons.customIcons.isEmpty)
+
+        // Importing onto another machine preserves local machine's imported templates and custom icons.
+        let importedCopy = exported
+        let merged = host.applyingImportedPortable(importedCopy)
+        XCTAssertTrue(merged.newFile.templates.contains { $0.id == "tpl.imported.local1" })
+        XCTAssertEqual(merged.folderIcons.customIcons.count, 1)
+    }
+
+    func testMenuIconCacheBakerProduces32x32PNGsAndExtensionLoaderStaysLightweight() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frostclick-iconbake-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let store = SharedContainerStore(overrideRootURL: tmpDir)
+        let settings = FrostClickSettings.defaultSettings()
+        MenuIconCacheBaker.bakeAllSync(for: settings, store: store, force: true)
+
+        let menuIconsDir = try store.menuIconsDirectoryURL()
+        let bakedFiles = try FileManager.default.contentsOfDirectory(at: menuIconsDir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "png" }
+        XCTAssertGreaterThan(bakedFiles.count, 20)
+
+        for pngURL in bakedFiles {
+            let data = try Data(contentsOf: pngURL)
+            let rep = try XCTUnwrap(NSBitmapImageRep(data: data), "Invalid PNG at \(pngURL.lastPathComponent)")
+            XCTAssertEqual(rep.pixelsWide, 32, "Expected 32px width for \(pngURL.lastPathComponent)")
+            XCTAssertEqual(rep.pixelsHigh, 32, "Expected 32px height for \(pngURL.lastPathComponent)")
+        }
+
+        let loader = ExtensionMenuIconLoader()
+        func sampleFootprintMB() -> Double {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size) / 4
+            let kerr = withUnsafeMutablePointer(to: &info) { ptr in
+                ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
+                    task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), intPtr, &count)
+                }
+            }
+            return kerr == KERN_SUCCESS ? Double(info.phys_footprint) / (1024.0 * 1024.0) : 0
+        }
+
+        // Warm once then verify repeated menu icon loads stay compact and leak-free.
+        for tpl in settings.newFile.templates {
+            let img = loader.icon(forTemplate: tpl, from: menuIconsDir)
+            XCTAssertEqual(img.size, NSSize(width: 16, height: 16))
+        }
+        let baselineMB = sampleFootprintMB()
+        for _ in 0..<200 {
+            autoreleasepool {
+                loader.clearCache()
+                _ = loader.symbolIcon(.brand, from: menuIconsDir)
+                for action in settings.toolbox.items {
+                    _ = loader.icon(forToolbox: action, from: menuIconsDir)
+                }
+                for preset in FolderIconPreset.builtInPresets.prefix(10) {
+                    _ = loader.icon(forPreset: preset, from: menuIconsDir)
+                }
+            }
+        }
+        let deltaMB = sampleFootprintMB() - baselineMB
+        XCTAssertLessThan(deltaMB, 2.0, "Icon loader delta exceeded 2 MB: \(deltaMB)")
     }
 }

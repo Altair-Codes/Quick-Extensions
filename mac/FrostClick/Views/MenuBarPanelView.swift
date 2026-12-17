@@ -4,6 +4,41 @@ struct MenuBarPanelView: View {
     @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
     @Environment(\.openWindow) private var openWindow
+    @State private var searchQuery: String = ""
+
+    private struct ManualShortcut: Identifiable {
+        let id: String
+        let title: String
+        let command: ExtensionCommandKind
+        let payloadId: String?
+        let extraParam: String?
+    }
+
+    private static let manualShortcuts: [ManualShortcut] = [
+        ManualShortcut(id: "copyPath", title: "选择目标并拷贝路径…", command: .copyPath, payloadId: nil, extraParam: nil),
+        ManualShortcut(id: "terminal", title: "选择文件夹并在终端打开…", command: .openApp, payloadId: nil, extraParam: "/System/Applications/Utilities/Terminal.app"),
+        ManualShortcut(id: "newMd", title: "选择文件夹并新建 Markdown…", command: .createNewFile, payloadId: "tpl.md", extraParam: nil),
+        ManualShortcut(id: "fileInfo", title: "选择目标查看文件信息…", command: .fileInfo, payloadId: nil, extraParam: nil),
+    ]
+
+    private var filteredFavorites: [FolderShortcutItem] {
+        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let base = state.settings.favorites.items
+        if q.isEmpty {
+            return Array(base.prefix(6))
+        }
+        return base.filter {
+            $0.displayName.lowercased().contains(q) || $0.path.lowercased().contains(q)
+        }
+    }
+
+    private var filteredManualShortcuts: [ManualShortcut] {
+        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if q.isEmpty {
+            return Self.manualShortcuts
+        }
+        return Self.manualShortcuts.filter { $0.title.lowercased().contains(q) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -18,6 +53,10 @@ struct MenuBarPanelView: View {
                     .foregroundStyle(.secondary)
             }
 
+            TextField("搜索常用目录或快捷动作…", text: $searchQuery)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+
             if case let .available(manifest, _) = updateManager.phase {
                 Button {
                     state.selectedSection = .settings
@@ -31,12 +70,12 @@ struct MenuBarPanelView: View {
                 .buttonStyle(.borderedProminent)
             }
 
-            if state.settings.favorites.enabled, !state.settings.favorites.items.isEmpty {
+            if state.settings.favorites.enabled, !filteredFavorites.isEmpty {
                 Divider()
                 Text("常用目录")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ForEach(state.settings.favorites.items.prefix(6)) { fav in
+                ForEach(filteredFavorites) { fav in
                     Button {
                         state.openFavoriteInFinder(fav)
                     } label: {
@@ -51,22 +90,21 @@ struct MenuBarPanelView: View {
                 }
             }
 
-            Divider()
-            Text("快捷手选执行")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if !filteredManualShortcuts.isEmpty {
+                Divider()
+                Text("快捷手选执行")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
-            Button("选择目标并拷贝路径…") {
-                state.runManualCommand(.copyPath)
-            }
-            Button("选择文件夹并在终端打开…") {
-                state.runManualCommand(.openApp, extraParam: "/System/Applications/Utilities/Terminal.app")
-            }
-            Button("选择文件夹并新建 Markdown…") {
-                state.runManualCommand(.createNewFile, payloadId: "tpl.md")
-            }
-            Button("选择目标查看文件信息…") {
-                state.runManualCommand(.fileInfo)
+                ForEach(filteredManualShortcuts) { shortcut in
+                    Button(shortcut.title) {
+                        state.runManualCommand(
+                            shortcut.command,
+                            payloadId: shortcut.payloadId,
+                            extraParam: shortcut.extraParam
+                        )
+                    }
+                }
             }
 
             Divider()

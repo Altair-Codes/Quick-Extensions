@@ -72,6 +72,27 @@ struct GeneralSettingsView: View {
             ))
             .toggleStyle(.switch)
 
+            Divider()
+
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("配置备份与迁移")
+                        .font(.subheadline.weight(.medium))
+                    Text("导出时自动脱敏本机私有自定义范围、导入模板与本地图标路径。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("导出配置（脱敏）…") {
+                    state.exportSettingsJSON()
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                Button("导入配置…") {
+                    state.importSettingsJSON()
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+
             if state.settings.general.scopeMode == .customOnly {
                 Divider()
                 HStack {

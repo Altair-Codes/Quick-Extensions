@@ -214,6 +214,12 @@ public final class SharedContainerStore {
         return dir
     }
 
+    public func menuIconsDirectoryURL() throws -> URL {
+        let dir = try containerDirectory().appendingPathComponent("menu-icons", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
     public func snapshotFileURL() throws -> URL {
         try containerDirectory().appendingPathComponent("snapshot.json", isDirectory: false)
     }

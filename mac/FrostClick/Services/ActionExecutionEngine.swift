@@ -15,6 +15,7 @@ struct FileInfoItemDetails: Identifiable, Equatable {
     let createdAt: Date?
     let modifiedAt: Date?
     let posixPermissions: String
+    let md5: String?
     let sha256: String?
 }
 
@@ -54,6 +55,12 @@ final class ActionExecutionEngine {
             handleCopyPath(urls: targetURLs, containerURL: containerURL)
         case .copyFilename:
             handleCopyFilename(urls: targetURLs)
+        case .copyText:
+            if let text = command.extraParam, !text.isEmpty {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                notify("已拷贝到剪贴板。", isError: false)
+            }
         case .addFavorite:
             if let path = targetURLs.first?.path ?? containerURL?.path {
                 onAddFavoritePath?(path)
@@ -98,16 +105,16 @@ final class ActionExecutionEngine {
             if let presetId = command.payloadId,
                let preset = FolderIconPreset.builtInPresets.first(where: { $0.id == presetId }) {
                 let updated = FolderIconService.applyPreset(preset, to: targetURLs)
-                notify("已为 \(updated) 个文件夹应用「\(preset.name)」图标。", isError: false)
+                notify("已为 \(updated) 个项目应用「\(preset.name)」图标。", isError: false)
             }
         case .applyCustomFolderIcon:
             if let rel = command.extraParam {
                 let updated = FolderIconService.applyCustomIcon(relativePath: rel, to: targetURLs, store: store)
-                notify("已为 \(updated) 个文件夹应用自定义图标。", isError: false)
+                notify("已为 \(updated) 个项目应用自定义图标。", isError: false)
             }
         case .resetFolderIcon:
             let updated = FolderIconService.resetIcon(on: targetURLs)
-            notify("已恢复 \(updated) 个文件夹默认图标。", isError: false)
+            notify("已恢复 \(updated) 个项目默认图标。", isError: false)
         case .openSettings:
             onOpenSettings?()
         }
@@ -323,9 +330,10 @@ final class ActionExecutionEngine {
                     subCount = count
                 }
 
+                var md5Hex: String?
                 var sha256Hex: String?
                 if !isDir && totalSize <= 64 * 1024 * 1024 {
-                    sha256Hex = try? UpdateSecurityValidator.sha256Hex(ofFileAt: url)
+                    (md5Hex, sha256Hex) = Self.streamingDigests(ofFileAt: url)
                 }
 
                 let typeDesc = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]).localizedTypeDescription) ?? (isDir ? "文件夹" : "文件")
@@ -339,6 +347,7 @@ final class ActionExecutionEngine {
                     createdAt: created,
                     modifiedAt: modified,
                     posixPermissions: permString,
+                    md5: md5Hex,
                     sha256: sha256Hex
                 )
             }
@@ -576,6 +585,30 @@ final class ActionExecutionEngine {
         case "bmp": return "bmp"
         default: return "png"
         }
+    }
+
+    private nonisolated static func streamingDigests(ofFileAt url: URL) -> (md5: String?, sha256: String?) {
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            return (nil, nil)
+        }
+        defer { try? handle.close() }
+
+        var md5Hasher = Insecure.MD5()
+        var shaHasher = SHA256()
+        let chunkSize = 1024 * 1024
+
+        while true {
+            let chunk: Data = autoreleasepool {
+                (try? handle.read(upToCount: chunkSize)) ?? Data()
+            }
+            if chunk.isEmpty { break }
+            md5Hasher.update(data: chunk)
+            shaHasher.update(data: chunk)
+        }
+
+        let md5Hex = md5Hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        let shaHex = shaHasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return (md5Hex, shaHex)
     }
 
     private func notify(_ message: String, isError: Bool) {

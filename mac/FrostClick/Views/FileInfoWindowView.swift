@@ -70,12 +70,36 @@ struct FileInfoWindowView: View {
                                         .font(.caption.monospaced())
                                         .textSelection(.enabled)
                                 }
+                                if let md5 = item.md5 {
+                                    GridRow {
+                                        Text("MD5").foregroundStyle(.secondary)
+                                        HStack(spacing: 8) {
+                                            Text(md5)
+                                                .font(.caption.monospaced())
+                                                .textSelection(.enabled)
+                                            Button("复制") {
+                                                NSPasteboard.general.clearContents()
+                                                NSPasteboard.general.setString(md5, forType: .string)
+                                            }
+                                            .buttonStyle(.borderless)
+                                            .font(.caption)
+                                        }
+                                    }
+                                }
                                 if let sha256 = item.sha256 {
                                     GridRow {
                                         Text("SHA-256").foregroundStyle(.secondary)
-                                        Text(sha256)
-                                            .font(.caption.monospaced())
-                                            .textSelection(.enabled)
+                                        HStack(spacing: 8) {
+                                            Text(sha256)
+                                                .font(.caption.monospaced())
+                                                .textSelection(.enabled)
+                                            Button("复制") {
+                                                NSPasteboard.general.clearContents()
+                                                NSPasteboard.general.setString(sha256, forType: .string)
+                                            }
+                                            .buttonStyle(.borderless)
+                                            .font(.caption)
+                                        }
                                     }
                                 }
                             }

@@ -1,6 +1,5 @@
 import Cocoa
 import FinderSync
-import UniformTypeIdentifiers
 
 private final class CapturedCommandPayload: NSObject {
     let commandKind: ExtensionCommandKind
@@ -33,14 +32,30 @@ private enum FinderSelectionScene {
 }
 
 final class FinderSyncController: FIFinderSync {
+    private static let imageExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "heic", "heif", "webp", "gif", "tiff", "tif", "bmp", "icns",
+    ]
+    private static let terminalAppSuffixes: [String] = [
+        "/Terminal.app", "/iTerm.app", "/Warp.app", "/Ghostty.app", "/WezTerm.app",
+    ]
+    private static let infoDateFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.dateStyle = .medium
+        df.timeStyle = .medium
+        return df
+    }()
+
     private let store = SharedContainerStore()
     private lazy var queue = RequestHandoffQueue(store: store)
+    private let iconLoader = ExtensionMenuIconLoader()
+    private var cachedMenuIconsDir: URL?
     private var settings: FrostClickSettings = .defaultSettings()
     private var lastSettingsMtime: Date?
     private var observerTokens: [NSObjectProtocol] = []
 
     override init() {
         super.init()
+        cachedMenuIconsDir = try? store.menuIconsDirectoryURL()
         reloadSettingsAndScopes(force: true)
 
         let dnc = DistributedNotificationCenter.default()
@@ -49,6 +64,7 @@ final class FinderSyncController: FIFinderSync {
             object: nil,
             queue: .main
         ) { [weak self] _ in
+            self?.iconLoader.clearCache()
             self?.reloadSettingsAndScopes(force: true)
         })
 
@@ -79,12 +95,15 @@ final class FinderSyncController: FIFinderSync {
     }
 
     private func reloadSettingsAndScopes(force: Bool) {
+        if cachedMenuIconsDir == nil {
+            cachedMenuIconsDir = try? store.menuIconsDirectoryURL()
+        }
         let mtime = store.settingsModificationDate()
         if !force, let mtime, let lastSettingsMtime, mtime <= lastSettingsMtime {
             return
         }
         if let loaded = store.readSettings() {
-            settings = loaded
+            settings = loaded.migratedToCurrentSchema()
             lastSettingsMtime = mtime
         } else if force {
             settings = .defaultSettings()
@@ -155,13 +174,12 @@ final class FinderSyncController: FIFinderSync {
         case let .containerEmpty(container):
             appendOpenApps(to: &topItems, targetPaths: [container.path], containerPath: container.path, forFile: false)
             appendNewFileItems(to: &topItems, containerPath: container.path)
-            if let cut = store.readCutClipboard(), !cut.filePaths.isEmpty {
-                topItems.append(makeItem(
-                    title: "粘贴移动 \(cut.filePaths.count) 个剪切项目到此处",
-                    icon: FolderIconRenderer.menuSymbolIcon("doc.on.clipboard.fill", tint: .systemOrange),
-                    payload: CapturedCommandPayload(commandKind: .pasteCutFiles, containerPath: container.path)
-                ))
-            }
+            appendPasteCutIfAvailable(
+                to: &topItems,
+                titlePrefix: "粘贴移动",
+                suffix: "到此处",
+                containerPath: container.path
+            )
             appendFavorites(to: &topItems)
             appendToolboxItems(
                 to: &topItems,
@@ -176,13 +194,19 @@ final class FinderSyncController: FIFinderSync {
         case let .singleFolder(folder, parent):
             appendOpenApps(to: &topItems, targetPaths: [folder.path], containerPath: folder.path, forFile: false)
             appendNewFileItems(to: &topItems, containerPath: folder.path)
+            appendPasteCutIfAvailable(
+                to: &topItems,
+                titlePrefix: "粘贴移动",
+                suffix: "到此文件夹",
+                containerPath: folder.path
+            )
             appendSendToItems(to: &topItems, targetPaths: [folder.path])
             appendFavorites(to: &topItems)
             appendFolderIconSubmenu(to: &topItems, targetPaths: [folder.path])
             appendToolboxItems(
                 to: &topItems,
                 kinds: [
-                    .copyPath, .copyFilename, .addFavorite, .fileInfo,
+                    .copyPath, .copyFilename, .fileInfo, .addFavorite,
                     .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop,
                     .grantWritePermission, .toggleHidden, .permanentDelete,
                 ],
@@ -196,17 +220,27 @@ final class FinderSyncController: FIFinderSync {
         case let .singleFile(file, parent):
             let isImage = isImageFile(file)
             appendOpenApps(to: &topItems, targetPaths: [file.path], containerPath: parent.path, forFile: true)
+            appendNewFileItems(to: &topItems, containerPath: parent.path)
+            appendPasteCutIfAvailable(
+                to: &topItems,
+                titlePrefix: "粘贴移动",
+                suffix: "到当前目录",
+                containerPath: parent.path
+            )
             appendSendToItems(to: &topItems, targetPaths: [file.path])
+            appendFavorites(to: &topItems)
+            appendFolderIconSubmenu(to: &topItems, targetPaths: [file.path])
             if isImage {
                 appendImageConvertItems(to: &topItems, targetPaths: [file.path])
             }
             var allowed: [ToolboxActionKind] = [
-                .fileInfo, .printFile, .airDrop, .copyFilename,
-                .newFolderWithSelection, .cutFiles, .copyPath, .sendAliasToDesktop,
+                .copyPath, .copyFilename, .fileInfo,
+                .newFolderWithSelection, .cutFiles, .airDrop,
+                .printFile, .sendAliasToDesktop,
                 .grantWritePermission, .toggleHidden, .permanentDelete,
             ]
             if isImage {
-                allowed.insert(.setWallpaper, at: 3)
+                allowed.insert(.setWallpaper, at: 6)
             }
             appendToolboxItems(
                 to: &topItems,
@@ -222,17 +256,17 @@ final class FinderSyncController: FIFinderSync {
             let paths = items.map(\.path)
             let parent = items.first?.deletingLastPathComponent().path
             appendSendToItems(to: &topItems, targetPaths: paths)
+            appendFavorites(to: &topItems)
+            appendFolderIconSubmenu(to: &topItems, targetPaths: paths)
             if allImages {
                 appendImageConvertItems(to: &topItems, targetPaths: paths)
-            }
-            if allFolders {
-                appendFolderIconSubmenu(to: &topItems, targetPaths: paths)
             }
             appendToolboxItems(
                 to: &topItems,
                 kinds: [
-                    .newFolderWithSelection, .cutFiles, .copyPath, .copyFilename,
-                    .airDrop, .grantWritePermission, .toggleHidden, .permanentDelete,
+                    .copyPath, .copyFilename, .fileInfo, .newFolderWithSelection,
+                    .cutFiles, .airDrop, .sendAliasToDesktop,
+                    .grantWritePermission, .toggleHidden, .permanentDelete,
                 ],
                 targetPaths: paths,
                 containerPath: parent,
@@ -245,14 +279,14 @@ final class FinderSyncController: FIFinderSync {
             appendFavorites(to: &topItems)
             topItems.append(makeItem(
                 title: "打开霜键设置…",
-                icon: FolderIconRenderer.menuSymbolIcon("gearshape.fill", tint: .systemBlue),
+                icon: iconLoader.symbolIcon(.openSettings, from: cachedMenuIconsDir),
                 payload: CapturedCommandPayload(commandKind: .openSettings)
             ))
         }
 
         if settings.general.compactAllIntoSubmenu, !topItems.isEmpty {
             let parentItem = NSMenuItem(title: toolbarItemName, action: nil, keyEquivalent: "")
-            parentItem.image = FolderIconRenderer.menuSymbolIcon("cursorarrow.click.2", tint: .systemCyan)
+            parentItem.image = iconLoader.symbolIcon(.brand, from: cachedMenuIconsDir)
             let sub = NSMenu(title: toolbarItemName)
             for item in topItems {
                 sub.addItem(item)
@@ -279,16 +313,19 @@ final class FinderSyncController: FIFinderSync {
         let appActions = settings.toolbox.items.filter { $0.enabled && $0.kind == .openApp }
         guard !appActions.isEmpty else { return }
 
-        var appMenuItems: [NSMenuItem] = []
+        var terminalItems: [NSMenuItem] = []
+        var otherItems: [NSMenuItem] = []
+
         for action in appActions {
             guard let appPath = action.appPath, FileManager.default.fileExists(atPath: appPath) else {
                 continue
             }
-            // For Terminal/iTerm on a file, open its enclosing container directory.
-            let isTerminal = appPath.hasSuffix("/Terminal.app") || appPath.hasSuffix("/iTerm.app")
+            let isTerminal = Self.isTerminalApp(appPath)
             let effectiveTargets = (forFile && isTerminal) ? [containerPath] : targetPaths
-            let icon = settings.toolbox.showIcons ? FolderIconRenderer.menuIcon(forToolbox: action) : nil
-            appMenuItems.append(makeItem(
+            let icon = settings.toolbox.showIcons
+                ? iconLoader.icon(forToolbox: action, from: cachedMenuIconsDir)
+                : nil
+            let menuItem = makeItem(
                 title: action.displayName,
                 icon: icon,
                 payload: CapturedCommandPayload(
@@ -298,21 +335,36 @@ final class FinderSyncController: FIFinderSync {
                     targetPaths: effectiveTargets,
                     containerPath: containerPath
                 )
-            ))
+            )
+            if isTerminal {
+                terminalItems.append(menuItem)
+            } else {
+                otherItems.append(menuItem)
+            }
         }
 
-        guard !appMenuItems.isEmpty else { return }
-        if settings.toolbox.mergeOpenAppSubmenu, appMenuItems.count > 1 {
-            let group = NSMenuItem(title: "进入 App", action: nil, keyEquivalent: "")
-            if settings.toolbox.showIcons {
-                group.image = FolderIconRenderer.menuSymbolIcon("app.badge.fill", tint: .systemBlue)
+        let allItems = terminalItems + otherItems
+        guard !allItems.isEmpty else { return }
+
+        if settings.toolbox.mergeOpenAppSubmenu {
+            if let primaryTerminal = terminalItems.first {
+                items.append(primaryTerminal)
             }
-            let sub = NSMenu(title: "进入 App")
-            appMenuItems.forEach { sub.addItem($0) }
-            group.submenu = sub
-            items.append(group)
+            let remaining = Array(terminalItems.dropFirst()) + otherItems
+            if remaining.count >= 2 {
+                let group = NSMenuItem(title: "进入 App", action: nil, keyEquivalent: "")
+                if settings.toolbox.showIcons {
+                    group.image = iconLoader.symbolIcon(.openAppGroup, from: cachedMenuIconsDir)
+                }
+                let sub = NSMenu(title: "进入 App")
+                remaining.forEach { sub.addItem($0) }
+                group.submenu = sub
+                items.append(group)
+            } else {
+                items.append(contentsOf: remaining)
+            }
         } else {
-            items.append(contentsOf: appMenuItems)
+            items.append(contentsOf: allItems)
         }
     }
 
@@ -322,7 +374,9 @@ final class FinderSyncController: FIFinderSync {
 
         let pinned = enabledTemplates.filter(\.pinToMainMenu)
         for tpl in pinned {
-            let icon = settings.newFile.showIcons ? FolderIconRenderer.menuIcon(forTemplate: tpl) : nil
+            let icon = settings.newFile.showIcons
+                ? iconLoader.icon(forTemplate: tpl, from: cachedMenuIconsDir)
+                : nil
             let title = tpl.kind == .customPrompt ? tpl.name : "新建 \(tpl.name)"
             items.append(makeItem(
                 title: title,
@@ -330,6 +384,7 @@ final class FinderSyncController: FIFinderSync {
                 payload: CapturedCommandPayload(
                     commandKind: .createNewFile,
                     payloadId: tpl.id,
+                    extraParam: tpl.kind == .customPrompt ? "customPrompt" : nil,
                     containerPath: containerPath
                 )
             ))
@@ -337,23 +392,40 @@ final class FinderSyncController: FIFinderSync {
 
         let group = NSMenuItem(title: "新建文件", action: nil, keyEquivalent: "")
         if settings.newFile.showIcons {
-            group.image = FolderIconRenderer.menuSymbolIcon("doc.badge.plus", tint: .systemGreen)
+            group.image = iconLoader.symbolIcon(.newFileGroup, from: cachedMenuIconsDir)
         }
         let sub = NSMenu(title: "新建文件")
         for tpl in enabledTemplates {
-            let icon = settings.newFile.showIcons ? FolderIconRenderer.menuIcon(forTemplate: tpl) : nil
+            let icon = settings.newFile.showIcons
+                ? iconLoader.icon(forTemplate: tpl, from: cachedMenuIconsDir)
+                : nil
             sub.addItem(makeItem(
                 title: tpl.name,
                 icon: icon,
                 payload: CapturedCommandPayload(
                     commandKind: .createNewFile,
                     payloadId: tpl.id,
+                    extraParam: tpl.kind == .customPrompt ? "customPrompt" : nil,
                     containerPath: containerPath
                 )
             ))
         }
         group.submenu = sub
         items.append(group)
+    }
+
+    private func appendPasteCutIfAvailable(
+        to items: inout [NSMenuItem],
+        titlePrefix: String,
+        suffix: String,
+        containerPath: String
+    ) {
+        guard let cut = store.readCutClipboard(), !cut.filePaths.isEmpty else { return }
+        items.append(makeItem(
+            title: "\(titlePrefix) \(cut.filePaths.count) 个剪切项目\(suffix)",
+            icon: iconLoader.symbolIcon(.pasteCut, from: cachedMenuIconsDir),
+            payload: CapturedCommandPayload(commandKind: .pasteCutFiles, containerPath: containerPath)
+        ))
     }
 
     private func appendSendToItems(to items: inout [NSMenuItem], targetPaths: [String]) {
@@ -364,12 +436,14 @@ final class FinderSyncController: FIFinderSync {
         if settings.sendTo.enableMoveTo {
             let moveMenu = NSMenuItem(title: "移动文件到…", action: nil, keyEquivalent: "")
             if settings.sendTo.showIcons {
-                moveMenu.image = FolderIconRenderer.menuSymbolIcon("arrow.right.doc.on.clipboard", tint: .systemBlue)
+                moveMenu.image = iconLoader.symbolIcon(.moveToGroup, from: cachedMenuIconsDir)
             }
             let sub = NSMenu(title: "移动文件到…")
             for dest in destinations {
                 let resolvedPath = dest.resolvedURL(homeDirectory: home).path
-                let icon = settings.sendTo.showIcons ? FolderIconRenderer.menuIcon(forFolderPath: resolvedPath) : nil
+                let icon = settings.sendTo.showIcons
+                    ? iconLoader.icon(forFolderPath: resolvedPath, from: cachedMenuIconsDir)
+                    : nil
                 sub.addItem(makeItem(
                     title: dest.displayName,
                     icon: icon,
@@ -388,12 +462,14 @@ final class FinderSyncController: FIFinderSync {
         if settings.sendTo.enableCopyTo {
             let copyMenu = NSMenuItem(title: "复制文件到…", action: nil, keyEquivalent: "")
             if settings.sendTo.showIcons {
-                copyMenu.image = FolderIconRenderer.menuSymbolIcon("doc.on.doc.fill", tint: .systemCyan)
+                copyMenu.image = iconLoader.symbolIcon(.copyToGroup, from: cachedMenuIconsDir)
             }
             let sub = NSMenu(title: "复制文件到…")
             for dest in destinations {
                 let resolvedPath = dest.resolvedURL(homeDirectory: home).path
-                let icon = settings.sendTo.showIcons ? FolderIconRenderer.menuIcon(forFolderPath: resolvedPath) : nil
+                let icon = settings.sendTo.showIcons
+                    ? iconLoader.icon(forFolderPath: resolvedPath, from: cachedMenuIconsDir)
+                    : nil
                 sub.addItem(makeItem(
                     title: dest.displayName,
                     icon: icon,
@@ -416,12 +492,14 @@ final class FinderSyncController: FIFinderSync {
 
         let favMenu = NSMenuItem(title: "常用目录", action: nil, keyEquivalent: "")
         if settings.favorites.showIcons {
-            favMenu.image = FolderIconRenderer.menuSymbolIcon("heart.circle.fill", tint: .systemPink)
+            favMenu.image = iconLoader.symbolIcon(.favoritesGroup, from: cachedMenuIconsDir)
         }
         let sub = NSMenu(title: "常用目录")
         for fav in settings.favorites.items {
             let resolvedPath = fav.resolvedURL(homeDirectory: home).path
-            let icon = settings.favorites.showIcons ? FolderIconRenderer.menuIcon(forFolderPath: resolvedPath) : nil
+            let icon = settings.favorites.showIcons
+                ? iconLoader.icon(forFolderPath: resolvedPath, from: cachedMenuIconsDir)
+                : nil
             sub.addItem(makeItem(
                 title: fav.displayName,
                 icon: icon,
@@ -439,11 +517,11 @@ final class FinderSyncController: FIFinderSync {
     private func appendFolderIconSubmenu(to items: inout [NSMenuItem], targetPaths: [String]) {
         guard settings.folderIcons.enabledInContextMenu else { return }
         let menuItem = NSMenuItem(title: "文件（夹）图标", action: nil, keyEquivalent: "")
-        menuItem.image = FolderIconRenderer.menuSymbolIcon("folder.badge.gearshape", tint: .systemOrange)
+        menuItem.image = iconLoader.symbolIcon(.folderIconGroup, from: cachedMenuIconsDir)
         let sub = NSMenu(title: "文件（夹）图标")
 
         for preset in FolderIconPreset.builtInPresets.prefix(10) {
-            let preview = FolderIconRenderer.renderFolderPresetIcon(preset, size: 16)
+            let preview = iconLoader.icon(forPreset: preset, from: cachedMenuIconsDir)
             sub.addItem(makeItem(
                 title: preset.name,
                 icon: preview,
@@ -458,13 +536,7 @@ final class FinderSyncController: FIFinderSync {
         if !settings.folderIcons.customIcons.isEmpty {
             sub.addItem(.separator())
             for custom in settings.folderIcons.customIcons.prefix(6) {
-                var icon: NSImage?
-                if let iconsDir = try? store.iconsDirectoryURL() {
-                    let imgURL = iconsDir.appendingPathComponent(custom.relativePath)
-                    if let loaded = NSImage(contentsOf: imgURL) {
-                        icon = FolderIconRenderer.resized(loaded, to: 16)
-                    }
-                }
+                let icon = iconLoader.icon(forCustomIconId: custom.id, from: cachedMenuIconsDir)
                 sub.addItem(makeItem(
                     title: custom.name,
                     icon: icon,
@@ -481,7 +553,7 @@ final class FinderSyncController: FIFinderSync {
         sub.addItem(.separator())
         sub.addItem(makeItem(
             title: "恢复默认图标",
-            icon: FolderIconRenderer.menuSymbolIcon("arrow.uturn.backward.circle", tint: .secondaryLabelColor),
+            icon: iconLoader.symbolIcon(.resetFolderIcon, from: cachedMenuIconsDir),
             payload: CapturedCommandPayload(commandKind: .resetFolderIcon, targetPaths: targetPaths)
         ))
 
@@ -495,7 +567,7 @@ final class FinderSyncController: FIFinderSync {
         }
         let formats = [("PNG", "png"), ("JPEG", "jpg"), ("HEIC", "heic"), ("TIFF", "tiff"), ("BMP", "bmp")]
         let icon = settings.toolbox.showIcons
-            ? FolderIconRenderer.menuSymbolIcon("photo.badge.arrow.down", tint: .systemTeal)
+            ? iconLoader.symbolIcon(.convertImageGroup, from: cachedMenuIconsDir)
             : nil
 
         if settings.toolbox.mergeImageConvertSubmenu {
@@ -551,8 +623,21 @@ final class FinderSyncController: FIFinderSync {
 
         var built: [NSMenuItem] = []
         for action in activeItems {
+            if action.kind == .fileInfo, !isMulti, let singlePath = targetPaths.first {
+                built.append(makeQuickFileInfoSubmenuItem(
+                    title: action.displayName,
+                    action: action,
+                    targetPath: singlePath,
+                    containerPath: containerPath,
+                    isDirectory: isDirectory
+                ))
+                continue
+            }
+
             guard let commandKind = mapToolboxKind(action.kind) else { continue }
-            let icon = settings.toolbox.showIcons ? FolderIconRenderer.menuIcon(forToolbox: action) : nil
+            let icon = settings.toolbox.showIcons
+                ? iconLoader.icon(forToolbox: action, from: cachedMenuIconsDir)
+                : nil
             built.append(makeItem(
                 title: action.displayName,
                 icon: icon,
@@ -569,7 +654,7 @@ final class FinderSyncController: FIFinderSync {
         if settings.toolbox.mergeFileActionsSubmenu, built.count > 1 {
             let group = NSMenuItem(title: "文件（夹）工具箱", action: nil, keyEquivalent: "")
             if settings.toolbox.showIcons {
-                group.image = FolderIconRenderer.menuSymbolIcon("square.grid.2x2.fill", tint: .systemPurple)
+                group.image = iconLoader.symbolIcon(.toolboxGroup, from: cachedMenuIconsDir)
             }
             let sub = NSMenu(title: "文件（夹）工具箱")
             built.forEach { sub.addItem($0) }
@@ -578,6 +663,92 @@ final class FinderSyncController: FIFinderSync {
         } else {
             items.append(contentsOf: built)
         }
+    }
+
+    private func makeQuickFileInfoSubmenuItem(
+        title: String,
+        action: ToolboxActionItem,
+        targetPath: String,
+        containerPath: String?,
+        isDirectory: Bool
+    ) -> NSMenuItem {
+        let parentItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        if settings.toolbox.showIcons {
+            parentItem.image = iconLoader.icon(forToolbox: action, from: cachedMenuIconsDir)
+        }
+
+        let sub = NSMenu(title: title)
+        let url = URL(fileURLWithPath: targetPath)
+        let name = url.lastPathComponent.isEmpty ? targetPath : url.lastPathComponent
+        let attrs = try? FileManager.default.attributesOfItem(atPath: targetPath)
+        let copyIcon = settings.toolbox.showIcons
+            ? iconLoader.symbolIcon(.infoCopyField, from: cachedMenuIconsDir)
+            : nil
+
+        sub.addItem(makeItem(
+            title: "名称：\(name)（点击拷贝）",
+            icon: copyIcon,
+            payload: CapturedCommandPayload(commandKind: .copyText, extraParam: name)
+        ))
+
+        if isDirectory {
+            sub.addItem(makeItem(
+                title: "大小：文件夹（点击下方统计详情）",
+                icon: copyIcon,
+                payload: CapturedCommandPayload(
+                    commandKind: .fileInfo,
+                    payloadId: action.id,
+                    targetPaths: [targetPath],
+                    containerPath: containerPath
+                )
+            ))
+        } else if let sizeNum = attrs?[.size] as? NSNumber {
+            let formatted = ByteCountFormatter.string(fromByteCount: sizeNum.int64Value, countStyle: .file)
+            sub.addItem(makeItem(
+                title: "大小：\(formatted)（\(sizeNum.int64Value) B）",
+                icon: copyIcon,
+                payload: CapturedCommandPayload(commandKind: .copyText, extraParam: "\(formatted) (\(sizeNum.int64Value) bytes)")
+            ))
+        }
+
+        if let modified = attrs?[.modificationDate] as? Date {
+            let dateStr = Self.infoDateFormatter.string(from: modified)
+            sub.addItem(makeItem(
+                title: "修改：\(dateStr)",
+                icon: copyIcon,
+                payload: CapturedCommandPayload(commandKind: .copyText, extraParam: dateStr)
+            ))
+        }
+
+        if let perms = (attrs?[.posixPermissions] as? NSNumber)?.intValue {
+            let permStr = String(format: "%04o", perms)
+            sub.addItem(makeItem(
+                title: "权限：\(permStr)",
+                icon: copyIcon,
+                payload: CapturedCommandPayload(commandKind: .copyText, extraParam: permStr)
+            ))
+        }
+
+        sub.addItem(makeItem(
+            title: "路径：\(targetPath)",
+            icon: copyIcon,
+            payload: CapturedCommandPayload(commandKind: .copyPath, targetPaths: [targetPath], containerPath: containerPath)
+        ))
+
+        sub.addItem(.separator())
+        sub.addItem(makeItem(
+            title: "查看完整详情与 MD5 / SHA-256…",
+            icon: settings.toolbox.showIcons ? iconLoader.symbolIcon(.infoDetail, from: cachedMenuIconsDir) : nil,
+            payload: CapturedCommandPayload(
+                commandKind: .fileInfo,
+                payloadId: action.id,
+                targetPaths: [targetPath],
+                containerPath: containerPath
+            )
+        ))
+
+        parentItem.submenu = sub
+        return parentItem
     }
 
     private func mapToolboxKind(_ kind: ToolboxActionKind) -> ExtensionCommandKind? {
@@ -713,8 +884,11 @@ final class FinderSyncController: FIFinderSync {
     private func isImageFile(_ url: URL) -> Bool {
         guard !isRealFolder(url) else { return false }
         let ext = url.pathExtension.lowercased()
-        guard !ext.isEmpty, let utType = UTType(filenameExtension: ext) else { return false }
-        return utType.conforms(to: .image)
+        return !ext.isEmpty && Self.imageExtensions.contains(ext)
+    }
+
+    private static func isTerminalApp(_ appPath: String) -> Bool {
+        terminalAppSuffixes.contains { appPath.hasSuffix($0) }
     }
 
     private func resolvedLocalePreference() -> LocalePreference {

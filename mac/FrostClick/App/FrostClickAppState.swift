@@ -48,6 +48,8 @@ final class FrostClickAppState {
     var containerResolution: SharedContainerResolution = .unavailable(reason: "未检测")
     var rustVersionText: String = "读取中…"
     var memoryFootprintMB: Double = 0
+    var extensionMemoryFootprintMB: Double?
+    var extensionPID: Int32?
     var lastStatusMessage: String = "已就绪"
     var lastErrorMessage: String?
     var fileInfoItems: [FileInfoItemDetails] = []
@@ -70,23 +72,27 @@ final class FrostClickAppState {
 
     init() {
         let store = SharedContainerStore()
-        let loadedSettings = store.readSettings() ?? .defaultSettings()
+        let rawLoaded = store.readSettings()
+        let migrated = (rawLoaded ?? .defaultSettings()).migratedToCurrentSchema()
+        let didMigrate = (rawLoaded != nil && rawLoaded != migrated)
         self.store = store
         self.queue = RequestHandoffQueue(store: store)
         self.executor = ActionExecutionEngine(store: store)
-        self.settings = loadedSettings
-        self.showMenuBarIcon = loadedSettings.general.showMenuBarIcon
+        self.settings = migrated
+        self.showMenuBarIcon = migrated.general.showMenuBarIcon
 
         loadRustVersion()
         sampleMemoryFootprint()
 
-        // Run container initialization, stale file cleanup, and pending handoff asynchronously
+        // Run container initialization, icon cache baking, stale file cleanup, and pending handoff asynchronously
         // so launch never blocks the main thread.
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.refreshIntegrationStatus(forceContainerProbe: false)
-            if !FileManager.default.fileExists(atPath: (try? self.store.settingsFileURL().path) ?? "") {
+            if didMigrate || !FileManager.default.fileExists(atPath: (try? self.store.settingsFileURL().path) ?? "") {
                 self.persistSettings(bumpRevision: false)
+            } else {
+                MenuIconCacheBaker.bakeAllAsync(for: self.settings, store: self.store)
             }
             _ = self.store.sweepStaleTempFiles()
             _ = self.queue.sweepExpiredRequests()
@@ -155,6 +161,49 @@ final class FrostClickAppState {
         if kerr == KERN_SUCCESS {
             memoryFootprintMB = Double(info.phys_footprint) / (1024.0 * 1024.0)
         }
+        let sampledExt = Self.sampleFinderExtensionFootprint()
+        extensionPID = sampledExt.pid
+        extensionMemoryFootprintMB = sampledExt.mb
+    }
+
+    private static func sampleFinderExtensionFootprint() -> (pid: Int32?, mb: Double?) {
+        let expectedPath = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/PlugIns/FrostClickFinder.appex/Contents/MacOS/FrostClickFinder")
+            .path
+        var pids = [pid_t](repeating: 0, count: 4096)
+        let rawCount = Darwin.proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        let maxIndex = max(0, min(Int(rawCount), pids.count))
+        var fallbackPID: Int32?
+
+        for i in 0..<maxIndex {
+            let pid = pids[i]
+            guard pid > 0 else { continue }
+            var pathBuf = [CChar](repeating: 0, count: 4096)
+            let len = Darwin.proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count))
+            guard len > 0 else { continue }
+            let path = String(cString: pathBuf)
+            if path == expectedPath {
+                return (pid, readPhysFootprintMB(pid: pid))
+            }
+            if fallbackPID == nil, path.hasSuffix("/FrostClickFinder.appex/Contents/MacOS/FrostClickFinder") {
+                fallbackPID = pid
+            }
+        }
+        if let fallbackPID {
+            return (fallbackPID, readPhysFootprintMB(pid: fallbackPID))
+        }
+        return (nil, nil)
+    }
+
+    private static func readPhysFootprintMB(pid: pid_t) -> Double? {
+        var rusage = rusage_info_v4()
+        let rc = withUnsafeMutableBytes(of: &rusage) { rawPtr -> Int32 in
+            guard let base = rawPtr.baseAddress else { return -1 }
+            let ptr = base.assumingMemoryBound(to: rusage_info_t?.self)
+            return Darwin.proc_pid_rusage(pid, RUSAGE_INFO_V4, ptr)
+        }
+        guard rc == 0 else { return nil }
+        return Double(rusage.ri_phys_footprint) / (1024.0 * 1024.0)
     }
 
     func setShowMenuBarIcon(_ enabled: Bool) {
@@ -176,6 +225,7 @@ final class FrostClickAppState {
         }
         do {
             try store.writeSettingsAtomically(settings)
+            MenuIconCacheBaker.bakeAllAsync(for: settings, store: store)
             let resolved = store.resolveContainer()
             if containerResolution != resolved {
                 containerResolution = resolved
@@ -337,6 +387,7 @@ final class FrostClickAppState {
             let item = try FolderIconService.importCustomIconImage(from: url, store: store)
             settings.folderIcons.customIcons.append(item)
             persistSettings()
+            MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
             lastStatusMessage = "已导入自定义图标「\(item.name)」。"
         } catch {
             lastErrorMessage = error.localizedDescription
@@ -345,35 +396,79 @@ final class FrostClickAppState {
 
     func applyPresetIconInteractively(_ preset: FolderIconPreset) {
         let panel = NSOpenPanel()
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = "应用图标到选中文件夹"
+        panel.prompt = "应用图标到选中项目"
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         let count = FolderIconService.applyPreset(preset, to: panel.urls)
-        lastStatusMessage = "已为 \(count) 个文件夹应用「\(preset.name)」图标。"
+        lastStatusMessage = "已为 \(count) 个项目应用「\(preset.name)」图标。"
     }
 
     func applyCustomIconInteractively(_ item: CustomFolderIconItem) {
         let panel = NSOpenPanel()
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = "应用自定义图标"
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         let count = FolderIconService.applyCustomIcon(relativePath: item.relativePath, to: panel.urls, store: store)
-        lastStatusMessage = "已为 \(count) 个文件夹应用「\(item.name)」图标。"
+        lastStatusMessage = "已为 \(count) 个项目应用「\(item.name)」图标。"
     }
 
     func resetFolderIconInteractively() {
         let panel = NSOpenPanel()
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = "恢复默认图标"
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         let count = FolderIconService.resetIcon(on: panel.urls)
-        lastStatusMessage = "已恢复 \(count) 个文件夹默认图标。"
+        lastStatusMessage = "已恢复 \(count) 个项目默认图标。"
+    }
+
+    // MARK: - Portable Settings Import / Export
+
+    func exportSettingsJSON() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "frostclick-settings.json"
+        panel.prompt = "导出脱敏配置"
+        guard panel.runModal() == .OK, let dest = panel.url else { return }
+
+        do {
+            let home = SharedContainerStore.realUserHomeURL().path
+            let portable = settings.sanitizedForExport(homePath: home)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(portable)
+            try data.write(to: dest, options: [.atomic])
+            lastStatusMessage = "已导出脱敏配置文件「\(dest.lastPathComponent)」。"
+        } catch {
+            lastErrorMessage = "导出配置失败：\(error.localizedDescription)"
+        }
+    }
+
+    func importSettingsJSON() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.json]
+        panel.prompt = "导入配置"
+        guard panel.runModal() == .OK, let src = panel.url else { return }
+
+        do {
+            let data = try Data(contentsOf: src)
+            let decoded = try JSONDecoder().decode(FrostClickSettings.self, from: data)
+            settings = settings.applyingImportedPortable(decoded)
+            showMenuBarIcon = settings.general.showMenuBarIcon
+            persistSettings()
+            MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
+            lastStatusMessage = "已导入配置「\(src.lastPathComponent)」，并保留本机私有导入模板与图标。"
+        } catch {
+            lastErrorMessage = "导入配置失败（JSON 格式无效）：\(error.localizedDescription)"
+        }
     }
 
     // MARK: - Toolbox
@@ -397,6 +492,7 @@ final class FrostClickAppState {
         )
         settings.toolbox.items.insert(item, at: 0)
         persistSettings()
+        MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
         lastStatusMessage = "已添加「用 \(appName) 打开」。"
     }
 

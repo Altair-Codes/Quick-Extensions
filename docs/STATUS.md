@@ -60,7 +60,18 @@
 - **全新原创界面与透明圆角新 Logo**：重做无黑框透明超椭圆冰蓝液态玻璃图标（[generate-app-icon.sh](file:///Users/songh/Documents/personal-project-folder/frost-click/scripts/generate-app-icon.sh)）；重构 6 页极简 Apple 原生界面（[OverviewDashboardView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/OverviewDashboardView.swift)、[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MainSettingsView.swift)、[FoldersHubView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FoldersHubView.swift) 等）。
 - **自动化与冒烟实测（v0.3.0）**：Rust 18 项单测通过；`xcodebuild test` 共 **13** 项全通过；真机拉起 `dist/FrostClick.app` 冒烟 4 秒存活（`CPU 1.4%`、`RSS 125,760 KB`，无残留 `.tmp-*` 临时文件）。
 
+## 新增交付：v0.4.0 扩展内存瘦身（< 20 MB）、单文件菜单补齐与 P1 实用完善
+
+- **扩展内存架构重做**：新增纯 Foundation 图标缓存键 [MenuIconCacheKey.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/MenuIconCacheKey.swift)、宿主侧 32×32 PNG 异步烘焙器 [MenuIconCacheBaker.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/MenuIconCacheBaker.swift) 与扩展侧无 `IconServices` 加载器 [ExtensionMenuIconLoader.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/ExtensionMenuIconLoader.swift)；从 `FrostClickFinder` 目标移除 `FrostClickFFIBridge.swift`、`UpdateModels.swift`、`FolderIconRenderer.swift` 与 `-lfrostclick_ffi`。
+- **单文件与防裁切右键体验补齐**：[FinderSyncController.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FinderSyncController.swift) 为单文件/单目录/多选补齐 `新建文件`、`文件（夹）图标`、`剪切粘贴` 与轻量 `文件信息 ›` 快捷子菜单；Schema v3（[FrostClickSettings.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickSettings.swift)）将 `mergeOpenAppSubmenu` 默认设为 `true`（终端置顶、多 IDE 收纳子菜单）。
+- **宿主 P1 增强**：[OverviewDashboardView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/OverviewDashboardView.swift) 实时展示扩展与宿主 `phys_footprint`；[GeneralSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/GeneralSettingsView.swift) 接入脱敏配置导入/导出；[ActionExecutionEngine.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/ActionExecutionEngine.swift) 与 [FileInfoWindowView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FileInfoWindowView.swift) 支持 1 MB 分块流式 MD5 + SHA-256 计算；[MenuBarPanelView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MenuBarPanelView.swift) 新增搜索过滤；[ToolboxSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/ToolboxSettingsView.swift) 补充拖拽手柄与上移/下移排序按钮。
+- **实测结果（v0.4.0 Build 5）**：
+  - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --locked`：**18 passed, 0 failed**；
+  - `xcodebuild test` (`FrostClickTests`)：**16 passed, 0 failed**；
+  - 独立模拟 Finder Sync 扩展加载 78 张已烘焙 32×32 PNG 并执行 50 轮 XPC `NSKeyedArchiver` 序列化，实测 `footprint` 为 **`9,025 KB`（~8.8 MB，< 20 MB 目标）**、`OS Alloc Once = 16 KB`、`iconservices.store` 映射文件 **`0`** 个（`v0.3.0` 原为 `152 MB / 1.14 GB peak`、`392` 个 `iconservices.store`）；
+  - `./scripts/package-macos.sh --version 0.4.0 --build 5 --arch arm64`：产出 `FrostClick-0.4.0-macos-arm64.dmg`（4.3 MB，`hdiutil verify` VALID）与 `FrostClick-0.4.0-macos-arm64.zip`（3.9 MB），`codesign --verify --deep --strict` 通过。
+
 ### 未测场景与下一步
 
-- **未测场景**：Finder Sync 右键空白处 / 单文件 / 单目录 / 多选、`frostclick://handoff?id=...` 唤醒、`NSServices` 冷/热启动、`MenuBarExtra` 交互、桌面 / iCloud / OneDrive / 外置盘 / 网络卷、Apple Team 签名下的 App Group 容器读写、Intel (`x86_64-apple-darwin`) 构建与验证。
-- **下一项**：用户在 Finder 与系统设置中实测 `dist/FrostClick.app`（及可选配置 `mac/Config/Local.xcconfig` 接入 Apple Team 验证 App Group），回填 `docs/spike.md` 后进入 **T03**。
+- **未测场景**：真机应用内从 `v0.3.0` 热更重启到 `v0.4.0` 后由 Finder 系统进程拉起的新版 `.appex` 实时内存观察、iCloud / OneDrive / 外置卷交互手测、Intel (`x86_64-apple-darwin`) 构建与公证。
+- **下一项**：用户在本地 `FrostClick v0.3.0` 点击「检查更新 → 立即更新并重启」升级到 `v0.4.0` 后在 Finder 中实测。

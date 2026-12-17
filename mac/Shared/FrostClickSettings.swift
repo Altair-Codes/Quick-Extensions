@@ -315,7 +315,7 @@ public struct ToolboxSettings: Codable, Equatable, Sendable {
     public init(
         showIcons: Bool = true,
         mergeFileActionsSubmenu: Bool = false,
-        mergeOpenAppSubmenu: Bool = false,
+        mergeOpenAppSubmenu: Bool = true,
         mergeImageConvertSubmenu: Bool = true,
         items: [ToolboxActionItem]
     ) {
@@ -328,7 +328,7 @@ public struct ToolboxSettings: Codable, Equatable, Sendable {
 }
 
 public struct FrostClickSettings: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion: UInt32 = 2
+    public static let currentSchemaVersion: UInt32 = 3
 
     public var schemaVersion: UInt32
     public var revision: UInt64
@@ -371,7 +371,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
             revealInFinder: true,
             templates: [
                 NewFileTemplateItem(id: "tpl.custom", enabled: true, name: "自定义创建新文件", defaultStem: "未命名", suffix: "", pinToMainMenu: false, kind: .customPrompt),
-                NewFileTemplateItem(id: "tpl.md", enabled: true, name: "Markdown", defaultStem: "未命名", suffix: "md", pinToMainMenu: true, kind: .text, body: ""),
+                NewFileTemplateItem(id: "tpl.md", enabled: true, name: "Markdown", defaultStem: "未命名", suffix: "md", pinToMainMenu: false, kind: .text, body: ""),
                 NewFileTemplateItem(id: "tpl.txt", enabled: true, name: "TXT", defaultStem: "未命名", suffix: "txt", pinToMainMenu: false, kind: .text, body: ""),
                 NewFileTemplateItem(id: "tpl.json", enabled: true, name: "JSON", defaultStem: "未命名", suffix: "json", pinToMainMenu: false, kind: .text, body: "{}\n"),
                 NewFileTemplateItem(id: "tpl.sql", enabled: true, name: "SQL", defaultStem: "未命名", suffix: "sql", pinToMainMenu: false, kind: .text, body: "-- FrostClick SQL\n"),
@@ -475,10 +475,59 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
         return ToolboxSettings(
             showIcons: true,
             mergeFileActionsSubmenu: false,
-            mergeOpenAppSubmenu: false,
+            mergeOpenAppSubmenu: true,
             mergeImageConvertSubmenu: true,
             items: items
         )
+    }
+
+    /// Gently migrates persisted settings from earlier schemas without overwriting user customizations.
+    public func migratedToCurrentSchema() -> FrostClickSettings {
+        guard schemaVersion < Self.currentSchemaVersion else {
+            return self
+        }
+        var copy = self
+        if schemaVersion < 3 {
+            copy.toolbox.mergeOpenAppSubmenu = true
+        }
+        copy.schemaVersion = Self.currentSchemaVersion
+        return copy
+    }
+
+    /// Produces a portable JSON snapshot with private local paths and machine-specific bookmarks stripped.
+    public func sanitizedForExport(homePath: String) -> FrostClickSettings {
+        var copy = self
+        copy.schemaVersion = Self.currentSchemaVersion
+        copy.general.customScopePaths = []
+        copy.favorites.items = copy.favorites.items.map { item in
+            FolderShortcutItem(
+                id: item.id,
+                path: FolderShortcutItem.abbreviateHomePath(item.path, homePath: homePath),
+                displayName: item.displayName
+            )
+        }
+        copy.sendTo.destinations = copy.sendTo.destinations.map { item in
+            FolderShortcutItem(
+                id: item.id,
+                path: FolderShortcutItem.abbreviateHomePath(item.path, homePath: homePath),
+                displayName: item.displayName
+            )
+        }
+        copy.newFile.templates = copy.newFile.templates.filter { $0.kind != .importedFile }
+        copy.folderIcons.customIcons = []
+        return copy
+    }
+
+    /// Applies an imported portable settings snapshot while preserving host-specific imported files and custom icons.
+    public func applyingImportedPortable(_ imported: FrostClickSettings) -> FrostClickSettings {
+        var merged = imported.migratedToCurrentSchema()
+        let localImportedTemplates = newFile.templates.filter { $0.kind == .importedFile }
+        var baseTemplates = merged.newFile.templates.filter { $0.kind != .importedFile }
+        baseTemplates.append(contentsOf: localImportedTemplates)
+        merged.newFile.templates = baseTemplates
+        merged.folderIcons.customIcons = folderIcons.customIcons
+        merged.revision = max(revision, merged.revision) + 1
+        return merged
     }
 }
 
@@ -505,6 +554,7 @@ public enum ExtensionCommandKind: String, Codable, Equatable, Sendable {
     case openApp
     case copyPath
     case copyFilename
+    case copyText
     case addFavorite
     case fileInfo
     case newFolderWithSelection

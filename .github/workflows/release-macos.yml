@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version without v prefix (e.g. 0.2.0)'
+        description: 'Release version without v prefix (e.g. 0.5.0)'
         required: true
       build:
-        description: 'Build number integer (e.g. 2)'
+        description: 'Build number integer (e.g. 6)'
         required: true
       notes:
         description: 'Release notes for update-manifest.json'
         required: false
-        default: 'FrostClick macOS 更新发布'
+        default: 'FrostClick macOS Universal 更新发布'
 
 permissions:
   contents: write
@@ -27,16 +27,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Rust stable (arm64)
+      - name: Setup Rust stable (arm64 + x86_64)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
 
       - name: Run Rust checks & tests
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings
           cargo test --workspace --locked
+
+      - name: Verify Finder Sync extension isolation
+        run: |
+          if rg -n "NSWorkspace\.shared\.icon|IconServices|FolderIconRenderer|CryptoKit|FrostClickFFIBridge" mac/FrostClickFinder/ | grep -v "ExtensionMenuIconLoader.swift:[0-9]*:///"; then
+            echo "Forbidden symbol found in FrostClickFinder!" >&2
+            exit 1
+          fi
+
+      - name: Run Xcode unit tests
+        run: |
+          xcodebuild \
+            -project mac/FrostClick.xcodeproj \
+            -scheme FrostClick \
+            -destination 'platform=macOS' \
+            test
 
       - name: Resolve version & build number
         id: meta
@@ -49,20 +64,21 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
             VER="${TAG#v}"
-            BLD="${{ github.run_number }}"
-            NOTES="FrostClick ${TAG} 自动发布版本"
+            BLD="$(grep -E '^CURRENT_PROJECT_VERSION[[:space:]]*=' mac/Config/Base.xcconfig | tail -n 1 | sed -E 's/^CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*//' | tr -d '\r')"
+            NOTES="FrostClick ${TAG}（Universal 通用架构 · GitHub Actions 自动构建）"
           fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "build=$BLD" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
 
-      - name: Package macOS DMG, ZIP & update-manifest.json
+      - name: Package macOS Universal DMG, ZIP & update-manifest.json
         run: |
+          rm -rf dist/release
           ./scripts/package-macos.sh \
             --version "${{ steps.meta.outputs.version }}" \
             --build "${{ steps.meta.outputs.build }}" \
-            --arch arm64 \
+            --arch universal \
             --repo "${{ github.repository }}" \
             --notes "${{ steps.meta.outputs.notes }}"
 

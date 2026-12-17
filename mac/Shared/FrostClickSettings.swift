@@ -389,9 +389,72 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
                 NewFileTemplateItem(id: "tpl.sh", enabled: true, name: "Shell 脚本", defaultStem: "script", suffix: "sh", pinToMainMenu: false, kind: .text, body: "#!/usr/bin/env bash\nset -euo pipefail\n"),
                 NewFileTemplateItem(id: "tpl.py", enabled: false, name: "Python", defaultStem: "main", suffix: "py", pinToMainMenu: false, kind: .text, body: "#!/usr/bin/env python3\n"),
                 NewFileTemplateItem(id: "tpl.yaml", enabled: false, name: "YAML", defaultStem: "config", suffix: "yaml", pinToMainMenu: false, kind: .text, body: ""),
-            ]
+            ] + developerPresets
         )
     }
+
+    public static let developerPresets: [NewFileTemplateItem] = [
+        NewFileTemplateItem(
+            id: "tpl.java",
+            enabled: false,
+            name: "Java",
+            defaultStem: "Main",
+            suffix: "java",
+            pinToMainMenu: false,
+            kind: .text,
+            body: "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, FrostClick!\");\n    }\n}\n"
+        ),
+        NewFileTemplateItem(
+            id: "tpl.vue",
+            enabled: false,
+            name: "Vue 组件",
+            defaultStem: "Component",
+            suffix: "vue",
+            pinToMainMenu: false,
+            kind: .text,
+            body: "<script setup lang=\"ts\">\n</script>\n\n<template>\n  <div></div>\n</template>\n\n<style scoped>\n</style>\n"
+        ),
+        NewFileTemplateItem(
+            id: "tpl.ts",
+            enabled: false,
+            name: "TypeScript",
+            defaultStem: "index",
+            suffix: "ts",
+            pinToMainMenu: false,
+            kind: .text,
+            body: "export function main(): void {\n}\n"
+        ),
+        NewFileTemplateItem(
+            id: "tpl.readme",
+            enabled: false,
+            name: "README",
+            defaultStem: "README",
+            suffix: "md",
+            pinToMainMenu: false,
+            kind: .text,
+            body: "# Project\n\n"
+        ),
+        NewFileTemplateItem(
+            id: "tpl.gitignore",
+            enabled: false,
+            name: ".gitignore",
+            defaultStem: ".gitignore",
+            suffix: "",
+            pinToMainMenu: false,
+            kind: .text,
+            body: ".DS_Store\nbuild/\ntarget/\n"
+        ),
+        NewFileTemplateItem(
+            id: "tpl.dockerfile",
+            enabled: false,
+            name: "Dockerfile",
+            defaultStem: "Dockerfile",
+            suffix: "",
+            pinToMainMenu: false,
+            kind: .text,
+            body: "FROM alpine:3.20\n"
+        ),
+    ]
 
     public static func defaultSendToSettings() -> SendToSettings {
         SendToSettings(

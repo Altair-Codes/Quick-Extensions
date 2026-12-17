@@ -5,13 +5,27 @@ struct NewFileSettingsView: View {
     @State private var selectedID: String?
     @State private var editingID: String?
     @State private var editingName: String = ""
+    @State private var sheetTemplate: NewFileTemplateItem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(spacing: 10) {
                 Text("新建模板")
                     .font(.largeTitle.weight(.bold))
                 Spacer()
+                Button("新建文本模板…") {
+                    sheetTemplate = NewFileTemplateItem(
+                        id: "tpl.custom.\(UUID().uuidString)",
+                        enabled: true,
+                        name: "新文本模板",
+                        defaultStem: "未命名",
+                        suffix: "txt",
+                        pinToMainMenu: false,
+                        kind: .text,
+                        body: ""
+                    )
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
                 Button("导入模板文件…") {
                     state.importTemplateFile()
                 }
@@ -108,11 +122,23 @@ struct NewFileSettingsView: View {
                     .buttonStyle(FrostSecondaryPillButtonStyle())
                     .disabled(!canMoveSelected(offset: 1))
 
+                Button("编辑内容…") {
+                    if let selectedID,
+                       let tpl = state.settings.newFile.templates.first(where: { $0.id == selectedID }) {
+                        sheetTemplate = tpl
+                    }
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                .disabled(!canEditSelectedTemplate)
+
                 Button("删除") { removeSelected() }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
                     .disabled(selectedID == nil || selectedID == "tpl.custom")
 
                 Spacer()
+
+                Button("补充开发者预设") { state.addMissingDeveloperPresets() }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
 
                 Button("重置预设") { state.resetNewFileTemplates() }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
@@ -143,6 +169,19 @@ struct NewFileSettingsView: View {
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 24)
+        .sheet(item: $sheetTemplate) { draft in
+            TemplateEditorSheet(draft: draft) { saved in
+                state.upsertCustomTextTemplate(saved)
+            }
+        }
+    }
+
+    private var canEditSelectedTemplate: Bool {
+        guard let selectedID,
+              let tpl = state.settings.newFile.templates.first(where: { $0.id == selectedID }) else {
+            return false
+        }
+        return tpl.kind == .text
     }
 
     private func removeSelected() {
@@ -170,5 +209,71 @@ struct NewFileSettingsView: View {
         guard target >= 0 && target < state.settings.newFile.templates.count else { return }
         state.settings.newFile.templates.swapAt(idx, target)
         state.persistSettings()
+    }
+}
+
+private struct TemplateEditorSheet: View {
+    @State var draft: NewFileTemplateItem
+    let onSave: (NewFileTemplateItem) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("编辑文本模板")
+                .font(.title3.weight(.bold))
+
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
+                GridRow {
+                    Text("菜单显示名").foregroundStyle(.secondary)
+                    TextField("例如：Java / README", text: $draft.name)
+                        .textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    Text("默认文件名").foregroundStyle(.secondary)
+                    TextField("例如：Main 或 .gitignore", text: $draft.defaultStem)
+                        .textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    Text("扩展名后缀").foregroundStyle(.secondary)
+                    TextField("留空表示无后缀（如 Dockerfile）", text: $draft.suffix)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }
+
+            Toggle("置顶到右键主菜单", isOn: $draft.pinToMainMenu)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+            Text("初始文本内容")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            TextEditor(text: $draft.body)
+                .font(.system(.callout, design: .monospaced))
+                .frame(height: 170)
+                .padding(6)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+
+            HStack {
+                Spacer()
+                Button("取消") { dismiss() }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                Button("保存模板") {
+                    draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    draft.defaultStem = draft.defaultStem.trimmingCharacters(in: .whitespacesAndNewlines)
+                    draft.suffix = draft.suffix.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                    if !draft.name.isEmpty, !draft.defaultStem.isEmpty {
+                        onSave(draft)
+                        dismiss()
+                    }
+                }
+                .buttonStyle(FrostPrimaryPillButtonStyle())
+                .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.defaultStem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 480)
     }
 }

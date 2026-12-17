@@ -3,6 +3,7 @@ import SwiftUI
 enum FrostPillTone {
     case ice
     case green
+    case orange
     case neutral
     case red
 
@@ -10,6 +11,7 @@ enum FrostPillTone {
         switch self {
         case .ice: return Color(red: 0.01, green: 0.45, blue: 0.78)
         case .green: return Color(red: 0.06, green: 0.52, blue: 0.34)
+        case .orange: return Color(red: 0.76, green: 0.41, blue: 0.04)
         case .neutral: return Color.secondary
         case .red: return Color(red: 0.80, green: 0.16, blue: 0.22)
         }
@@ -19,6 +21,7 @@ enum FrostPillTone {
         switch self {
         case .ice: return Color(red: 0.85, green: 0.94, blue: 1.00)
         case .green: return Color(red: 0.84, green: 0.96, blue: 0.90)
+        case .orange: return Color(red: 1.00, green: 0.93, blue: 0.82)
         case .neutral: return Color.secondary.opacity(0.12)
         case .red: return Color(red: 1.00, green: 0.87, blue: 0.88)
         }

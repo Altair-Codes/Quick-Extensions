@@ -5,6 +5,8 @@ struct MainSettingsView: View {
     @Bindable var updateManager: AppUpdateManager
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationSplitView {
@@ -135,8 +137,14 @@ struct MainSettingsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+        .background(
+            reduceTransparency
+                ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor))
+                : AnyShapeStyle(.regularMaterial),
+            in: Capsule()
+        )
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(reduceTransparency ? 0.25 : 0.08), lineWidth: 1))
         .padding(.bottom, 14)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: text)
     }
 }

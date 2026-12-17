@@ -175,4 +175,37 @@ final class SettingsAndSafetyTests: XCTestCase {
         let deltaMB = sampleFootprintMB() - baselineMB
         XCTAssertLessThan(deltaMB, 2.0, "Icon loader delta exceeded 2 MB: \(deltaMB)")
     }
+
+    func testDeveloperTemplatesPresetCoverageAndNames() throws {
+        let defaults = FrostClickSettings.defaultNewFileSettings()
+        let expectedIDs = ["tpl.java", "tpl.vue", "tpl.ts", "tpl.readme", "tpl.gitignore", "tpl.dockerfile"]
+        for id in expectedIDs {
+            XCTAssertTrue(defaults.templates.contains { $0.id == id }, "Missing developer preset \(id)")
+        }
+
+        let gitignore = try XCTUnwrap(defaults.templates.first { $0.id == "tpl.gitignore" })
+        XCTAssertEqual(gitignore.defaultStem, ".gitignore")
+        XCTAssertEqual(gitignore.suffix, "")
+        XCTAssertFalse(gitignore.enabled)
+
+        var existing = FrostClickSettings.defaultSettings()
+        existing.newFile.templates.removeAll { $0.id == "tpl.java" || $0.id == "tpl.vue" }
+        var added = 0
+        for preset in FrostClickSettings.developerPresets where !existing.newFile.templates.contains(where: { $0.id == preset.id }) {
+            existing.newFile.templates.append(preset)
+            added += 1
+        }
+        XCTAssertEqual(added, 2)
+    }
+
+    func testBilingualMenuStringsLocalization() throws {
+        let zh = FrostClickLocalization.menuStrings(for: .zhHans)
+        let en = FrostClickLocalization.menuStrings(for: .en)
+        XCTAssertEqual(zh.newFileGroup, "新建文件")
+        XCTAssertEqual(en.newFileGroup, "New File")
+        XCTAssertEqual(zh.openWithAppGroup, "进入 App")
+        XCTAssertEqual(en.openWithAppGroup, "Open With App")
+        XCTAssertTrue(zh.pasteMoveTitle(count: 3, location: .intoFolder).contains("3"))
+        XCTAssertTrue(en.pasteMoveTitle(count: 3, location: .intoFolder).contains("3 Cut Item(s)"))
+    }
 }

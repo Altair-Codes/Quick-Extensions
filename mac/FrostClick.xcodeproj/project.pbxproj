@@ -53,6 +53,8 @@
 		FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000300000000000000001 /* FolderIconSettingsView.swift */; };
 		FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000310000000000000001 /* ToolboxSettingsView.swift */; };
 		FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000330000000000000001 /* FileInfoWindowView.swift */; };
+		FC1000350000000000000001 /* QuickActionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000360000000000000001 /* QuickActionSheetView.swift */; };
+		FC1000360000000000000001 /* MenuPreviewSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000370000000000000001 /* MenuPreviewSheetView.swift */; };
 
 		FC1000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC2000160000000000000001 /* Assets.xcassets */; };
 		FC1000170000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2000170000000000000001 /* InfoPlist.strings */; };
@@ -154,6 +156,8 @@
 		FC2000300000000000000001 /* FolderIconSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderIconSettingsView.swift; sourceTree = "<group>"; };
 		FC2000310000000000000001 /* ToolboxSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxSettingsView.swift; sourceTree = "<group>"; };
 		FC2000330000000000000001 /* FileInfoWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInfoWindowView.swift; sourceTree = "<group>"; };
+		FC2000360000000000000001 /* QuickActionSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionSheetView.swift; sourceTree = "<group>"; };
+		FC2000370000000000000001 /* MenuPreviewSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuPreviewSheetView.swift; sourceTree = "<group>"; };
 
 		FC2000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC2000170000000000000002 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -295,6 +299,8 @@
 				FC2000300000000000000001 /* FolderIconSettingsView.swift */,
 				FC2000310000000000000001 /* ToolboxSettingsView.swift */,
 				FC2000330000000000000001 /* FileInfoWindowView.swift */,
+				FC2000360000000000000001 /* QuickActionSheetView.swift */,
+				FC2000370000000000000001 /* MenuPreviewSheetView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -533,6 +539,8 @@
 				FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */,
 				FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */,
 				FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */,
+				FC1000350000000000000001 /* QuickActionSheetView.swift in Sources */,
+				FC1000360000000000000001 /* MenuPreviewSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

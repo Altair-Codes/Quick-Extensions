@@ -71,7 +71,19 @@
   - 独立模拟 Finder Sync 扩展加载 78 张已烘焙 32×32 PNG 并执行 50 轮 XPC `NSKeyedArchiver` 序列化，实测 `footprint` 为 **`9,025 KB`（~8.8 MB，< 20 MB 目标）**、`OS Alloc Once = 16 KB`、`iconservices.store` 映射文件 **`0`** 个（`v0.3.0` 原为 `152 MB / 1.14 GB peak`、`392` 个 `iconservices.store`）；
   - `./scripts/package-macos.sh --version 0.4.0 --build 5 --arch arm64`：产出 `FrostClick-0.4.0-macos-arm64.dmg`（4.3 MB，`hdiutil verify` VALID）与 `FrostClick-0.4.0-macos-arm64.zip`（3.9 MB），`codesign --verify --deep --strict` 通过。
 
+## 新增交付：v0.5.0 全量功能收尾与 GitHub Actions Universal 云端打包
+
+- **开发者预设与双语菜单**：[FrostClickSettings.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickSettings.swift) 补充 Java / Vue / TypeScript / README / `.gitignore` / Dockerfile 开发者预设（默认关闭按需开启）；[FrostClickLocalization.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickLocalization.swift) 与 [FinderSyncController.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FinderSyncController.swift) 实现中英双语右键菜单。
+- **NSServices 快捷窗与菜单预览**：新增 [QuickActionSheetView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/QuickActionSheetView.swift) 独立快捷动作窗口与 [MenuPreviewSheetView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MenuPreviewSheetView.swift) 四场景菜单实时预览。
+- **控制台交互、快捷键与无障碍**：[NewFileSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/NewFileSettingsView.swift) 支持正文弹窗编辑与开发者预设补充；[FoldersHubView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FoldersHubView.swift) 与 [ToolboxSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/ToolboxSettingsView.swift) 支持拖入 `.app`/文件夹、路径缺失检测与重新定位、`⌘F` 聚焦搜索；[OverviewDashboardView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/OverviewDashboardView.swift)、[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MainSettingsView.swift) 与 [FrostClickApp.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickApp.swift) 接入快速上手引导、降低透明度/动效适配与 `⌘1–⌘6` / `⌘,` 快捷键。
+- **开源文档与云端 Universal CI/Release**：新增 [CONTRIBUTING.md](file:///Users/songh/Documents/personal-project-folder/frost-click/CONTRIBUTING.md)、[PRIVACY_AND_UNINSTALL.md](file:///Users/songh/Documents/personal-project-folder/frost-click/docs/PRIVACY_AND_UNINSTALL.md)、[README.en.md](file:///Users/songh/Documents/personal-project-folder/frost-click/README.en.md)、[ci.yml](file:///Users/songh/Documents/personal-project-folder/frost-click/.github/workflows/ci.yml) 与升级版 Universal [release-macos.yml](file:///Users/songh/Documents/personal-project-folder/frost-click/.github/workflows/release-macos.yml)。
+- **本地快速验证结果（v0.5.0 Build 6）**：
+  - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --locked`：**18 passed, 0 failed**；
+  - `xcodebuild test` (`FrostClickTests`)：**18 passed, 0 failed**；
+  - 扩展静态隔离校验：零调用 `NSWorkspace.shared.icon`、`IconServices`、`FolderIconRenderer`、`CryptoKit`、`FrostClickFFIBridge`；
+  - 本地未额外耗时打包 DMG，直接推送 tag `v0.5.0` 由 GitHub Actions (`macos-15`) 云端编译 Universal（`arm64 + x86_64`）并自动发布 Release。
+
 ### 未测场景与下一步
 
-- **未测场景**：真机应用内从 `v0.3.0` 热更重启到 `v0.4.0` 后由 Finder 系统进程拉起的新版 `.appex` 实时内存观察、iCloud / OneDrive / 外置卷交互手测、Intel (`x86_64-apple-darwin`) 构建与公证。
-- **下一项**：用户在本地 `FrostClick v0.3.0` 点击「检查更新 → 立即更新并重启」升级到 `v0.4.0` 后在 Finder 中实测。
+- **未测场景**：真机热更至 `v0.5.0` 后对全量右键动作、系统服务窗口、双语菜单与实时扩展内存进行统一真机手工调试；Apple Developer ID 签名公证（未配置付费证书）。
+- **下一项**：用户在本地 `FrostClick` 内点击「检查更新 → 立即下载更新并重启」热更到 `v0.5.0` 后统一真机调试。

@@ -68,6 +68,8 @@ final class FrostClickAppState {
     @ObservationIgnored
     var onOpenSettingsWindow: (() -> Void)?
     @ObservationIgnored
+    var onOpenQuickActionWindow: (() -> Void)?
+    @ObservationIgnored
     private var isPersistingSettings = false
 
     init() {
@@ -331,12 +333,70 @@ final class FrostClickAppState {
         lastStatusMessage = "已重置新建文件预设。"
     }
 
+    func addMissingDeveloperPresets() {
+        var added = 0
+        for preset in FrostClickSettings.developerPresets {
+            if !settings.newFile.templates.contains(where: { $0.id == preset.id }) {
+                settings.newFile.templates.append(preset)
+                added += 1
+            }
+        }
+        if added > 0 {
+            persistSettings()
+            MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
+            lastStatusMessage = "已补充 \(added) 项开发者文件模板（默认关闭，按需勾选启用）。"
+        } else {
+            lastStatusMessage = "当前已包含全部开发者预设模板。"
+        }
+    }
+
+    func upsertCustomTextTemplate(_ template: NewFileTemplateItem) {
+        if let idx = settings.newFile.templates.firstIndex(where: { $0.id == template.id }) {
+            settings.newFile.templates[idx] = template
+            lastStatusMessage = "已保存模板「\(template.name)」。"
+        } else {
+            settings.newFile.templates.append(template)
+            lastStatusMessage = "已新建模板「\(template.name)」。"
+        }
+        persistSettings()
+        MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
+    }
+
     // MARK: - Send To & Favorites
 
     func addSendToFolder() {
         guard let picked = pickFolder(prompt: "添加发送目标文件夹") else { return }
-        settings.sendTo.destinations.append(picked)
+        addSendTo(rawPath: picked.path, displayName: picked.displayName)
+    }
+
+    func addSendTo(rawPath: String, displayName: String? = nil) {
+        let home = SharedContainerStore.realUserHomeURL().path
+        let abbr = FolderShortcutItem.abbreviateHomePath(rawPath, homePath: home)
+        guard !settings.sendTo.destinations.contains(where: { $0.path == abbr }) else {
+            lastStatusMessage = "该目录已在「发送文件到…」列表中。"
+            return
+        }
+        let name = displayName ?? URL(fileURLWithPath: rawPath).lastPathComponent
+        settings.sendTo.destinations.append(FolderShortcutItem(path: abbr, displayName: name))
         persistSettings()
+        lastStatusMessage = "已添加发送目标「\(name)」。"
+    }
+
+    func relocateFolderItem(id: String, inFavorites: Bool) {
+        guard let picked = pickFolder(prompt: "重新定位目录") else { return }
+        if inFavorites {
+            if let idx = settings.favorites.items.firstIndex(where: { $0.id == id }) {
+                settings.favorites.items[idx].path = picked.path
+                persistSettings()
+                lastStatusMessage = "已更新常用目录「\(settings.favorites.items[idx].displayName)」路径。"
+            }
+        } else {
+            if let idx = settings.sendTo.destinations.firstIndex(where: { $0.id == id }) {
+                settings.sendTo.destinations[idx].path = picked.path
+                persistSettings()
+                lastStatusMessage = "已更新发送目标「\(settings.sendTo.destinations[idx].displayName)」路径。"
+            }
+        }
     }
 
     func resetSendTo() {
@@ -482,6 +542,18 @@ final class FrostClickAppState {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.prompt = "添加应用"
         guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        addOpenApp(from: appURL)
+    }
+
+    func addOpenApp(from appURL: URL) {
+        guard appURL.pathExtension.lowercased() == "app" else {
+            lastErrorMessage = "仅支持添加 .app 应用程序。"
+            return
+        }
+        guard !settings.toolbox.items.contains(where: { $0.kind == .openApp && $0.appPath == appURL.path }) else {
+            lastStatusMessage = "该应用已在右键动作列表中。"
+            return
+        }
         let appName = appURL.deletingPathExtension().lastPathComponent
         let item = ToolboxActionItem(
             id: "tool.app.\(UUID().uuidString)",
@@ -494,6 +566,41 @@ final class FrostClickAppState {
         persistSettings()
         MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
         lastStatusMessage = "已添加「用 \(appName) 打开」。"
+    }
+
+    func rebindOpenAppPath(id: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "重新定位应用"
+        guard panel.runModal() == .OK, let appURL = panel.url,
+              let idx = settings.toolbox.items.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        settings.toolbox.items[idx].appPath = appURL.path
+        persistSettings()
+        MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
+        lastStatusMessage = "已更新「\(settings.toolbox.items[idx].displayName)」应用路径。"
+    }
+
+    func testOpenApp(_ action: ToolboxActionItem) {
+        guard let appPath = action.appPath, FileManager.default.fileExists(atPath: appPath) else {
+            lastErrorMessage = "未找到应用：\(action.appPath ?? "")"
+            return
+        }
+        let appURL = URL(fileURLWithPath: appPath)
+        NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, err in
+            Task { @MainActor in
+                if let err {
+                    self?.lastErrorMessage = "测试打开失败：\(err.localizedDescription)"
+                } else {
+                    self?.lastStatusMessage = "已测试启动「\(appURL.deletingPathExtension().lastPathComponent)」。"
+                }
+            }
+        }
     }
 
     func resetToolbox() {
@@ -517,7 +624,40 @@ final class FrostClickAppState {
     func handleSystemServiceURLs(_ urls: [URL]) {
         serviceReceivedURLs = urls
         lastStatusMessage = "已从系统服务接收 \(urls.count) 个目标。"
-        onOpenSettingsWindow?()
+        onOpenQuickActionWindow?()
+    }
+
+    func pickServiceTargets() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "选择目标"
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        serviceReceivedURLs = panel.urls
+        lastStatusMessage = "已选择 \(panel.urls.count) 个目标。"
+    }
+
+    func executeQuickAction(_ kind: ExtensionCommandKind, payloadId: String? = nil, extraParam: String? = nil) {
+        guard !serviceReceivedURLs.isEmpty else {
+            lastErrorMessage = "请先选择一个或多个文件/文件夹。"
+            return
+        }
+        let containerPath: String? = serviceReceivedURLs.first.map { first in
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: first.path, isDirectory: &isDir), isDir.boolValue {
+                return first.path
+            }
+            return first.deletingLastPathComponent().path
+        }
+        let cmd = ExtensionHandoffCommand(
+            commandKind: kind,
+            payloadId: payloadId,
+            extraParam: extraParam,
+            targetPaths: serviceReceivedURLs.map(\.path),
+            containerPath: containerPath
+        )
+        executor.execute(command: cmd, settings: settings)
     }
 
     func runManualCommand(_ kind: ExtensionCommandKind, payloadId: String? = nil, extraParam: String? = nil) {
@@ -528,12 +668,20 @@ final class FrostClickAppState {
         panel.prompt = "选择目标"
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
 
+        let containerPath = panel.urls.first.map { first -> String in
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: first.path, isDirectory: &isDir), isDir.boolValue {
+                return first.path
+            }
+            return first.deletingLastPathComponent().path
+        }
+
         let cmd = ExtensionHandoffCommand(
             commandKind: kind,
             payloadId: payloadId,
             extraParam: extraParam,
             targetPaths: panel.urls.map(\.path),
-            containerPath: panel.urls.first?.deletingLastPathComponent().path
+            containerPath: containerPath
         )
         executor.execute(command: cmd, settings: settings)
     }

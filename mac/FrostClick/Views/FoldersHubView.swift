@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct FoldersHubView: View {
     enum Tab: String, CaseIterable {
@@ -11,6 +13,7 @@ struct FoldersHubView: View {
     @State private var selectedID: String?
     @State private var editingID: String?
     @State private var editingName: String = ""
+    @State private var isDropTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -44,8 +47,9 @@ struct FoldersHubView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     Text("图标").frame(width: 32, alignment: .leading)
-                    Text("路径").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("显示名称（双击编辑 / 拖动排序）").frame(width: 210, alignment: .leading)
+                    Text("路径（支持拖入文件夹）").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("状态").frame(width: 68, alignment: .leading)
+                    Text("显示名称（双击编辑 / 拖动排序）").frame(width: 195, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -56,43 +60,13 @@ struct FoldersHubView: View {
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.favorites.items) { $fav in
-                        HStack(spacing: 12) {
-                            Image(nsImage: FolderIconRenderer.menuIcon(forFolderPath: fav.resolvedURL(homeDirectory: home).path, size: 20))
-                                .resizable()
-                                .frame(width: 20, height: 20)
-                                .frame(width: 32, alignment: .leading)
-
-                            Text(fav.path)
-                                .font(.callout.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-
-                            if editingID == fav.id {
-                                TextField("显示名称", text: $editingName, onCommit: {
-                                    let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    if !trimmed.isEmpty {
-                                        fav.displayName = trimmed
-                                        state.persistSettings()
-                                    }
-                                    editingID = nil
-                                })
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 210)
-                                .onExitCommand { editingID = nil }
-                            } else {
-                                Text(fav.displayName)
-                                    .frame(width: 210, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture(count: 2) {
-                                        editingName = fav.displayName
-                                        editingID = fav.id
-                                    }
-                            }
-                        }
-                        .padding(.vertical, 3)
-                        .tag(fav.id)
+                        let resolved = fav.resolvedURL(homeDirectory: home)
+                        let exists = FileManager.default.fileExists(atPath: resolved.path)
+                        folderRow(
+                            item: $fav,
+                            resolvedPath: resolved.path,
+                            exists: exists
+                        )
                     }
                     .onMove { indices, newOffset in
                         state.settings.favorites.items.move(fromOffsets: indices, toOffset: newOffset)
@@ -100,10 +74,17 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                    handleDroppedFolders(providers, toFavorites: true)
+                }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+            )
             .frostGlassCard()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button("添加目录…") {
                     state.addFavoriteFolder()
                 }
@@ -121,10 +102,23 @@ struct FoldersHubView: View {
 
                 if let selectedID,
                    let selected = state.settings.favorites.items.first(where: { $0.id == selectedID }) {
-                    Button("在 Finder 打开") {
-                        state.openFavoriteInFinder(selected)
+                    let resolved = selected.resolvedURL(homeDirectory: home)
+                    Button("重新定位…") {
+                        state.relocateFolderItem(id: selectedID, inFavorites: true)
                     }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                    Button("拷贝路径") {
+                        copyPath(resolved.path)
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                    if FileManager.default.fileExists(atPath: resolved.path) {
+                        Button("在 Finder 打开") {
+                            state.openFavoriteInFinder(selected)
+                        }
+                        .buttonStyle(FrostSecondaryPillButtonStyle())
+                    }
                 }
 
                 Spacer()
@@ -157,8 +151,9 @@ struct FoldersHubView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     Text("图标").frame(width: 32, alignment: .leading)
-                    Text("目标路径").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("显示名称（双击编辑 / 拖动排序）").frame(width: 210, alignment: .leading)
+                    Text("目标路径（支持拖入文件夹）").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("状态").frame(width: 68, alignment: .leading)
+                    Text("显示名称（双击编辑 / 拖动排序）").frame(width: 195, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -169,43 +164,13 @@ struct FoldersHubView: View {
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.sendTo.destinations) { $dest in
-                        HStack(spacing: 12) {
-                            Image(nsImage: FolderIconRenderer.menuIcon(forFolderPath: dest.resolvedURL(homeDirectory: home).path, size: 20))
-                                .resizable()
-                                .frame(width: 20, height: 20)
-                                .frame(width: 32, alignment: .leading)
-
-                            Text(dest.path)
-                                .font(.callout.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-
-                            if editingID == dest.id {
-                                TextField("显示名称", text: $editingName, onCommit: {
-                                    let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    if !trimmed.isEmpty {
-                                        dest.displayName = trimmed
-                                        state.persistSettings()
-                                    }
-                                    editingID = nil
-                                })
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 210)
-                                .onExitCommand { editingID = nil }
-                            } else {
-                                Text(dest.displayName)
-                                    .frame(width: 210, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture(count: 2) {
-                                        editingName = dest.displayName
-                                        editingID = dest.id
-                                    }
-                            }
-                        }
-                        .padding(.vertical, 3)
-                        .tag(dest.id)
+                        let resolved = dest.resolvedURL(homeDirectory: home)
+                        let exists = FileManager.default.fileExists(atPath: resolved.path)
+                        folderRow(
+                            item: $dest,
+                            resolvedPath: resolved.path,
+                            exists: exists
+                        )
                     }
                     .onMove { indices, newOffset in
                         state.settings.sendTo.destinations.move(fromOffsets: indices, toOffset: newOffset)
@@ -213,10 +178,17 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                    handleDroppedFolders(providers, toFavorites: false)
+                }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+            )
             .frostGlassCard()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button("添加目标…") {
                     state.addSendToFolder()
                 }
@@ -231,6 +203,20 @@ struct FoldersHubView: View {
                 }
                 .buttonStyle(FrostSecondaryPillButtonStyle())
                 .disabled(selectedID == nil)
+
+                if let selectedID,
+                   let selected = state.settings.sendTo.destinations.first(where: { $0.id == selectedID }) {
+                    let resolved = selected.resolvedURL(homeDirectory: home)
+                    Button("重新定位…") {
+                        state.relocateFolderItem(id: selectedID, inFavorites: false)
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                    Button("拷贝路径") {
+                        copyPath(resolved.path)
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                }
 
                 Spacer()
 
@@ -254,5 +240,91 @@ struct FoldersHubView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
         }
+    }
+
+    @ViewBuilder
+    private func folderRow(item: Binding<FolderShortcutItem>, resolvedPath: String, exists: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(nsImage: FolderIconRenderer.menuIcon(forFolderPath: resolvedPath, size: 20))
+                .resizable()
+                .frame(width: 20, height: 20)
+                .frame(width: 32, alignment: .leading)
+
+            Text(item.wrappedValue.path)
+                .font(.callout.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Group {
+                if exists {
+                    StatusPill(text: "就绪", tone: .green)
+                } else {
+                    StatusPill(text: "未连接", tone: .orange)
+                }
+            }
+            .frame(width: 68, alignment: .leading)
+
+            if editingID == item.wrappedValue.id {
+                TextField("显示名称", text: $editingName, onCommit: {
+                    let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty {
+                        item.wrappedValue.displayName = trimmed
+                        state.persistSettings()
+                    }
+                    editingID = nil
+                })
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 195)
+                .onExitCommand { editingID = nil }
+            } else {
+                Text(item.wrappedValue.displayName)
+                    .frame(width: 195, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) {
+                        editingName = item.wrappedValue.displayName
+                        editingID = item.wrappedValue.id
+                    }
+            }
+        }
+        .padding(.vertical, 3)
+        .tag(item.wrappedValue.id)
+    }
+
+    private func copyPath(_ path: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(path, forType: .string)
+        state.lastStatusMessage = "已拷贝路径：\(path)"
+    }
+
+    private func handleDroppedFolders(_ providers: [NSItemProvider], toFavorites: Bool) -> Bool {
+        var accepted = false
+        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            accepted = true
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { rawItem, _ in
+                let url: URL?
+                if let data = rawItem as? Data {
+                    url = URL(dataRepresentation: data, relativeTo: nil)
+                } else {
+                    url = rawItem as? URL
+                }
+                guard let url else { return }
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir),
+                      isDir.boolValue,
+                      url.pathExtension.lowercased() != "app" else {
+                    return
+                }
+                Task { @MainActor in
+                    if toFavorites {
+                        state.addFavorite(rawPath: url.path, displayName: url.lastPathComponent)
+                    } else {
+                        state.addSendTo(rawPath: url.path, displayName: url.lastPathComponent)
+                    }
+                }
+            }
+        }
+        return accepted
     }
 }

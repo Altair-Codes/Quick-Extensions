@@ -26,6 +26,11 @@ struct FrostClickApp: App {
         }
         .defaultSize(width: 520, height: 400)
 
+        Window("快捷动作 · FrostClick", id: "quick-actions") {
+            QuickActionSheetView(state: appState)
+        }
+        .defaultSize(width: 640, height: 500)
+
         MenuBarExtra("霜键", systemImage: "cursorarrow.click.2", isInserted: Binding(
             get: { appState.showMenuBarIcon },
             set: { newValue in
@@ -42,6 +47,36 @@ struct FrostClickApp: App {
                 }
         }
         .menuBarExtraStyle(.window)
+        .commands {
+            CommandGroup(after: .appSettings) {
+                Button("打开设置页") {
+                    appState.selectedSection = .settings
+                    openWindow(id: "settings-main")
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+            CommandMenu("视图跳转") {
+                Button("概览") { switchSection(.overview) }
+                    .keyboardShortcut("1", modifiers: .command)
+                Button("右键动作") { switchSection(.actions) }
+                    .keyboardShortcut("2", modifiers: .command)
+                Button("新建模板") { switchSection(.templates) }
+                    .keyboardShortcut("3", modifiers: .command)
+                Button("目录直达") { switchSection(.folders) }
+                    .keyboardShortcut("4", modifiers: .command)
+                Button("图标工坊") { switchSection(.icons) }
+                    .keyboardShortcut("5", modifiers: .command)
+                Button("设置") { switchSection(.settings) }
+                    .keyboardShortcut("6", modifiers: .command)
+            }
+        }
+    }
+
+    private func switchSection(_ section: SettingsSection) {
+        appState.selectedSection = section
+        openWindow(id: "settings-main")
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func wireDelegates() {
@@ -55,6 +90,10 @@ struct FrostClickApp: App {
         }
         appState.onOpenSettingsWindow = {
             openWindow(id: "settings-main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        appState.onOpenQuickActionWindow = {
+            openWindow(id: "quick-actions")
             NSApp.activate(ignoringOtherApps: true)
         }
     }

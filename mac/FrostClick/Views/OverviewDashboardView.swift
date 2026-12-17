@@ -3,6 +3,7 @@ import SwiftUI
 struct OverviewDashboardView: View {
     @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
+    @AppStorage("frostclick.onboardingDismissed") private var onboardingDismissed: Bool = false
 
     private let columns = [
         GridItem(.flexible(minimum: 300), spacing: 16, alignment: .top),
@@ -21,6 +22,10 @@ struct OverviewDashboardView: View {
                         tone: .ice,
                         useLiquidGlass: true
                     )
+                }
+
+                if !onboardingDismissed || state.extensionEnabled != true {
+                    onboardingBanner
                 }
 
                 LazyVGrid(columns: columns, spacing: 16) {
@@ -357,5 +362,33 @@ struct OverviewDashboardView: View {
         case let .failed(msg):
             return msg
         }
+    }
+
+    private var onboardingBanner: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.title2)
+                .foregroundStyle(.cyan)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("快速上手 3 步")
+                    .font(.subheadline.weight(.semibold))
+                Text("1. 打开系统扩展并勾选「霜键」  ·  2. 在「右键动作 / 新建模板」按需启用工具  ·  3. 前往 Finder 任意目录或文件右键体验。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if state.extensionEnabled != true {
+                Button("开启扩展") {
+                    state.openExtensionSettings()
+                }
+                .buttonStyle(FrostPrimaryPillButtonStyle())
+            }
+            Button("跳过") {
+                onboardingDismissed = true
+            }
+            .buttonStyle(FrostSecondaryPillButtonStyle())
+        }
+        .padding(14)
+        .frostGlassCard(cornerRadius: 14)
     }
 }

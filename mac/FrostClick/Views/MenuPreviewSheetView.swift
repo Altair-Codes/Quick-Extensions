@@ -1,0 +1,244 @@
+import SwiftUI
+
+struct MenuPreviewSheetView: View {
+    enum PreviewScene: String, CaseIterable, Identifiable {
+        case empty = "空白处"
+        case singleFile = "单文件"
+        case singleFolder = "单文件夹"
+        case multiSelect = "多选"
+
+        var id: String { rawValue }
+    }
+
+    let settings: FrostClickSettings
+    @Environment(\.dismiss) private var dismiss
+    @State private var scene: PreviewScene = .singleFile
+    @State private var compactPreviewOverride: Bool = false
+
+    private struct PreviewNode: Identifiable {
+        let id = UUID()
+        let title: String
+        let symbol: String
+        let children: [PreviewNode]
+        let isSeparator: Bool
+
+        init(title: String, symbol: String = "circle", children: [PreviewNode] = [], isSeparator: Bool = false) {
+            self.title = title
+            self.symbol = symbol
+            self.children = children
+            self.isSeparator = isSeparator
+        }
+    }
+
+    private var strings: MenuStrings {
+        let pref: LocalePreference
+        switch settings.general.language {
+        case .en: pref = .en
+        case .zhHans: pref = .zhHans
+        case .system: pref = FrostClickLocalization.currentSystemPreference()
+        }
+        return FrostClickLocalization.menuStrings(for: pref)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("右键菜单实时预览")
+                        .font(.title3.weight(.bold))
+                    Text("仅预览霜键提供的菜单层级（不执行任何磁盘操作，系统菜单由 Finder 决定位置）。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("关闭") { dismiss() }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+            }
+
+            HStack {
+                Picker("预览场景", selection: $scene) {
+                    ForEach(PreviewScene.allCases) { item in
+                        Text(item.rawValue).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 340)
+
+                Spacer()
+
+                Toggle("收纳进「霜键」子菜单", isOn: $compactPreviewOverride)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    let nodes = buildPreviewNodes()
+                    if compactPreviewOverride {
+                        previewRow(node: PreviewNode(
+                            title: FrostClickLocalization.brandName(for: settings.general.language == .en ? .en : .zhHans),
+                            symbol: "cursorarrow.click.2",
+                            children: nodes
+                        ), depth: 0)
+                    } else {
+                        ForEach(nodes) { node in
+                            previewRow(node: node, depth: 0)
+                        }
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frostGlassCard(cornerRadius: 12)
+            }
+        }
+        .padding(20)
+        .frame(width: 540, height: 520)
+        .onAppear {
+            compactPreviewOverride = settings.general.compactAllIntoSubmenu
+        }
+    }
+
+    private func previewRow(node: PreviewNode, depth: Int) -> AnyView {
+        if node.isSeparator {
+            return AnyView(Divider().padding(.vertical, 4).padding(.leading, CGFloat(depth) * 18))
+        }
+        return AnyView(
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Image(systemName: node.symbol)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.cyan)
+                        .frame(width: 16)
+                    Text(node.title)
+                        .font(.callout)
+                    Spacer()
+                    if !node.children.isEmpty {
+                        Text("› (\(node.children.count))")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+                .padding(.leading, CGFloat(depth) * 18)
+
+                if !node.children.isEmpty {
+                    ForEach(node.children.prefix(8)) { child in
+                        previewRow(node: child, depth: depth + 1)
+                    }
+                    if node.children.count > 8 {
+                        Text("… 另有 \(node.children.count - 8) 项")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .padding(.leading, CGFloat(depth + 1) * 18 + 32)
+                    }
+                }
+            }
+        )
+    }
+
+    private func buildPreviewNodes() -> [PreviewNode] {
+        var nodes: [PreviewNode] = []
+
+        if scene != .multiSelect {
+            let apps = settings.toolbox.items.filter { $0.enabled && $0.kind == .openApp }
+            let terminalSuffixes = ["/Terminal.app", "/iTerm.app", "/Warp.app", "/Ghostty.app", "/WezTerm.app"]
+            let terminals = apps.filter { item in terminalSuffixes.contains { (item.appPath ?? "").hasSuffix($0) } }
+            let others = apps.filter { item in !terminalSuffixes.contains { (item.appPath ?? "").hasSuffix($0) } }
+
+            if settings.toolbox.mergeOpenAppSubmenu {
+                if let primary = terminals.first {
+                    nodes.append(PreviewNode(title: primary.displayName, symbol: "terminal"))
+                }
+                let rest = Array(terminals.dropFirst()) + others
+                if rest.count >= 2 {
+                    nodes.append(PreviewNode(
+                        title: strings.openWithAppGroup,
+                        symbol: "app.badge.fill",
+                        children: rest.map { PreviewNode(title: $0.displayName, symbol: "app") }
+                    ))
+                } else {
+                    rest.forEach { nodes.append(PreviewNode(title: $0.displayName, symbol: "app")) }
+                }
+            } else {
+                apps.forEach { nodes.append(PreviewNode(title: $0.displayName, symbol: "app")) }
+            }
+
+            let enabledTpls = settings.newFile.templates.filter(\.enabled)
+            if !enabledTpls.isEmpty {
+                for tpl in enabledTpls.filter(\.pinToMainMenu) {
+                    let t = tpl.kind == .customPrompt ? tpl.name : "\(strings.newFilePrefix)\(tpl.name)"
+                    nodes.append(PreviewNode(title: t, symbol: "doc.badge.plus"))
+                }
+                nodes.append(PreviewNode(
+                    title: strings.newFileGroup,
+                    symbol: "doc.badge.plus",
+                    children: enabledTpls.map { PreviewNode(title: $0.name, symbol: "doc.text") }
+                ))
+            }
+        }
+
+        if scene != .empty {
+            if settings.sendTo.enableMoveTo && !settings.sendTo.destinations.isEmpty {
+                nodes.append(PreviewNode(
+                    title: strings.moveToGroup,
+                    symbol: "arrow.right.doc.on.clipboard",
+                    children: settings.sendTo.destinations.map { PreviewNode(title: $0.displayName, symbol: "folder") }
+                ))
+            }
+            if settings.sendTo.enableCopyTo && !settings.sendTo.destinations.isEmpty {
+                nodes.append(PreviewNode(
+                    title: strings.copyToGroup,
+                    symbol: "doc.on.doc.fill",
+                    children: settings.sendTo.destinations.map { PreviewNode(title: $0.displayName, symbol: "folder") }
+                ))
+            }
+        }
+
+        if settings.favorites.enabled && !settings.favorites.items.isEmpty {
+            nodes.append(PreviewNode(
+                title: strings.favoritesGroup,
+                symbol: "heart.circle.fill",
+                children: settings.favorites.items.map { PreviewNode(title: $0.displayName, symbol: "folder.fill") }
+            ))
+        }
+
+        if scene != .empty && settings.folderIcons.enabledInContextMenu {
+            var iconChildren = FolderIconPreset.builtInPresets.prefix(10).map {
+                PreviewNode(title: $0.name, symbol: $0.symbolName)
+            }
+            iconChildren.append(PreviewNode(title: strings.resetFolderIcon, symbol: "arrow.uturn.backward.circle"))
+            nodes.append(PreviewNode(title: strings.folderIconGroup, symbol: "folder.badge.gearshape", children: iconChildren))
+        }
+
+        let allowedKinds: Set<ToolboxActionKind> = {
+            switch scene {
+            case .empty: return [.copyPath, .addFavorite, .fileInfo]
+            case .singleFolder: return [.copyPath, .copyFilename, .fileInfo, .addFavorite, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop, .grantWritePermission, .toggleHidden, .permanentDelete]
+            case .singleFile: return [.copyPath, .copyFilename, .fileInfo, .newFolderWithSelection, .cutFiles, .airDrop, .setWallpaper, .printFile, .sendAliasToDesktop, .grantWritePermission, .toggleHidden, .permanentDelete]
+            case .multiSelect: return [.copyPath, .copyFilename, .fileInfo, .newFolderWithSelection, .cutFiles, .airDrop, .sendAliasToDesktop, .grantWritePermission, .toggleHidden, .permanentDelete]
+            }
+        }()
+
+        let tools = settings.toolbox.items.filter { $0.enabled && allowedKinds.contains($0.kind) }
+        let builtToolNodes: [PreviewNode] = tools.map { tool in
+            if tool.kind == .fileInfo && scene != .multiSelect {
+                return PreviewNode(title: tool.displayName, symbol: "info.circle.fill", children: [
+                    PreviewNode(title: "\(strings.infoNamePrefix)example.txt\(strings.infoClickToCopySuffix)", symbol: "doc.on.doc"),
+                    PreviewNode(title: "\(strings.infoSizePrefix)12 KB", symbol: "doc.on.doc"),
+                    PreviewNode(title: "\(strings.infoPermsPrefix)0644", symbol: "doc.on.doc"),
+                    PreviewNode(title: strings.infoFullDetails, symbol: "info.circle.fill"),
+                ])
+            }
+            return PreviewNode(title: tool.displayName, symbol: MenuSymbolSpec.forToolboxKind(tool.kind).name)
+        }
+
+        if settings.toolbox.mergeFileActionsSubmenu && builtToolNodes.count > 1 {
+            nodes.append(PreviewNode(title: strings.toolboxGroup, symbol: "square.grid.2x2.fill", children: builtToolNodes))
+        } else {
+            nodes.append(contentsOf: builtToolNodes)
+        }
+
+        return nodes
+    }
+}

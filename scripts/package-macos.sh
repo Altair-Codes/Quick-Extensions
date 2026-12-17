@@ -115,8 +115,10 @@ if [ "$BUILT_VER" != "$VERSION" ] || [ "$BUILT_BUILD" != "$BUILD_NUM" ]; then
   exit 1
 fi
 
-echo "==> Verifying code signature..."
+echo "==> Verifying code signature & architectures..."
 codesign --verify --deep --strict "$APP_BUNDLE"
+lipo -info "$APP_BUNDLE/Contents/MacOS/FrostClick"
+lipo -info "$EXT_BUNDLE/Contents/MacOS/FrostClickFinder"
 
 # Sync runnable app copy under dist/FrostClick.app
 rm -rf "$REPO_ROOT/dist/FrostClick.app"

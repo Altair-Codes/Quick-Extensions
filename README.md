@@ -1,5 +1,7 @@
 # 霜键 · FrostClick
 
+中文 | [English](README.en.md)
+
 **一键触达，无限可能。**
 
 `FrostClick`（中文名：**霜键**）是一款免费开源的 macOS Finder 右键与快捷动作工具（MIT 协议）。离线可用，无账号、无订阅、无统计；在 Finder 中右键直达常用 IDE、终端、新建文档（自动防覆盖命名）与路径复制，采用原生 macOS 毛玻璃与 Liquid Glass 设计语言，并内置基于 GitHub Releases 的应用内自动更新。
@@ -13,9 +15,9 @@
 
 ## 核心特性
 
-- **原生 macOS 极简 Bento 控制台**：采用 Apple 原生极简侧栏与 6 页分栏设计（**概览**、**右键动作**、**新建模板**、**目录直达**、**图标工坊**、**设置**）；支持双击改名、拖拽及键盘排序、一键重置、脱敏配置导入导出与实时扩展内存监控。
-- **Finder 全场景右键菜单与超轻扩展**：默认覆盖系统磁盘与外接磁盘，空白处、单目录、单文件、多选全场景覆盖「新建文件 / 换标 / 剪切粘贴 / 进入终端与 IDE / 文件信息快捷子菜单」；采用宿主预烘焙 `32×32` PNG 图标缓存，扩展零 `IconServices` 驻留，实测模拟负载 `phys_footprint` 约 `8.8 MB`。
-- **新建文件与真模板生成**：内置 Markdown、TXT、JSON、SQL、RTF、XML、Word（`.docx`）、Excel（`.xlsx`）、PPT（`.pptx`）、WPS、iWork、Shell 等模板，支持导入任意自定义模板与「自定义创建新文件」；文本类走 Rust 核心 `openat(..., O_CREAT | O_EXCL | O_NOFOLLOW)` 独占创建，自动顺延 `未命名.md` → `未命名 2.md`，绝不覆盖已有文件。
+- **原生 macOS 极简 Bento 控制台**：采用 Apple 原生极简侧栏与 6 页分栏设计（**概览**、**右键动作**、**新建模板**、**目录直达**、**图标工坊**、**设置**）；支持拖拽 `.app`/文件夹添加、双语菜单联动、右键菜单实时预览、脱敏配置导入导出、快速上手引导与实时扩展内存监控。
+- **Finder 全场景右键菜单与超轻扩展**：默认覆盖系统磁盘与外接磁盘，空白处、单目录、单文件、多选全场景覆盖「新建文件 / 换标 / 剪切粘贴 / 进入终端与 IDE / 文件信息快捷子菜单」；针对 iCloud / OneDrive 同步目录提供 `系统服务 → 用霜键打开…` 独立快捷动作窗口；采用宿主预烘焙 `32×32` PNG 图标缓存，扩展零 `IconServices` 驻留，实测模拟负载 `phys_footprint` 约 `8.8 MB`。
+- **新建文件与真模板生成**：内置 Markdown、TXT、JSON、SQL、RTF、XML、Word（`.docx`）、Excel（`.xlsx`）、PPT（`.pptx`）、WPS、iWork、Shell、Python、YAML 以及 Java / Vue / TypeScript / README / `.gitignore` / Dockerfile 等开发者预设，支持弹窗自定义正文、导入任意自定义模板与「自定义创建新文件」；文本类走 Rust 核心 `openat(..., O_CREAT | O_EXCL | O_NOFOLLOW)` 独占创建，自动顺延 `未命名.md` → `未命名 2.md`，绝不覆盖已有文件。
 - **发送文件到… 与常用目录**：一键将文件/文件夹移动或复制到指定常用目录；支持菜单栏与右键直达常用文件夹。
 - **文件（夹）图标定制**：内置 18 款分类文件夹图标 + 自定义图片导入（自动归一化为 512×512），支持右键/控制台一键换标与恢复默认图标。
 - **文件（夹）工具箱**：直达终端与常用 IDE（自动检测本机已安装 IDEA / VS Code / Cursor / Sublime Text / Antigravity / Xcode 等，默认终端置顶、多个 IDE 收纳子菜单防裁切），集成剪切粘贴移动、解散文件夹、文件信息（快捷子菜单与流式 MD5 / SHA-256 详情窗）、图片格式转换（PNG/JPG/HEIC/TIFF/BMP）、设为墙纸、隔空投送、发送替身到桌面、打印、赋予写入权限、隐藏切换与二次确认彻底删除。
@@ -28,7 +30,7 @@
 
 ### 1. 从 GitHub Releases 安装
 
-1. 前往 [GitHub Releases](https://github.com/Altair-Codes/frost-click/releases/latest) 下载对应架构的 `.dmg` 安装包（当前提供 Apple Silicon `arm64` 版本）。
+1. 前往 [GitHub Releases](https://github.com/Altair-Codes/frost-click/releases/latest) 下载 `.dmg` 安装包（`v0.5.0+` 由 GitHub Actions 自动产出 **Universal** 通用包，同时原生支持 Apple Silicon 与 Intel Mac）。
 2. 双击打开 `.dmg`，将 `FrostClick.app` 拖入「应用程序（`/Applications`）」文件夹。
 3. **首次启动提示**：当前开源直发版本采用本地 Ad-hoc 签名，尚未经过 Apple Developer ID 公证。首次打开若系统提示无法验证开发者，请在 Finder 中按住 `Control` 点击 `FrostClick.app` 选择「打开」，或在 **系统设置 → 隐私与安全性** 中点击「仍要打开」。
 
@@ -120,6 +122,8 @@ xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'pl
 
 ## 项目文档
 
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 隐私、卸载与故障排查：[docs/PRIVACY_AND_UNINSTALL.md](docs/PRIVACY_AND_UNINSTALL.md)
 - 开发计划：[PLAN.md](PLAN.md)
 - 实施与验证状态：[docs/STATUS.md](docs/STATUS.md)
 - T01 真机探针报告：[docs/spike.md](docs/spike.md)

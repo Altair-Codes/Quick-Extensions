@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ToolboxSettingsView: View {
     enum FilterTab: String, CaseIterable {
@@ -14,16 +15,28 @@ struct ToolboxSettingsView: View {
     @State private var selectedID: String?
     @State private var editingID: String?
     @State private var editingName: String = ""
+    @State private var showingMenuPreview = false
+    @State private var isDropTargeted = false
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
                 Text("右键动作")
                     .font(.largeTitle.weight(.bold))
                 Spacer()
-                TextField("搜索动作…", text: $searchQuery)
+                Button {
+                    showingMenuPreview = true
+                } label: {
+                    Label("预览菜单", systemImage: "eye")
+                }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
+                .accessibilityLabel("预览右键菜单")
+
+                TextField("搜索动作 (⌘F)…", text: $searchQuery)
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 170)
+                    .frame(width: 165)
+                    .focused($isSearchFocused)
 
                 Picker("分类", selection: $activeFilter) {
                     ForEach(FilterTab.allCases, id: \.self) { tab in
@@ -31,17 +44,24 @@ struct ToolboxSettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 280)
+                .frame(width: 265)
             }
             .padding(.top, 24)
+
+            // Hidden ⌘F trigger for keyboard search focus
+            Button("") {
+                isSearchFocused = true
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .hidden()
 
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     Text("启用").frame(width: 48, alignment: .leading)
                     Text("图标").frame(width: 32, alignment: .leading)
-                    Text("名称（双击改名）")
+                    Text("名称（双击改名 · 支持拖入 .app）")
                     Spacer()
-                    Text("选项 / 路径").frame(width: 200, alignment: .leading)
+                    Text("选项 / 状态").frame(width: 215, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -69,6 +89,7 @@ struct ToolboxSettingsView: View {
                                 .toggleStyle(.switch)
                                 .controlSize(.small)
                                 .frame(width: 48, alignment: .leading)
+                                .accessibilityLabel("启用 \(item.displayName)")
 
                                 Image(nsImage: FolderIconRenderer.menuIcon(forToolbox: item, size: 20))
                                     .resizable()
@@ -97,7 +118,7 @@ struct ToolboxSettingsView: View {
                                 }
 
                                 optionControl(for: $item)
-                                    .frame(width: 200, alignment: .leading)
+                                    .frame(width: 215, alignment: .leading)
                             }
                             .padding(.vertical, 3)
                             .tag(item.id)
@@ -110,10 +131,17 @@ struct ToolboxSettingsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                    handleDroppedApps(providers)
+                }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+            )
             .frostGlassCard()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button("添加应用 (.app)…") {
                     state.addOpenAppAction()
                 }
@@ -131,6 +159,19 @@ struct ToolboxSettingsView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
                 .disabled(!canDeleteSelectedApp)
 
+                if let selectedAppItem {
+                    Button("重新选择…") {
+                        state.rebindOpenAppPath(id: selectedAppItem.id)
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+
+                    Button("测试打开") {
+                        state.testOpenApp(selectedAppItem)
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .disabled(!(selectedAppItem.appPath.map { FileManager.default.fileExists(atPath: $0) } ?? false))
+                }
+
                 Button("上移") { moveSelected(offset: -1) }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
                     .disabled(!canMoveSelected(offset: -1))
@@ -138,12 +179,6 @@ struct ToolboxSettingsView: View {
                 Button("下移") { moveSelected(offset: 1) }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
                     .disabled(!canMoveSelected(offset: 1))
-
-                if searchQuery.isEmpty && activeFilter == .all {
-                    Text("提示：也可直接在列表内拖动排序")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
 
                 Spacer()
 
@@ -178,6 +213,9 @@ struct ToolboxSettingsView: View {
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 24)
+        .sheet(isPresented: $showingMenuPreview) {
+            MenuPreviewSheetView(settings: state.settings)
+        }
     }
 
     private func matchesFilter(_ item: ToolboxActionItem) -> Bool {
@@ -199,12 +237,17 @@ struct ToolboxSettingsView: View {
         }
     }
 
-    private var canDeleteSelectedApp: Bool {
+    private var selectedAppItem: ToolboxActionItem? {
         guard let selectedID,
-              let item = state.settings.toolbox.items.first(where: { $0.id == selectedID }) else {
-            return false
+              let item = state.settings.toolbox.items.first(where: { $0.id == selectedID }),
+              item.kind == .openApp else {
+            return nil
         }
-        return item.kind == .openApp
+        return item
+    }
+
+    private var canDeleteSelectedApp: Bool {
+        selectedAppItem != nil
     }
 
     private func canMoveSelected(offset: Int) -> Bool {
@@ -229,6 +272,26 @@ struct ToolboxSettingsView: View {
         state.persistSettings()
     }
 
+    private func handleDroppedApps(_ providers: [NSItemProvider]) -> Bool {
+        var accepted = false
+        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            accepted = true
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { rawItem, _ in
+                let url: URL?
+                if let data = rawItem as? Data {
+                    url = URL(dataRepresentation: data, relativeTo: nil)
+                } else {
+                    url = rawItem as? URL
+                }
+                guard let url, url.pathExtension.lowercased() == "app" else { return }
+                Task { @MainActor in
+                    state.addOpenApp(from: url)
+                }
+            }
+        }
+        return accepted
+    }
+
     @ViewBuilder
     private func optionControl(for item: Binding<ToolboxActionItem>) -> some View {
         switch item.wrappedValue.kind {
@@ -251,11 +314,18 @@ struct ToolboxSettingsView: View {
             }
             .labelsHidden()
         case .openApp:
-            Text(item.wrappedValue.appPath ?? "")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            let path = item.wrappedValue.appPath ?? ""
+            let exists = !path.isEmpty && FileManager.default.fileExists(atPath: path)
+            HStack(spacing: 6) {
+                if !exists {
+                    StatusPill(text: "未安装", tone: .orange)
+                }
+                Text(path)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         default:
             EmptyView()
         }

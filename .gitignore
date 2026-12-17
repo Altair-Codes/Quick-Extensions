@@ -1,0 +1,22 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Xcode / macOS
+/build/
+/dist/
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+mac/Config/Local.xcconfig
+
+# OS / Editor
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*.swo
+.idea/
+.vscode/

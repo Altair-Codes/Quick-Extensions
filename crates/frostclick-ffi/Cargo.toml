@@ -1,0 +1,18 @@
+[package]
+name = "frostclick-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "frostclick_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+frostclick-core = { path = "../frostclick-core" }
+frostclick-fs = { path = "../frostclick-fs" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

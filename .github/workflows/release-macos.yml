@@ -1,0 +1,80 @@
+name: Release macOS
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without v prefix (e.g. 0.2.0)'
+        required: true
+      build:
+        description: 'Build number integer (e.g. 2)'
+        required: true
+      notes:
+        description: 'Release notes for update-manifest.json'
+        required: false
+        default: 'FrostClick macOS 更新发布'
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable (arm64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Run Rust checks & tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace --locked
+
+      - name: Resolve version & build number
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ github.event.inputs.version }}"
+            BLD="${{ github.event.inputs.build }}"
+            TAG="v${VER}"
+            NOTES="${{ github.event.inputs.notes }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            BLD="${{ github.run_number }}"
+            NOTES="FrostClick ${TAG} 自动发布版本"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "build=$BLD" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+
+      - name: Package macOS DMG, ZIP & update-manifest.json
+        run: |
+          ./scripts/package-macos.sh \
+            --version "${{ steps.meta.outputs.version }}" \
+            --build "${{ steps.meta.outputs.build }}" \
+            --arch arm64 \
+            --repo "${{ github.repository }}" \
+            --notes "${{ steps.meta.outputs.notes }}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/release/* --clobber
+          else
+            gh release create "$TAG" dist/release/* \
+              --title "FrostClick $TAG" \
+              --notes "${{ steps.meta.outputs.notes }}"
+          fi

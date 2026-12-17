@@ -1,0 +1,746 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXAggregateTarget section */
+		FC0000010000000000000001 /* BuildRustFFI */ = {
+			isa = PBXAggregateTarget;
+			buildConfigurationList = FC0000020000000000000001 /* Build configuration list for PBXAggregateTarget "BuildRustFFI" */;
+			buildPhases = (
+				FC0000030000000000000001 /* Build Rust Static Library */,
+			);
+			dependencies = (
+			);
+			name = BuildRustFFI;
+			productName = BuildRustFFI;
+		};
+/* End PBXAggregateTarget section */
+
+/* Begin PBXBuildFile section */
+		FC1000010000000000000001 /* FrostClickConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000010000000000000001 /* FrostClickConstants.swift */; };
+		FC1000020000000000000001 /* FrostClickLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000020000000000000001 /* FrostClickLocalization.swift */; };
+		FC1000030000000000000001 /* ContractDTOs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000030000000000000001 /* ContractDTOs.swift */; };
+		FC1000040000000000000001 /* FrostClickFFIBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000040000000000000001 /* FrostClickFFIBridge.swift */; };
+		FC1000050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
+		FC1000060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
+		FC1000190000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
+		FC1000200000000000000001 /* AppUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000210000000000000001 /* AppUpdateManager.swift */; };
+		FC1000070000000000000001 /* ProbeAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000070000000000000001 /* ProbeAppState.swift */; };
+		FC1000080000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000080000000000000001 /* AppDelegate.swift */; };
+		FC1000090000000000000001 /* FrostClickApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000090000000000000001 /* FrostClickApp.swift */; };
+		FC1000100000000000000001 /* ScopeBookmarkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000100000000000000001 /* ScopeBookmarkManager.swift */; };
+		FC1000110000000000000001 /* ProbeActionExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000110000000000000001 /* ProbeActionExecutor.swift */; };
+		FC1000120000000000000001 /* SystemServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000120000000000000001 /* SystemServiceProvider.swift */; };
+		FC1000130000000000000001 /* GlassSurfaceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000130000000000000001 /* GlassSurfaceModifier.swift */; };
+		FC1000140000000000000001 /* ProbeConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000140000000000000001 /* ProbeConsoleView.swift */; };
+		FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000150000000000000001 /* MenuBarPanelView.swift */; };
+		FC1000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC2000160000000000000001 /* Assets.xcassets */; };
+		FC1000170000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2000170000000000000001 /* InfoPlist.strings */; };
+		FC1000180000000000000001 /* FrostClickFinder.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FC3000020000000000000001 /* FrostClickFinder.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+
+		FC1100010000000000000001 /* FrostClickConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000010000000000000001 /* FrostClickConstants.swift */; };
+		FC1100020000000000000001 /* FrostClickLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000020000000000000001 /* FrostClickLocalization.swift */; };
+		FC1100030000000000000001 /* ContractDTOs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000030000000000000001 /* ContractDTOs.swift */; };
+		FC1100040000000000000001 /* FrostClickFFIBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000040000000000000001 /* FrostClickFFIBridge.swift */; };
+		FC1100050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
+		FC1100060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
+		FC1100100000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
+		FC1100070000000000000001 /* FinderSyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2100010000000000000001 /* FinderSyncController.swift */; };
+		FC1100080000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2100020000000000000001 /* InfoPlist.strings */; };
+		FC1100090000000000000001 /* FinderSync.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC2100030000000000000001 /* FinderSync.framework */; };
+
+		FC1200010000000000000001 /* FrostClickConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000010000000000000001 /* FrostClickConstants.swift */; };
+		FC1200020000000000000001 /* FrostClickLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000020000000000000001 /* FrostClickLocalization.swift */; };
+		FC1200030000000000000001 /* ContractDTOs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000030000000000000001 /* ContractDTOs.swift */; };
+		FC1200040000000000000001 /* FrostClickFFIBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000040000000000000001 /* FrostClickFFIBridge.swift */; };
+		FC1200050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
+		FC1200060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
+		FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200010000000000000001 /* FrostClickFFITests.swift */; };
+		FC1200080000000000000001 /* FixtureParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200020000000000000001 /* FixtureParityTests.swift */; };
+		FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */; };
+		FC1200100000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
+		FC1200110000000000000001 /* UpdateManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200040000000000000001 /* UpdateManagerTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		FC4000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FC9999990000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FC0000010000000000000001;
+			remoteInfo = BuildRustFFI;
+		};
+		FC4000020000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FC9999990000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FC3000010000000000000004;
+			remoteInfo = FrostClickFinder;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FC5000010000000000000001 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FC1000180000000000000001 /* FrostClickFinder.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		FC2000000000000000000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		FC2000010000000000000001 /* FrostClickConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickConstants.swift; sourceTree = "<group>"; };
+		FC2000020000000000000001 /* FrostClickLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickLocalization.swift; sourceTree = "<group>"; };
+		FC2000030000000000000001 /* ContractDTOs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContractDTOs.swift; sourceTree = "<group>"; };
+		FC2000040000000000000001 /* FrostClickFFIBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickFFIBridge.swift; sourceTree = "<group>"; };
+		FC2000050000000000000001 /* SharedContainerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedContainerStore.swift; sourceTree = "<group>"; };
+		FC2000060000000000000001 /* RequestHandoffQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestHandoffQueue.swift; sourceTree = "<group>"; };
+		FC2000200000000000000001 /* UpdateModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateModels.swift; sourceTree = "<group>"; };
+		FC2000210000000000000001 /* AppUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateManager.swift; sourceTree = "<group>"; };
+
+		FC2000070000000000000001 /* ProbeAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeAppState.swift; sourceTree = "<group>"; };
+		FC2000080000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		FC2000090000000000000001 /* FrostClickApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickApp.swift; sourceTree = "<group>"; };
+		FC2000100000000000000001 /* ScopeBookmarkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeBookmarkManager.swift; sourceTree = "<group>"; };
+		FC2000110000000000000001 /* ProbeActionExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeActionExecutor.swift; sourceTree = "<group>"; };
+		FC2000120000000000000001 /* SystemServiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemServiceProvider.swift; sourceTree = "<group>"; };
+		FC2000130000000000000001 /* GlassSurfaceModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurfaceModifier.swift; sourceTree = "<group>"; };
+		FC2000140000000000000001 /* ProbeConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeConsoleView.swift; sourceTree = "<group>"; };
+		FC2000150000000000000001 /* MenuBarPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanelView.swift; sourceTree = "<group>"; };
+		FC2000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FC2000170000000000000002 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		FC2000170000000000000003 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		FC2000180000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FC2000190000000000000001 /* FrostClick.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FrostClick.entitlements; sourceTree = "<group>"; };
+
+		FC2100010000000000000001 /* FinderSyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSyncController.swift; sourceTree = "<group>"; };
+		FC2100020000000000000002 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		FC2100020000000000000003 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		FC2100030000000000000001 /* FinderSync.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FinderSync.framework; path = System/Library/Frameworks/FinderSync.framework; sourceTree = SDKROOT; };
+		FC2100040000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FC2100050000000000000001 /* FrostClickFinder.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FrostClickFinder.entitlements; sourceTree = "<group>"; };
+
+		FC2200010000000000000001 /* FrostClickFFITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickFFITests.swift; sourceTree = "<group>"; };
+		FC2200020000000000000001 /* FixtureParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureParityTests.swift; sourceTree = "<group>"; };
+		FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoffAndCreateTextTests.swift; sourceTree = "<group>"; };
+		FC2200040000000000000001 /* UpdateManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManagerTests.swift; sourceTree = "<group>"; };
+
+		FC3000010000000000000001 /* FrostClick.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FrostClick.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC3000020000000000000001 /* FrostClickFinder.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FrostClickFinder.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC3000030000000000000001 /* FrostClickTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FrostClickTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FC6000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC6000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1100090000000000000001 /* FinderSync.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC6000030000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FC7000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				FC7000010000000000000001 /* Config */,
+				FC7000020000000000000001 /* Shared */,
+				FC7000030000000000000001 /* FrostClick */,
+				FC7000040000000000000001 /* FrostClickFinder */,
+				FC7000050000000000000001 /* FrostClickTests */,
+				FC7000060000000000000001 /* Frameworks */,
+				FC7000070000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FC7000010000000000000001 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000000000000000000001 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		FC7000020000000000000001 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000010000000000000001 /* FrostClickConstants.swift */,
+				FC2000020000000000000001 /* FrostClickLocalization.swift */,
+				FC2000030000000000000001 /* ContractDTOs.swift */,
+				FC2000040000000000000001 /* FrostClickFFIBridge.swift */,
+				FC2000050000000000000001 /* SharedContainerStore.swift */,
+				FC2000060000000000000001 /* RequestHandoffQueue.swift */,
+				FC2000200000000000000001 /* UpdateModels.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		FC7000030000000000000001 /* FrostClick */ = {
+			isa = PBXGroup;
+			children = (
+				FC7000080000000000000001 /* App */,
+				FC7000090000000000000001 /* Services */,
+				FC7000100000000000000001 /* Views */,
+				FC7000110000000000000001 /* Resources */,
+				FC2000160000000000000001 /* Assets.xcassets */,
+				FC2000180000000000000001 /* Info.plist */,
+				FC2000190000000000000001 /* FrostClick.entitlements */,
+			);
+			path = FrostClick;
+			sourceTree = "<group>";
+		};
+		FC7000080000000000000001 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000070000000000000001 /* ProbeAppState.swift */,
+				FC2000080000000000000001 /* AppDelegate.swift */,
+				FC2000090000000000000001 /* FrostClickApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		FC7000090000000000000001 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000100000000000000001 /* ScopeBookmarkManager.swift */,
+				FC2000110000000000000001 /* ProbeActionExecutor.swift */,
+				FC2000120000000000000001 /* SystemServiceProvider.swift */,
+				FC2000210000000000000001 /* AppUpdateManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		FC7000100000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000130000000000000001 /* GlassSurfaceModifier.swift */,
+				FC2000140000000000000001 /* ProbeConsoleView.swift */,
+				FC2000150000000000000001 /* MenuBarPanelView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		FC7000110000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FC2000170000000000000001 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		FC7000040000000000000001 /* FrostClickFinder */ = {
+			isa = PBXGroup;
+			children = (
+				FC2100010000000000000001 /* FinderSyncController.swift */,
+				FC7000120000000000000001 /* Resources */,
+				FC2100040000000000000001 /* Info.plist */,
+				FC2100050000000000000001 /* FrostClickFinder.entitlements */,
+			);
+			path = FrostClickFinder;
+			sourceTree = "<group>";
+		};
+		FC7000120000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FC2100020000000000000001 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		FC7000050000000000000001 /* FrostClickTests */ = {
+			isa = PBXGroup;
+			children = (
+				FC2200010000000000000001 /* FrostClickFFITests.swift */,
+				FC2200020000000000000001 /* FixtureParityTests.swift */,
+				FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */,
+				FC2200040000000000000001 /* UpdateManagerTests.swift */,
+			);
+			path = FrostClickTests;
+			sourceTree = "<group>";
+		};
+		FC7000060000000000000001 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				FC2100030000000000000001 /* FinderSync.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		FC7000070000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FC3000010000000000000001 /* FrostClick.app */,
+				FC3000020000000000000001 /* FrostClickFinder.appex */,
+				FC3000030000000000000001 /* FrostClickTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FC3000010000000000000002 /* FrostClick */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FC8000010000000000000001 /* Build configuration list for PBXNativeTarget "FrostClick" */;
+			buildPhases = (
+				FC8100010000000000000001 /* Sources */,
+				FC6000010000000000000001 /* Frameworks */,
+				FC8200010000000000000001 /* Resources */,
+				FC5000010000000000000001 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC8300010000000000000001 /* PBXTargetDependency */,
+				FC8300020000000000000001 /* PBXTargetDependency */,
+			);
+			name = FrostClick;
+			productName = FrostClick;
+			productReference = FC3000010000000000000001 /* FrostClick.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FC3000010000000000000003 /* FrostClickTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FC8000030000000000000001 /* Build configuration list for PBXNativeTarget "FrostClickTests" */;
+			buildPhases = (
+				FC8100030000000000000001 /* Sources */,
+				FC6000030000000000000001 /* Frameworks */,
+				FC8200030000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC8300030000000000000001 /* PBXTargetDependency */,
+			);
+			name = FrostClickTests;
+			productName = FrostClickTests;
+			productReference = FC3000030000000000000001 /* FrostClickTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		FC3000010000000000000004 /* FrostClickFinder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FC8000040000000000000001 /* Build configuration list for PBXNativeTarget "FrostClickFinder" */;
+			buildPhases = (
+				FC8100020000000000000001 /* Sources */,
+				FC6000020000000000000001 /* Frameworks */,
+				FC8200020000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC8300010000000000000001 /* PBXTargetDependency */,
+			);
+			name = FrostClickFinder;
+			productName = FrostClickFinder;
+			productReference = FC3000020000000000000001 /* FrostClickFinder.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FC9999990000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = FC8000000000000000000001 /* Build configuration list for PBXProject "FrostClick" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh-Hans;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				zh-Hans,
+				Base,
+			);
+			mainGroup = FC7000000000000000000001;
+			productRefGroup = FC7000070000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FC0000010000000000000001 /* BuildRustFFI */,
+				FC3000010000000000000002 /* FrostClick */,
+				FC3000010000000000000004 /* FrostClickFinder */,
+				FC3000010000000000000003 /* FrostClickTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FC8200010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1000160000000000000001 /* Assets.xcassets in Resources */,
+				FC1000170000000000000001 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC8200020000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1100080000000000000001 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC8200030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		FC0000030000000000000001 /* Build Rust Static Library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust Static Library";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/../target/xcode/$(CONFIGURATION)/libfrostclick_ffi.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/zsh;
+			shellScript = "\"${SRCROOT}/../scripts/build-rust-lib.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FC8100010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1000010000000000000001 /* FrostClickConstants.swift in Sources */,
+				FC1000020000000000000001 /* FrostClickLocalization.swift in Sources */,
+				FC1000030000000000000001 /* ContractDTOs.swift in Sources */,
+				FC1000040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
+				FC1000050000000000000001 /* SharedContainerStore.swift in Sources */,
+				FC1000060000000000000001 /* RequestHandoffQueue.swift in Sources */,
+				FC1000070000000000000001 /* ProbeAppState.swift in Sources */,
+				FC1000080000000000000001 /* AppDelegate.swift in Sources */,
+				FC1000090000000000000001 /* FrostClickApp.swift in Sources */,
+				FC1000100000000000000001 /* ScopeBookmarkManager.swift in Sources */,
+				FC1000110000000000000001 /* ProbeActionExecutor.swift in Sources */,
+				FC1000120000000000000001 /* SystemServiceProvider.swift in Sources */,
+				FC1000130000000000000001 /* GlassSurfaceModifier.swift in Sources */,
+				FC1000140000000000000001 /* ProbeConsoleView.swift in Sources */,
+				FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */,
+				FC1000190000000000000001 /* UpdateModels.swift in Sources */,
+				FC1000200000000000000001 /* AppUpdateManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC8100020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1100010000000000000001 /* FrostClickConstants.swift in Sources */,
+				FC1100020000000000000001 /* FrostClickLocalization.swift in Sources */,
+				FC1100030000000000000001 /* ContractDTOs.swift in Sources */,
+				FC1100040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
+				FC1100050000000000000001 /* SharedContainerStore.swift in Sources */,
+				FC1100060000000000000001 /* RequestHandoffQueue.swift in Sources */,
+				FC1100070000000000000001 /* FinderSyncController.swift in Sources */,
+				FC1100100000000000000001 /* UpdateModels.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC8100030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC1200010000000000000001 /* FrostClickConstants.swift in Sources */,
+				FC1200020000000000000001 /* FrostClickLocalization.swift in Sources */,
+				FC1200030000000000000001 /* ContractDTOs.swift in Sources */,
+				FC1200040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
+				FC1200050000000000000001 /* SharedContainerStore.swift in Sources */,
+				FC1200060000000000000001 /* RequestHandoffQueue.swift in Sources */,
+				FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */,
+				FC1200080000000000000001 /* FixtureParityTests.swift in Sources */,
+				FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */,
+				FC1200100000000000000001 /* UpdateModels.swift in Sources */,
+				FC1200110000000000000001 /* UpdateManagerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FC8300010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FC0000010000000000000001 /* BuildRustFFI */;
+			targetProxy = FC4000010000000000000001 /* PBXContainerItemProxy */;
+		};
+		FC8300020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FC3000010000000000000004 /* FrostClickFinder */;
+			targetProxy = FC4000020000000000000001 /* PBXContainerItemProxy */;
+		};
+		FC8300030000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FC0000010000000000000001 /* BuildRustFFI */;
+			targetProxy = FC4000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		FC2000170000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				FC2000170000000000000002 /* zh-Hans */,
+				FC2000170000000000000003 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		FC2100020000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				FC2100020000000000000002 /* zh-Hans */,
+				FC2100020000000000000003 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		FC9000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = FC2000000000000000000001 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FC9000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = FC2000000000000000000001 /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+
+		FC9000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		FC9000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+
+		FC9000020000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(FROSTCLICK_HOST_ENTITLEMENTS)";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FrostClick/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick;
+				PRODUCT_NAME = FrostClick;
+			};
+			name = Debug;
+		};
+		FC9000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(FROSTCLICK_HOST_ENTITLEMENTS)";
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = FrostClick/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick;
+				PRODUCT_NAME = FrostClick;
+			};
+			name = Release;
+		};
+
+		FC9000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.Tests;
+				PRODUCT_NAME = FrostClickTests;
+			};
+			name = Debug;
+		};
+		FC9000030000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.Tests;
+				PRODUCT_NAME = FrostClickTests;
+			};
+			name = Release;
+		};
+
+		FC9000040000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "$(FROSTCLICK_FINDER_ENTITLEMENTS)";
+				INFOPLIST_FILE = FrostClickFinder/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.FinderSync;
+				PRODUCT_NAME = FrostClickFinder;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		FC9000040000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "$(FROSTCLICK_FINDER_ENTITLEMENTS)";
+				INFOPLIST_FILE = FrostClickFinder/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.FinderSync;
+				PRODUCT_NAME = FrostClickFinder;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FC8000000000000000000001 /* Build configuration list for PBXProject "FrostClick" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FC9000000000000000000001 /* Debug */,
+				FC9000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FC0000020000000000000001 /* Build configuration list for PBXAggregateTarget "BuildRustFFI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FC9000010000000000000001 /* Debug */,
+				FC9000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FC8000010000000000000001 /* Build configuration list for PBXNativeTarget "FrostClick" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FC9000020000000000000001 /* Debug */,
+				FC9000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FC8000030000000000000001 /* Build configuration list for PBXNativeTarget "FrostClickTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FC9000030000000000000001 /* Debug */,
+				FC9000030000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FC8000040000000000000001 /* Build configuration list for PBXNativeTarget "FrostClickFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FC9000040000000000000001 /* Debug */,
+				FC9000040000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = FC9999990000000000000001 /* Project object */;
+}

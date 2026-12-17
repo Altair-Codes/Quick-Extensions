@@ -1,0 +1,11 @@
+{
+  "source": "finderSync",
+  "targetKind": "containerEmpty",
+  "selectionCount": 0,
+  "itemKinds": [],
+  "capabilities": {
+    "canWrite": true,
+    "terminalAvailable": true,
+    "maxSubmenuDepth": 2
+  }
+}

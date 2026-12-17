@@ -1,0 +1,30 @@
+// FrostClick Base Xcode Configuration
+PRODUCT_NAME = $(TARGET_NAME)
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+MACOSX_DEPLOYMENT_TARGET = 14.0
+SDKROOT = macosx
+SUPPORTED_PLATFORMS = macosx
+ARCHS = $(ARCHS_STANDARD)
+ONLY_ACTIVE_ARCH = YES
+
+SWIFT_VERSION = 5.0
+CLANG_ENABLE_MODULES = YES
+ENABLE_HARDENED_RUNTIME = NO
+
+// Local Ad-hoc defaults; override in mac/Config/Local.xcconfig when an Apple Team is configured
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+FROSTCLICK_APP_GROUP = group.com.songh.frostclick
+FROSTCLICK_HOST_ENTITLEMENTS = FrostClick/FrostClick.entitlements
+FROSTCLICK_FINDER_ENTITLEMENTS = FrostClickFinder/FrostClickFinder.entitlements
+
+// Rust FFI headers & static library
+SWIFT_INCLUDE_PATHS = $(inherited) $(SRCROOT)/../crates/frostclick-ffi/include
+HEADER_SEARCH_PATHS = $(inherited) $(SRCROOT)/../crates/frostclick-ffi/include
+LIBRARY_SEARCH_PATHS = $(inherited) $(SRCROOT)/../target/xcode/$(CONFIGURATION)
+OTHER_LDFLAGS = $(inherited) -lfrostclick_ffi
+
+#include? "Local.xcconfig"

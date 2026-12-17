@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "revision": 12,
+  "locale": "zhHans",
+  "menuStyle": {
+    "compactSubmenu": false,
+    "maxPinned": 3
+  },
+  "actions": [
+    {"id": "new.md", "kind": "createText", "ref": "md", "enabled": true, "pinned": false, "order": 10},
+    {"id": "new.txt", "kind": "createText", "ref": "txt", "enabled": true, "pinned": false, "order": 11},
+    {"id": "new.json", "kind": "createText", "ref": "json", "enabled": true, "pinned": false, "order": 12},
+    {"id": "open.idea", "kind": "openApp", "ref": "idea", "enabled": true, "pinned": true, "order": 20},
+    {"id": "open.sublime", "kind": "openApp", "ref": "sublime", "enabled": true, "pinned": false, "order": 25},
+    {"id": "open.terminal", "kind": "openTerminal", "enabled": true, "pinned": false, "order": 30},
+    {"id": "copy.path", "kind": "copyPath", "enabled": true, "pinned": false, "order": 40},
+    {"id": "copy.name", "kind": "copyFilename", "enabled": true, "pinned": false, "order": 45},
+    {"id": "util.chooseTarget", "kind": "chooseTarget", "enabled": true, "pinned": false, "order": 90},
+    {"id": "util.openSettings", "kind": "openSettings", "enabled": true, "pinned": false, "order": 95}
+  ],
+  "templates": [
+    {"id": "md", "label": "Markdown", "stem": "未命名", "suffix": "md", "body": "", "revealInFinder": true},
+    {"id": "txt", "label": "TXT", "stem": "未命名", "suffix": "txt", "body": "", "revealInFinder": true},
+    {"id": "json", "label": "JSON", "stem": "未命名", "suffix": "json", "body": "{}\n", "revealInFinder": true}
+  ],
+  "apps": [
+    {"id": "idea", "label": "IDEA", "accepts": ["folder"], "multi": false, "available": true},
+    {"id": "sublime", "label": "Sublime Text", "accepts": ["file", "folder"], "multi": true, "available": true}
+  ],
+  "favorites": [
+    {"id": "fav.demo", "label": "demo", "available": true, "status": "ready"}
+  ]
+}

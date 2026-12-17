@@ -1,0 +1,4 @@
+module CFrostClickFFI {
+    header "frostclick_ffi.h"
+    export *
+}

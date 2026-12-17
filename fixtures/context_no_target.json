@@ -1,0 +1,11 @@
+{
+  "source": "menuBar",
+  "targetKind": "noTarget",
+  "selectionCount": 0,
+  "itemKinds": [],
+  "capabilities": {
+    "canWrite": false,
+    "terminalAvailable": true,
+    "maxSubmenuDepth": 2
+  }
+}

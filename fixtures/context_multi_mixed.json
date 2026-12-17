@@ -1,0 +1,11 @@
+{
+  "source": "finderSync",
+  "targetKind": "multiSelect",
+  "selectionCount": 2,
+  "itemKinds": ["file", "folder"],
+  "capabilities": {
+    "canWrite": true,
+    "terminalAvailable": true,
+    "maxSubmenuDepth": 2
+  }
+}

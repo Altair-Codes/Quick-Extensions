@@ -1,0 +1,11 @@
+{
+  "source": "finderSync",
+  "targetKind": "singleFile",
+  "selectionCount": 1,
+  "itemKinds": ["file"],
+  "capabilities": {
+    "canWrite": true,
+    "terminalAvailable": true,
+    "maxSubmenuDepth": 2
+  }
+}

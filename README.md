@@ -1,0 +1,122 @@
+# 霜键 · FrostClick
+
+**一键触达，无限可能。**
+
+`FrostClick`（中文名：**霜键**）是一款免费开源的 macOS Finder 右键与快捷动作工具（MIT 协议）。离线可用，无账号、无订阅、无统计；在 Finder 中右键直达常用 IDE、终端、新建文档（自动防覆盖命名）与路径复制，采用原生 macOS 毛玻璃与 Liquid Glass 设计语言，并内置基于 GitHub Releases 的应用内自动更新。
+
+- 仓库地址：<https://github.com/Altair-Codes/frost-click>
+- 最新安装包下载：<https://github.com/Altair-Codes/frost-click/releases/latest>
+- 系统要求：macOS 14.0+（macOS 26+ 自动启用 Liquid Glass 玻璃材质）
+- 开源协议：[MIT License](LICENSE)
+
+---
+
+## 核心特性
+
+- **Finder 右键上下文菜单**：针对「文件夹内空白处 / 单个目录 / 单个文件 / 多选 / 无目标」5 类上下文动态组装菜单，置顶常用操作。
+- **文件安全底线（Rust 核心驱动）**：基于 `openat(..., O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW)` 独占创建新建文件，自动顺延 `未命名.md` → `未命名 2.md`，绝不覆盖已有文件或跟随逃逸符号链接。
+- **常用 IDE 与终端直达**：将 IntelliJ IDEA、Sublime Text、Antigravity 等编辑器置顶一键打开，或直接以目标目录启动系统终端。
+- **应用内更新（免回 GitHub 手动重装）**：内置更新引擎自动检查 `update-manifest.json`，应用内下载新版并完成 SHA-256 与代码签名校验后，原子替换本地 `FrostClick.app` 并自动重启。
+- **零追踪隐私承诺**：完全离线运行（仅在检查更新时请求 GitHub Releases 清单），不扫描用户私人目录，不上传路径或使用统计。
+
+---
+
+## 下载与安装
+
+### 1. 从 GitHub Releases 安装
+
+1. 前往 [GitHub Releases](https://github.com/Altair-Codes/frost-click/releases/latest) 下载对应架构的 `.dmg` 安装包（当前提供 Apple Silicon `arm64` 版本）。
+2. 双击打开 `.dmg`，将 `FrostClick.app` 拖入「应用程序（`/Applications`）」文件夹。
+3. **首次启动提示**：当前开源直发版本采用本地 Ad-hoc 签名，尚未经过 Apple Developer ID 公证。首次打开若系统提示无法验证开发者，请在 Finder 中按住 `Control` 点击 `FrostClick.app` 选择「打开」，或在 **系统设置 → 隐私与安全性** 中点击「仍要打开」。
+
+> **注意**：请先将 `FrostClick.app` 拖入「应用程序」后再使用应用内自更新；从只读 DMG 卷直接运行时会拒绝原地覆写。
+
+### 2. 应用内热更新（免再次上 GitHub 下载）
+
+1. 在主界面「应用内更新」卡片或右上角菜单栏点击 **检查更新**（默认启动时静默检查）。
+2. 检测到新版本后点击 **立即更新并重启**，软件将自动完成：
+   - 从 GitHub Releases HTTPS 白名单地址下载新版 `.zip`；
+   - 流式校验 `SHA-256`、Bundle ID、版本号与 `codesign --verify --deep --strict`；
+   - 备份当前 `.app` 后原子替换新版本（失败自动回滚）并自动重启新版本。
+
+---
+
+## 工程架构
+
+| 模块 | 职责 |
+|---|---|
+| `crates/frostclick-core` | Rust 纯内存业务核心：Schema v1 配置契约、5 类上下文菜单树生成、安全命名与动作校验 |
+| `crates/frostclick-fs` | Rust 安全文件系统层：`openat` + `O_CREAT \| O_EXCL \| O_NOFOLLOW` 独占创建与防逃逸校验 |
+| `crates/frostclick-ffi` | C ABI 静态库与头文件（`CFrostClickFFI`）：panic 边界捕获、长度受限 JSON 交换与安全内存释放 |
+| `mac/Shared` | Swift 共享 DTO、FFI 桥接、App Group 快照、防重放队列与更新校验模型（`UpdateModels.swift`） |
+| `mac/FrostClick` | 宿主 App（`com.songh.frostclick`）：权限书签、动作执行、系统服务、控制台与自更新引擎 |
+| `mac/FrostClickFinder` | Finder Sync 扩展（`com.songh.frostclick.FinderSync`）：上下文采集与菜单投递（保持 App Sandbox） |
+| `fixtures` | Rust 与 Swift 共用的固定契约测试样例 |
+| `scripts` | Rust 构建脚本（`build-rust-lib.sh`）、AppIcon 生成与 macOS 打包脚本（`package-macos.sh`） |
+
+---
+
+## 从源码编译与自动测试
+
+### 环境要求
+
+- macOS 14.0+（当前开发验证基线：macOS 27.3 / Xcode 27.3）
+- Xcode 与 macOS SDK
+- Rust stable 工具链（`aarch64-apple-darwin`）
+
+### 运行全量校验与测试
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'platform=macOS' test
+```
+
+---
+
+## 本地打包与后续发版（触发应用内更新）
+
+### 本地一键打包 DMG / ZIP / Manifest
+
+```bash
+./scripts/package-macos.sh \
+  --version 0.1.0 \
+  --build 1 \
+  --arch arm64 \
+  --notes "更新说明"
+```
+
+产物将输出至 `dist/release/`：
+- `FrostClick-<version>-macos-<arch>.dmg`（用户首次安装用）
+- `FrostClick-<version>-macos-<arch>.zip`（应用内更新下载用）
+- `SHA256SUMS.txt`
+- `update-manifest.json`（应用内更新检查的清单）
+
+### 后续发布新版本触发旧版软件内更新
+
+方式 A（推荐，GitHub Actions 自动打包并发布）：
+1. 在 `mac/Config/Base.xcconfig` 递增 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION` 并提交。
+2. 推送版本 tag（例如 `git tag -a v0.2.0 -m "release: v0.2.0" && git push origin v0.2.0`）。
+3. [`.github/workflows/release-macos.yml`](.github/workflows/release-macos.yml) 会自动构建 `.dmg`、`.zip` 与 `update-manifest.json` 并发布到 GitHub Releases；已安装的旧版 FrostClick 点击「检查更新」即可直接应用内更新重启。
+
+方式 B（本机打包后用 `gh` 上传）：
+1. 运行 `./scripts/package-macos.sh --version 0.2.0 --build 2 --arch arm64 --notes "..."`。
+2. 运行 `gh release create v0.2.0 dist/release/* --repo Altair-Codes/frost-click --title "FrostClick v0.2.0"`。
+
+---
+
+## 可选：配置 Apple Developer Team 启用 App Group
+
+本仓库默认的开源直发配置中，宿主 App 为支持应用内自替换而关闭 App Sandbox，Finder Sync 扩展保持 App Sandbox。若你需要启用 Apple Team 签名与跨进程 App Group 共享容器，可参考：
+
+1. 复制 [mac/Config/Local.xcconfig.example](mac/Config/Local.xcconfig.example) 为 `mac/Config/Local.xcconfig`（已被 `.gitignore` 忽略）。
+2. 填入你的 `DEVELOPMENT_TEAM`，并取消注释 `CODE_SIGN_STYLE = Automatic` 与 `FROSTCLICK_*_ENTITLEMENTS`（切换至 `*.AppGroup.entitlements`）。
+
+---
+
+## 项目文档
+
+- 开发计划：[PLAN.md](PLAN.md)
+- 实施与验证状态：[docs/STATUS.md](docs/STATUS.md)
+- T01 真机探针报告：[docs/spike.md](docs/spike.md)

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "revision": 12,
+  "locale": "zhHans",
+  "menuStyle": {
+    "compactSubmenu": true,
+    "maxPinned": 3
+  },
+  "actions": [
+    {"id": "new.md", "kind": "createText", "ref": "md", "enabled": true, "pinned": false, "order": 10},
+    {"id": "open.idea", "kind": "openApp", "ref": "idea", "enabled": true, "pinned": true, "order": 20},
+    {"id": "open.terminal", "kind": "openTerminal", "enabled": true, "pinned": false, "order": 30},
+    {"id": "copy.path", "kind": "copyPath", "enabled": true, "pinned": false, "order": 40}
+  ],
+  "templates": [
+    {"id": "md", "label": "Markdown", "stem": "未命名", "suffix": "md", "body": "", "revealInFinder": true}
+  ],
+  "apps": [
+    {"id": "idea", "label": "IDEA", "accepts": ["folder"], "multi": false, "available": true}
+  ],
+  "favorites": [
+    {"id": "fav.demo", "label": "demo", "available": true, "status": "ready"}
+  ]
+}

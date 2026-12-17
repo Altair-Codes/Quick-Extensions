@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "revision": 12,
+  "targetKind": "containerEmpty",
+  "items": [
+    {
+      "id": "group.newFile",
+      "label": "新建文件",
+      "enabled": true,
+      "children": [
+        {"id": "new.md", "actionId": "new.md", "kind": "createText", "ref": "md", "label": "Markdown", "enabled": true},
+        {"id": "new.txt", "actionId": "new.txt", "kind": "createText", "ref": "txt", "label": "TXT", "enabled": true},
+        {"id": "new.json", "actionId": "new.json", "kind": "createText", "ref": "json", "label": "JSON", "enabled": true}
+      ]
+    },
+    {"id": "open.terminal", "actionId": "open.terminal", "kind": "openTerminal", "label": "在终端打开", "enabled": true},
+    {"id": "copy.path", "actionId": "copy.path", "kind": "copyPath", "label": "复制当前目录路径", "enabled": true},
+    {
+      "id": "group.more",
+      "label": "更多操作",
+      "enabled": true,
+      "children": [
+        {"id": "favorite.fav.demo", "actionId": "open.favorite.fav.demo", "kind": "openFavorite", "ref": "fav.demo", "label": "demo", "enabled": true}
+      ]
+    }
+  ]
+}

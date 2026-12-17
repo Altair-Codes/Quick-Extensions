@@ -1,0 +1,12 @@
+[package]
+name = "frostclick-fs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+frostclick-core = { path = "../frostclick-core" }
+libc = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

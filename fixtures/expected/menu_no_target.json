@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "revision": 12,
+  "targetKind": "noTarget",
+  "items": [
+    {
+      "id": "group.favorites",
+      "label": "常用目录",
+      "enabled": true,
+      "children": [
+        {"id": "favorite.fav.demo", "actionId": "open.favorite.fav.demo", "kind": "openFavorite", "ref": "fav.demo", "label": "demo", "enabled": true}
+      ]
+    },
+    {"id": "util.chooseTarget", "actionId": "util.chooseTarget", "kind": "chooseTarget", "label": "选择目标…", "enabled": true},
+    {"id": "util.openSettings", "actionId": "util.openSettings", "kind": "openSettings", "label": "打开设置…", "enabled": true}
+  ]
+}

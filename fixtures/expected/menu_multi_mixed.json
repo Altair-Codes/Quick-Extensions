@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "revision": 12,
+  "targetKind": "multiSelect",
+  "items": [
+    {"id": "open.sublime", "actionId": "open.sublime", "kind": "openApp", "ref": "sublime", "label": "用 Sublime Text 打开", "enabled": true},
+    {"id": "copy.path", "actionId": "copy.path", "kind": "copyPath", "label": "复制全部路径", "enabled": true}
+  ]
+}

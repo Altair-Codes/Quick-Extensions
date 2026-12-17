@@ -3,18 +3,16 @@ import SwiftUI
 @main
 struct FrostClickApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var appState = ProbeAppState()
+    @State private var appState = FrostClickAppState()
     @State private var updateManager = AppUpdateManager()
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("霜键 · FrostClick 控制台", id: "probe-console") {
-            ProbeConsoleView(state: appState, updateManager: updateManager)
-                .frame(minWidth: 720, minHeight: 480)
+        Window("霜键 · FrostClick", id: "settings-main") {
+            MainSettingsView(state: appState, updateManager: updateManager)
+                .frame(minWidth: 780, minHeight: 520)
                 .onAppear {
-                    appDelegate.appState = appState
-                    appDelegate.serviceProvider.onReceiveFiles = { urls in
-                        appState.handleSystemServiceURLs(urls)
-                    }
+                    wireDelegates()
                     updateManager.triggerStartupCheckIfNeeded()
                 }
                 .onOpenURL { url in
@@ -23,12 +21,36 @@ struct FrostClickApp: App {
         }
         .defaultSize(width: 960, height: 640)
 
-        MenuBarExtra("霜键", systemImage: "cursorarrow.click.2") {
+        Window("文件信息 · FrostClick", id: "file-info") {
+            FileInfoWindowView(items: appState.fileInfoItems)
+        }
+        .defaultSize(width: 520, height: 400)
+
+        MenuBarExtra("霜键", systemImage: "cursorarrow.click.2", isInserted: Binding(
+            get: { appState.settings.general.showMenuBarIcon },
+            set: { appState.settings.general.showMenuBarIcon = $0; appState.persistSettings() }
+        )) {
             MenuBarPanelView(state: appState, updateManager: updateManager)
                 .onAppear {
+                    wireDelegates()
                     updateManager.triggerStartupCheckIfNeeded()
                 }
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private func wireDelegates() {
+        appDelegate.appState = appState
+        appDelegate.serviceProvider.onReceiveFiles = { urls in
+            appState.handleSystemServiceURLs(urls)
+        }
+        appState.onOpenFileInfoWindow = {
+            openWindow(id: "file-info")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        appState.onOpenSettingsWindow = {
+            openWindow(id: "settings-main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 }

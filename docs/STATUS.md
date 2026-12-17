@@ -54,11 +54,11 @@
    - 已保留 `dist/FrostClick.app`（`12M`，已被 `.gitignore` 忽略）供 T01 真机点测
    - 已删除 `build/` 与 `target/` 全部中间编译缓存
 
-## 新增交付：应用内自更新与 macOS 发布管线
+## 新增交付：v0.2.0 全功能正式版与扩展共享修复
 
-- **宿主直发与非沙盒自更新**：调整 [FrostClick.entitlements](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/FrostClick.entitlements) 关闭宿主沙盒以支持应用内原子替换与重启（[FrostClickFinder.entitlements](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FrostClickFinder.entitlements) 仍保持沙盒），并兼容非沙盒书签访问。
-- **自更新核心与 UI**：新增 [UpdateModels.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/UpdateModels.swift)、[AppUpdateManager.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/AppUpdateManager.swift) 及 [UpdateManagerTests.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickTests/UpdateManagerTests.swift)。
-- **自动化打包与发版**：新增 [package-macos.sh](file:///Users/songh/Documents/personal-project-folder/frost-click/scripts/package-macos.sh) 与 [release-macos.yml](file:///Users/songh/Documents/personal-project-folder/frost-click/.github/workflows/release-macos.yml)，并更新 [README.md](file:///Users/songh/Documents/personal-project-folder/frost-click/README.md)。
+- **修复扩展通信 `EPERM`**：[FrostClickFinder.entitlements](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FrostClickFinder.entitlements) 在保持 `app-sandbox = true` 的同时加入 `temporary-exception.files.home-relative-path.read-write`（`/Library/Application Support/FrostClick/`）；[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 通过 POSIX `getpwuid` 解析真实用户主目录并实测可写性，根治 Ad-hoc 包无法写入 `Group Containers` 的报错。
+- **全功能分栏设置与右键工具箱**：新增 [FrostClickSettings.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickSettings.swift)、[FolderIconRenderer.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FolderIconRenderer.swift)、[ActionExecutionEngine.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/ActionExecutionEngine.swift)、[OfficeTemplateFactory.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/OfficeTemplateFactory.swift)、[FolderIconService.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/FolderIconService.swift) 及 7 大设置页面与文件信息浮窗。
+- **自动化验证（v0.2.0）**：Rust 18 项单测通过；`xcodebuild test` 共 **12** 项（含新增 [SettingsAndSafetyTests.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickTests/SettingsAndSafetyTests.swift) 3 项）全通过。
 
 ### 未测场景与下一步
 

@@ -28,16 +28,31 @@
 		FC1000050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
 		FC1000060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
 		FC1000190000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
-		FC1000200000000000000001 /* AppUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000210000000000000001 /* AppUpdateManager.swift */; };
-		FC1000070000000000000001 /* ProbeAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000070000000000000001 /* ProbeAppState.swift */; };
+		FC1000210000000000000001 /* FrostClickSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000220000000000000001 /* FrostClickSettings.swift */; };
+		FC1000220000000000000001 /* FolderIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000230000000000000001 /* FolderIconRenderer.swift */; };
+
+		FC1000070000000000000001 /* FrostClickAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000070000000000000001 /* FrostClickAppState.swift */; };
 		FC1000080000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000080000000000000001 /* AppDelegate.swift */; };
 		FC1000090000000000000001 /* FrostClickApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000090000000000000001 /* FrostClickApp.swift */; };
 		FC1000100000000000000001 /* ScopeBookmarkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000100000000000000001 /* ScopeBookmarkManager.swift */; };
-		FC1000110000000000000001 /* ProbeActionExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000110000000000000001 /* ProbeActionExecutor.swift */; };
+		FC1000110000000000000001 /* ActionExecutionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000110000000000000001 /* ActionExecutionEngine.swift */; };
 		FC1000120000000000000001 /* SystemServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000120000000000000001 /* SystemServiceProvider.swift */; };
+		FC1000200000000000000001 /* AppUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000210000000000000001 /* AppUpdateManager.swift */; };
+		FC1000230000000000000001 /* OfficeTemplateFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000240000000000000001 /* OfficeTemplateFactory.swift */; };
+		FC1000240000000000000001 /* FolderIconService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000250000000000000001 /* FolderIconService.swift */; };
+
 		FC1000130000000000000001 /* GlassSurfaceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000130000000000000001 /* GlassSurfaceModifier.swift */; };
-		FC1000140000000000000001 /* ProbeConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000140000000000000001 /* ProbeConsoleView.swift */; };
+		FC1000140000000000000001 /* MainSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000140000000000000001 /* MainSettingsView.swift */; };
 		FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000150000000000000001 /* MenuBarPanelView.swift */; };
+		FC1000250000000000000001 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000260000000000000001 /* GeneralSettingsView.swift */; };
+		FC1000260000000000000001 /* NewFileSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000270000000000000001 /* NewFileSettingsView.swift */; };
+		FC1000270000000000000001 /* SendToSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000280000000000000001 /* SendToSettingsView.swift */; };
+		FC1000280000000000000001 /* FavoritesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000290000000000000001 /* FavoritesSettingsView.swift */; };
+		FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000300000000000000001 /* FolderIconSettingsView.swift */; };
+		FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000310000000000000001 /* ToolboxSettingsView.swift */; };
+		FC1000310000000000000001 /* UpdatesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000320000000000000001 /* UpdatesSettingsView.swift */; };
+		FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000330000000000000001 /* FileInfoWindowView.swift */; };
+
 		FC1000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC2000160000000000000001 /* Assets.xcassets */; };
 		FC1000170000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2000170000000000000001 /* InfoPlist.strings */; };
 		FC1000180000000000000001 /* FrostClickFinder.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FC3000020000000000000001 /* FrostClickFinder.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -49,6 +64,8 @@
 		FC1100050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
 		FC1100060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
 		FC1100100000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
+		FC1100110000000000000001 /* FrostClickSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000220000000000000001 /* FrostClickSettings.swift */; };
+		FC1100120000000000000001 /* FolderIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000230000000000000001 /* FolderIconRenderer.swift */; };
 		FC1100070000000000000001 /* FinderSyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2100010000000000000001 /* FinderSyncController.swift */; };
 		FC1100080000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2100020000000000000001 /* InfoPlist.strings */; };
 		FC1100090000000000000001 /* FinderSync.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC2100030000000000000001 /* FinderSync.framework */; };
@@ -59,11 +76,14 @@
 		FC1200040000000000000001 /* FrostClickFFIBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000040000000000000001 /* FrostClickFFIBridge.swift */; };
 		FC1200050000000000000001 /* SharedContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000050000000000000001 /* SharedContainerStore.swift */; };
 		FC1200060000000000000001 /* RequestHandoffQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000060000000000000001 /* RequestHandoffQueue.swift */; };
+		FC1200100000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
+		FC1200120000000000000001 /* FrostClickSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000220000000000000001 /* FrostClickSettings.swift */; };
+		FC1200130000000000000001 /* FolderIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000230000000000000001 /* FolderIconRenderer.swift */; };
 		FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200010000000000000001 /* FrostClickFFITests.swift */; };
 		FC1200080000000000000001 /* FixtureParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200020000000000000001 /* FixtureParityTests.swift */; };
 		FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */; };
-		FC1200100000000000000001 /* UpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000200000000000000001 /* UpdateModels.swift */; };
 		FC1200110000000000000001 /* UpdateManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200040000000000000001 /* UpdateManagerTests.swift */; };
+		FC1200140000000000000001 /* SettingsAndSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200050000000000000001 /* SettingsAndSafetyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -106,17 +126,31 @@
 		FC2000050000000000000001 /* SharedContainerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedContainerStore.swift; sourceTree = "<group>"; };
 		FC2000060000000000000001 /* RequestHandoffQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestHandoffQueue.swift; sourceTree = "<group>"; };
 		FC2000200000000000000001 /* UpdateModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateModels.swift; sourceTree = "<group>"; };
-		FC2000210000000000000001 /* AppUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateManager.swift; sourceTree = "<group>"; };
+		FC2000220000000000000001 /* FrostClickSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickSettings.swift; sourceTree = "<group>"; };
+		FC2000230000000000000001 /* FolderIconRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderIconRenderer.swift; sourceTree = "<group>"; };
 
-		FC2000070000000000000001 /* ProbeAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeAppState.swift; sourceTree = "<group>"; };
+		FC2000070000000000000001 /* FrostClickAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickAppState.swift; sourceTree = "<group>"; };
 		FC2000080000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		FC2000090000000000000001 /* FrostClickApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrostClickApp.swift; sourceTree = "<group>"; };
 		FC2000100000000000000001 /* ScopeBookmarkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeBookmarkManager.swift; sourceTree = "<group>"; };
-		FC2000110000000000000001 /* ProbeActionExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeActionExecutor.swift; sourceTree = "<group>"; };
+		FC2000110000000000000001 /* ActionExecutionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionExecutionEngine.swift; sourceTree = "<group>"; };
 		FC2000120000000000000001 /* SystemServiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemServiceProvider.swift; sourceTree = "<group>"; };
+		FC2000210000000000000001 /* AppUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateManager.swift; sourceTree = "<group>"; };
+		FC2000240000000000000001 /* OfficeTemplateFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeTemplateFactory.swift; sourceTree = "<group>"; };
+		FC2000250000000000000001 /* FolderIconService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderIconService.swift; sourceTree = "<group>"; };
+
 		FC2000130000000000000001 /* GlassSurfaceModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurfaceModifier.swift; sourceTree = "<group>"; };
-		FC2000140000000000000001 /* ProbeConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeConsoleView.swift; sourceTree = "<group>"; };
+		FC2000140000000000000001 /* MainSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsView.swift; sourceTree = "<group>"; };
 		FC2000150000000000000001 /* MenuBarPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanelView.swift; sourceTree = "<group>"; };
+		FC2000260000000000000001 /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
+		FC2000270000000000000001 /* NewFileSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFileSettingsView.swift; sourceTree = "<group>"; };
+		FC2000280000000000000001 /* SendToSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendToSettingsView.swift; sourceTree = "<group>"; };
+		FC2000290000000000000001 /* FavoritesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesSettingsView.swift; sourceTree = "<group>"; };
+		FC2000300000000000000001 /* FolderIconSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderIconSettingsView.swift; sourceTree = "<group>"; };
+		FC2000310000000000000001 /* ToolboxSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxSettingsView.swift; sourceTree = "<group>"; };
+		FC2000320000000000000001 /* UpdatesSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesSettingsView.swift; sourceTree = "<group>"; };
+		FC2000330000000000000001 /* FileInfoWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInfoWindowView.swift; sourceTree = "<group>"; };
+
 		FC2000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC2000170000000000000002 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		FC2000170000000000000003 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -134,6 +168,7 @@
 		FC2200020000000000000001 /* FixtureParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureParityTests.swift; sourceTree = "<group>"; };
 		FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoffAndCreateTextTests.swift; sourceTree = "<group>"; };
 		FC2200040000000000000001 /* UpdateManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManagerTests.swift; sourceTree = "<group>"; };
+		FC2200050000000000000001 /* SettingsAndSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAndSafetyTests.swift; sourceTree = "<group>"; };
 
 		FC3000010000000000000001 /* FrostClick.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FrostClick.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC3000020000000000000001 /* FrostClickFinder.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FrostClickFinder.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -197,6 +232,8 @@
 				FC2000050000000000000001 /* SharedContainerStore.swift */,
 				FC2000060000000000000001 /* RequestHandoffQueue.swift */,
 				FC2000200000000000000001 /* UpdateModels.swift */,
+				FC2000220000000000000001 /* FrostClickSettings.swift */,
+				FC2000230000000000000001 /* FolderIconRenderer.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -218,7 +255,7 @@
 		FC7000080000000000000001 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				FC2000070000000000000001 /* ProbeAppState.swift */,
+				FC2000070000000000000001 /* FrostClickAppState.swift */,
 				FC2000080000000000000001 /* AppDelegate.swift */,
 				FC2000090000000000000001 /* FrostClickApp.swift */,
 			);
@@ -229,9 +266,11 @@
 			isa = PBXGroup;
 			children = (
 				FC2000100000000000000001 /* ScopeBookmarkManager.swift */,
-				FC2000110000000000000001 /* ProbeActionExecutor.swift */,
+				FC2000110000000000000001 /* ActionExecutionEngine.swift */,
 				FC2000120000000000000001 /* SystemServiceProvider.swift */,
 				FC2000210000000000000001 /* AppUpdateManager.swift */,
+				FC2000240000000000000001 /* OfficeTemplateFactory.swift */,
+				FC2000250000000000000001 /* FolderIconService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -240,8 +279,16 @@
 			isa = PBXGroup;
 			children = (
 				FC2000130000000000000001 /* GlassSurfaceModifier.swift */,
-				FC2000140000000000000001 /* ProbeConsoleView.swift */,
+				FC2000140000000000000001 /* MainSettingsView.swift */,
 				FC2000150000000000000001 /* MenuBarPanelView.swift */,
+				FC2000260000000000000001 /* GeneralSettingsView.swift */,
+				FC2000270000000000000001 /* NewFileSettingsView.swift */,
+				FC2000280000000000000001 /* SendToSettingsView.swift */,
+				FC2000290000000000000001 /* FavoritesSettingsView.swift */,
+				FC2000300000000000000001 /* FolderIconSettingsView.swift */,
+				FC2000310000000000000001 /* ToolboxSettingsView.swift */,
+				FC2000320000000000000001 /* UpdatesSettingsView.swift */,
+				FC2000330000000000000001 /* FileInfoWindowView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -280,6 +327,7 @@
 				FC2200020000000000000001 /* FixtureParityTests.swift */,
 				FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */,
 				FC2200040000000000000001 /* UpdateManagerTests.swift */,
+				FC2200050000000000000001 /* SettingsAndSafetyTests.swift */,
 			);
 			path = FrostClickTests;
 			sourceTree = "<group>";
@@ -454,17 +502,29 @@
 				FC1000040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
 				FC1000050000000000000001 /* SharedContainerStore.swift in Sources */,
 				FC1000060000000000000001 /* RequestHandoffQueue.swift in Sources */,
-				FC1000070000000000000001 /* ProbeAppState.swift in Sources */,
+				FC1000190000000000000001 /* UpdateModels.swift in Sources */,
+				FC1000210000000000000001 /* FrostClickSettings.swift in Sources */,
+				FC1000220000000000000001 /* FolderIconRenderer.swift in Sources */,
+				FC1000070000000000000001 /* FrostClickAppState.swift in Sources */,
 				FC1000080000000000000001 /* AppDelegate.swift in Sources */,
 				FC1000090000000000000001 /* FrostClickApp.swift in Sources */,
 				FC1000100000000000000001 /* ScopeBookmarkManager.swift in Sources */,
-				FC1000110000000000000001 /* ProbeActionExecutor.swift in Sources */,
+				FC1000110000000000000001 /* ActionExecutionEngine.swift in Sources */,
 				FC1000120000000000000001 /* SystemServiceProvider.swift in Sources */,
-				FC1000130000000000000001 /* GlassSurfaceModifier.swift in Sources */,
-				FC1000140000000000000001 /* ProbeConsoleView.swift in Sources */,
-				FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */,
-				FC1000190000000000000001 /* UpdateModels.swift in Sources */,
 				FC1000200000000000000001 /* AppUpdateManager.swift in Sources */,
+				FC1000230000000000000001 /* OfficeTemplateFactory.swift in Sources */,
+				FC1000240000000000000001 /* FolderIconService.swift in Sources */,
+				FC1000130000000000000001 /* GlassSurfaceModifier.swift in Sources */,
+				FC1000140000000000000001 /* MainSettingsView.swift in Sources */,
+				FC1000150000000000000001 /* MenuBarPanelView.swift in Sources */,
+				FC1000250000000000000001 /* GeneralSettingsView.swift in Sources */,
+				FC1000260000000000000001 /* NewFileSettingsView.swift in Sources */,
+				FC1000270000000000000001 /* SendToSettingsView.swift in Sources */,
+				FC1000280000000000000001 /* FavoritesSettingsView.swift in Sources */,
+				FC1000290000000000000001 /* FolderIconSettingsView.swift in Sources */,
+				FC1000300000000000000001 /* ToolboxSettingsView.swift in Sources */,
+				FC1000310000000000000001 /* UpdatesSettingsView.swift in Sources */,
+				FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -478,8 +538,10 @@
 				FC1100040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
 				FC1100050000000000000001 /* SharedContainerStore.swift in Sources */,
 				FC1100060000000000000001 /* RequestHandoffQueue.swift in Sources */,
-				FC1100070000000000000001 /* FinderSyncController.swift in Sources */,
 				FC1100100000000000000001 /* UpdateModels.swift in Sources */,
+				FC1100110000000000000001 /* FrostClickSettings.swift in Sources */,
+				FC1100120000000000000001 /* FolderIconRenderer.swift in Sources */,
+				FC1100070000000000000001 /* FinderSyncController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -493,11 +555,14 @@
 				FC1200040000000000000001 /* FrostClickFFIBridge.swift in Sources */,
 				FC1200050000000000000001 /* SharedContainerStore.swift in Sources */,
 				FC1200060000000000000001 /* RequestHandoffQueue.swift in Sources */,
+				FC1200100000000000000001 /* UpdateModels.swift in Sources */,
+				FC1200120000000000000001 /* FrostClickSettings.swift in Sources */,
+				FC1200130000000000000001 /* FolderIconRenderer.swift in Sources */,
 				FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */,
 				FC1200080000000000000001 /* FixtureParityTests.swift in Sources */,
 				FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */,
-				FC1200100000000000000001 /* UpdateModels.swift in Sources */,
 				FC1200110000000000000001 /* UpdateManagerTests.swift in Sources */,
+				FC1200140000000000000001 /* SettingsAndSafetyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

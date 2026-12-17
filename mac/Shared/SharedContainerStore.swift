@@ -1,19 +1,27 @@
+import Darwin
 import Foundation
 
 public enum SharedContainerResolution: Equatable, Sendable {
     case appGroup(URL)
+    case applicationSupport(URL)
     case unavailable(reason: String)
 
     public var url: URL? {
         switch self {
-        case let .appGroup(url): return url
-        case .unavailable: return nil
+        case let .appGroup(url), let .applicationSupport(url):
+            return url
+        case .unavailable:
+            return nil
         }
     }
 
     public var isAppGroupAvailable: Bool {
         if case .appGroup = self { return true }
         return false
+    }
+
+    public var isAvailable: Bool {
+        url != nil
     }
 }
 
@@ -77,32 +85,91 @@ public final class SharedContainerStore {
         self.overrideRootURL = overrideRootURL
     }
 
-    public func resolveContainer() -> SharedContainerResolution {
-        if let overrideRootURL {
-            return .appGroup(overrideRootURL)
+    /// Resolves the actual POSIX user home directory (`/Users/<name>`) even when called inside
+    /// a sandboxed `.appex`, where `FileManager.default.homeDirectoryForCurrentUser` is redirected.
+    public static func realUserHomeURL() -> URL {
+        if let pw = Darwin.getpwuid(Darwin.getuid()), let cDir = pw.pointee.pw_dir {
+            let path = String(cString: cDir)
+            if !path.isEmpty {
+                return URL(fileURLWithPath: path, isDirectory: true)
+            }
         }
-        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
-            return .appGroup(url)
-        }
-        return .unavailable(reason: "本地 Ad-hoc 构建未包含 Apple Team Provisioning Profile，App Group (\(appGroupIdentifier)) 暂不可用；请在 mac/Config/Local.xcconfig 配置 Apple Team 并切换 *.AppGroup.entitlements 后启用。菜单栏手选与 NSServices 原型不受影响。")
+        return FileManager.default.homeDirectoryForCurrentUser
     }
 
-    private func containerDirectory() throws -> URL {
+    public func resolveContainer() -> SharedContainerResolution {
+        if let overrideRootURL {
+            return .applicationSupport(overrideRootURL)
+        }
+
+        // Only use App Group if both containerURL exists AND a real write probe succeeds (prevents EPERM on Ad-hoc builds).
+        if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
+            let probeDir = groupURL.appendingPathComponent("FrostClick", isDirectory: true)
+            if probeWritableDirectory(probeDir) {
+                return .appGroup(groupURL)
+            }
+        }
+
+        let appSupportRoot = Self.realUserHomeURL()
+            .appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true)
+        if probeWritableDirectory(appSupportRoot) {
+            return .applicationSupport(appSupportRoot)
+        }
+
+        return .unavailable(reason: "无法写入 \(appSupportRoot.path)")
+    }
+
+    private func probeWritableDirectory(_ dir: URL) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let probeFile = dir.appendingPathComponent(".write-probe-\(ProcessInfo.processInfo.processIdentifier)")
+            try Data("ok".utf8).write(to: probeFile, options: [.atomic])
+            try? FileManager.default.removeItem(at: probeFile)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    public func containerDirectory() throws -> URL {
         switch resolveContainer() {
         case let .appGroup(url):
             let root = url.appendingPathComponent("FrostClick", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             return root
+        case let .applicationSupport(root):
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            return root
         case let .unavailable(reason):
             throw FrostClickErrorDTO.local(
                 "PERMISSION_DENIED",
-                zh: "共享 App Group 容器不可用。",
-                recoveryZh: "请检查签名身份与 App Group 配置。",
-                en: "App Group shared container is unavailable.",
-                recoveryEn: "Verify code signing and App Group configuration.",
+                zh: "共享配置存储目录不可用。",
+                recoveryZh: "请检查应用支持目录权限。",
+                en: "Shared configuration container is unavailable.",
+                recoveryEn: "Verify directory write permissions.",
                 detail: reason
             )
         }
+    }
+
+    public func settingsFileURL() throws -> URL {
+        try containerDirectory().appendingPathComponent("settings.json", isDirectory: false)
+    }
+
+    public func cutClipboardFileURL() throws -> URL {
+        try containerDirectory().appendingPathComponent("cut_clipboard.json", isDirectory: false)
+    }
+
+    public func templatesDirectoryURL() throws -> URL {
+        let dir = try containerDirectory().appendingPathComponent("templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    public func iconsDirectoryURL() throws -> URL {
+        let dir = try containerDirectory().appendingPathComponent("icons", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
     }
 
     public func snapshotFileURL() throws -> URL {
@@ -127,6 +194,52 @@ public final class SharedContainerStore {
         let dir = try containerDirectory().appendingPathComponent("claimed", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
+    }
+
+    public func readSettings() -> FrostClickSettings? {
+        guard let url = try? settingsFileURL(),
+              let data = try? Data(contentsOf: url) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(FrostClickSettings.self, from: data)
+    }
+
+    public func settingsModificationDate() -> Date? {
+        guard let url = try? settingsFileURL(),
+              let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+            return nil
+        }
+        return attrs[.modificationDate] as? Date
+    }
+
+    public func writeSettingsAtomically(_ settings: FrostClickSettings) throws {
+        let url = try settingsFileURL()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(settings)
+        try atomicReplace(data: data, destination: url)
+    }
+
+    public func readCutClipboard() -> CutClipboardState? {
+        guard let url = try? cutClipboardFileURL(),
+              let data = try? Data(contentsOf: url),
+              let state = try? JSONDecoder().decode(CutClipboardState.self, from: data) else {
+            return nil
+        }
+        if state.isExpired() || state.filePaths.isEmpty {
+            return nil
+        }
+        return state
+    }
+
+    public func writeCutClipboardAtomically(_ state: CutClipboardState?) throws {
+        let url = try cutClipboardFileURL()
+        guard let state, !state.filePaths.isEmpty else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        let data = try JSONEncoder().encode(state)
+        try atomicReplace(data: data, destination: url)
     }
 
     public func readSnapshot() -> ConfigSnapshotDTO? {

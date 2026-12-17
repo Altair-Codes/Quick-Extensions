@@ -1,13 +1,12 @@
 import Foundation
 import Darwin
 
-/// Wire payload persisted per request in App Group (`requests/<uuid>.json`) by Finder Sync
+/// Wire payload persisted per request (`requests/<uuid>.json`) by Finder Sync
 /// and claimed atomically via `rename()` into `claimed/<uuid>.json` by the host app.
 public struct HandoffEnvelope: Codable, Equatable, Sendable {
-    public let request: ActionRequestDTO
-    /// Target directory/item file URLs captured in the menu callback (scoped only inside shared queue).
+    public let request: ActionRequestDTO?
+    public let command: ExtensionHandoffCommand?
     public let targetURLStrings: [String]
-    /// Container directory URL if applicable.
     public let containerURLString: String?
 
     public init(
@@ -16,8 +15,28 @@ public struct HandoffEnvelope: Codable, Equatable, Sendable {
         containerURLString: String?
     ) {
         self.request = request
+        self.command = nil
         self.targetURLStrings = targetURLStrings
         self.containerURLString = containerURLString
+    }
+
+    public init(command: ExtensionHandoffCommand) {
+        self.request = nil
+        self.command = command
+        self.targetURLStrings = command.targetPaths.map { URL(fileURLWithPath: $0).absoluteString }
+        self.containerURLString = command.containerPath.map { URL(fileURLWithPath: $0).absoluteString }
+    }
+
+    public var resolvedRequestId: String {
+        command?.requestId ?? request?.requestId ?? ""
+    }
+
+    public var resolvedIssuedAtMs: UInt64 {
+        command?.issuedAtEpochMs ?? request?.issuedAtEpochMs ?? 0
+    }
+
+    public var resolvedMaxAgeMs: UInt64 {
+        command?.maxAgeMs ?? request?.maxAgeMs ?? FrostClickConstants.requestMaxAgeMs
     }
 }
 
@@ -30,9 +49,10 @@ public final class RequestHandoffQueue {
 
     /// Enqueues a single immutable request file atomically using `.tmp` + `rename`.
     public func enqueue(_ envelope: HandoffEnvelope) throws {
+        let reqId = envelope.resolvedRequestId
         let reqDir = try store.requestsDirectoryURL()
-        let finalURL = reqDir.appendingPathComponent("\(envelope.request.requestId).json")
-        let tmpURL = reqDir.appendingPathComponent(".\(envelope.request.requestId).tmp-\(UUID().uuidString)")
+        let finalURL = reqDir.appendingPathComponent("\(reqId).json")
+        let tmpURL = reqDir.appendingPathComponent(".\(reqId).tmp-\(UUID().uuidString)")
         let data = try JSONEncoder().encode(envelope)
         try data.write(to: tmpURL)
         if Darwin.rename(tmpURL.path, finalURL.path) != 0 {
@@ -40,6 +60,10 @@ public final class RequestHandoffQueue {
             try? FileManager.default.removeItem(at: tmpURL)
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(err))
         }
+    }
+
+    public func enqueueCommand(_ command: ExtensionHandoffCommand) throws {
+        try enqueue(HandoffEnvelope(command: command))
     }
 
     /// Atomically claims a pending request via `rename`. A second call for the same ID fails (`STALE_REQUEST`).
@@ -59,9 +83,9 @@ public final class RequestHandoffQueue {
             return .failure(.local(
                 "PERMISSION_DENIED",
                 zh: "无法访问共享队列目录。",
-                recoveryZh: "请检查 App Group 配置。",
+                recoveryZh: "请检查共享存储权限。",
                 en: "Unable to access shared handoff queue.",
-                recoveryEn: "Check App Group configuration."
+                recoveryEn: "Check shared storage permissions."
             ))
         }
 
@@ -94,8 +118,9 @@ public final class RequestHandoffQueue {
         }
 
         let nowMs = UInt64(now.timeIntervalSince1970 * 1000)
-        if nowMs < envelope.request.issuedAtEpochMs ||
-            (nowMs - envelope.request.issuedAtEpochMs) > envelope.request.maxAgeMs {
+        let issuedAt = envelope.resolvedIssuedAtMs
+        let maxAge = envelope.resolvedMaxAgeMs
+        if nowMs < issuedAt || (nowMs - issuedAt) > maxAge {
             return .failure(.local(
                 "STALE_REQUEST",
                 zh: "操作请求已超过 30 秒有效期，已拒绝执行。",
@@ -108,7 +133,6 @@ public final class RequestHandoffQueue {
         return .success(envelope)
     }
 
-    /// Lists pending request IDs sorted by filename (for Notification fallback polling).
     public func pendingRequestIDs() -> [String] {
         guard let reqDir = try? store.requestsDirectoryURL(),
               let files = try? FileManager.default.contentsOfDirectory(at: reqDir, includingPropertiesForKeys: nil) else {
@@ -155,8 +179,9 @@ public final class RequestHandoffQueue {
                 }
                 continue
             }
-            if nowMs < env.request.issuedAtEpochMs ||
-                (nowMs - env.request.issuedAtEpochMs) > env.request.maxAgeMs {
+            let issuedAt = env.resolvedIssuedAtMs
+            let maxAge = env.resolvedMaxAgeMs
+            if nowMs < issuedAt || (nowMs - issuedAt) > maxAge {
                 if (try? FileManager.default.removeItem(at: url)) != nil {
                     removed += 1
                 }

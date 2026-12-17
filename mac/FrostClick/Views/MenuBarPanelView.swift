@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MenuBarPanelView: View {
-    @Bindable var state: ProbeAppState
+    @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
     @Environment(\.openWindow) private var openWindow
 
@@ -20,7 +20,8 @@ struct MenuBarPanelView: View {
 
             if case let .available(manifest, _) = updateManager.phase {
                 Button {
-                    openWindow(id: "probe-console")
+                    state.selectedSection = .updates
+                    openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                 } label: {
                     Label("发现新版本 v\(manifest.version)，点击应用内更新", systemImage: "arrow.down.circle.fill")
@@ -30,36 +31,54 @@ struct MenuBarPanelView: View {
                 .buttonStyle(.borderedProminent)
             }
 
-            Divider()
+            if state.settings.favorites.enabled, !state.settings.favorites.items.isEmpty {
+                Divider()
+                Text("常用目录")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(state.settings.favorites.items.prefix(6)) { fav in
+                    Button {
+                        state.openFavoriteInFinder(fav)
+                    } label: {
+                        HStack {
+                            Image(systemName: "folder.fill")
+                                .foregroundStyle(.cyan)
+                            Text(fav.displayName)
+                            Spacer()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
-            Text("快捷手选动作（无 Finder 上下文回退）")
+            Divider()
+            Text("快捷手选执行")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Button("选择目标并复制路径…") {
-                state.pickManualTargetAndRun(actionId: "copy.path")
+            Button("选择目标并拷贝路径…") {
+                state.runManualCommand(.copyPath)
             }
             Button("选择文件夹并在终端打开…") {
-                state.pickManualTargetAndRun(actionId: "open.terminal")
+                state.runManualCommand(.openApp, extraParam: "/System/Applications/Utilities/Terminal.app")
             }
             Button("选择文件夹并新建 Markdown…") {
-                state.pickManualTargetAndRun(actionId: "new.md")
+                state.runManualCommand(.createNewFile, payloadId: "tpl.md")
             }
-            if let app = state.primaryApp {
-                Button("选择目标并用 \(app.displayName) 打开…") {
-                    state.pickManualTargetAndRun(actionId: "open.primaryApp")
-                }
+            Button("选择目标查看文件信息…") {
+                state.runManualCommand(.fileInfo)
             }
 
             Divider()
 
             HStack {
-                Button("控制台…") {
-                    openWindow(id: "probe-console")
+                Button("设置…") {
+                    openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 Button("检查更新") {
-                    openWindow(id: "probe-console")
+                    state.selectedSection = .updates
+                    openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                     Task {
                         await updateManager.checkForUpdates(silent: false)
@@ -72,6 +91,6 @@ struct MenuBarPanelView: View {
             }
         }
         .padding(14)
-        .frame(width: 290)
+        .frame(width: 300)
     }
 }

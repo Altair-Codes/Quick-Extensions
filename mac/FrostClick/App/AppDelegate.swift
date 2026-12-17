@@ -3,7 +3,7 @@ import Foundation
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let serviceProvider = SystemServiceProvider()
-    weak var appState: ProbeAppState?
+    weak var appState: FrostClickAppState?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = serviceProvider

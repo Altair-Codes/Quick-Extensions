@@ -56,6 +56,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 @Observable
 final class FrostClickAppState {
     var selectedSection: SettingsSection = .general
+    var showMenuBarIcon: Bool
     var settings: FrostClickSettings
     var extensionEnabled: Bool?
     var containerResolution: SharedContainerResolution = .unavailable(reason: "未检测")
@@ -77,13 +78,17 @@ final class FrostClickAppState {
     var onOpenFileInfoWindow: (() -> Void)?
     @ObservationIgnored
     var onOpenSettingsWindow: (() -> Void)?
+    @ObservationIgnored
+    private var isPersistingSettings = false
 
     init() {
         let store = SharedContainerStore()
+        let loadedSettings = store.readSettings() ?? .defaultSettings()
         self.store = store
         self.queue = RequestHandoffQueue(store: store)
         self.executor = ActionExecutionEngine(store: store)
-        self.settings = store.readSettings() ?? .defaultSettings()
+        self.settings = loadedSettings
+        self.showMenuBarIcon = loadedSettings.general.showMenuBarIcon
 
         loadRustVersion()
         refreshIntegrationStatus()
@@ -140,20 +145,38 @@ final class FrostClickAppState {
         containerResolution = store.resolveContainer()
     }
 
+    func setShowMenuBarIcon(_ enabled: Bool) {
+        guard enabled != showMenuBarIcon || enabled != settings.general.showMenuBarIcon else {
+            return
+        }
+        showMenuBarIcon = enabled
+        settings.general.showMenuBarIcon = enabled
+        persistSettings()
+    }
+
     func persistSettings(bumpRevision: Bool = true) {
+        guard !isPersistingSettings else { return }
+        isPersistingSettings = true
+        defer { isPersistingSettings = false }
+
         if bumpRevision {
             settings.revision += 1
         }
         do {
             try store.writeSettingsAtomically(settings)
-            containerResolution = store.resolveContainer()
+            let resolved = store.resolveContainer()
+            if containerResolution != resolved {
+                containerResolution = resolved
+            }
             DistributedNotificationCenter.default().postNotificationName(
                 FrostClickConstants.configUpdatedNotification,
                 object: nil,
                 userInfo: nil,
                 deliverImmediately: true
             )
-            lastErrorMessage = nil
+            if lastErrorMessage != nil {
+                lastErrorMessage = nil
+            }
         } catch {
             lastErrorMessage = "保存配置失败：\(error.localizedDescription)"
         }

@@ -58,7 +58,7 @@
 
 - **修复扩展通信 `EPERM`**：[FrostClickFinder.entitlements](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FrostClickFinder.entitlements) 在保持 `app-sandbox = true` 的同时加入 `temporary-exception.files.home-relative-path.read-write`（`/Library/Application Support/FrostClick/`）；[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 通过 POSIX `getpwuid` 解析真实用户主目录并实测可写性，根治 Ad-hoc 包无法写入 `Group Containers` 的报错。
 - **全功能分栏设置与右键工具箱**：新增 [FrostClickSettings.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FrostClickSettings.swift)、[FolderIconRenderer.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/FolderIconRenderer.swift)、[ActionExecutionEngine.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/ActionExecutionEngine.swift)、[OfficeTemplateFactory.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/OfficeTemplateFactory.swift)、[FolderIconService.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Services/FolderIconService.swift) 及 7 大设置页面与文件信息浮窗。
-- **自动化验证（v0.2.0）**：Rust 18 项单测通过；`xcodebuild test` 共 **12** 项（含新增 [SettingsAndSafetyTests.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickTests/SettingsAndSafetyTests.swift) 3 项）全通过。
+- **自动化验证（v0.2.1）**：修复 `v0.2.0` 启动时 `MenuBarExtra(..., isInserted:)` 回调触发 `@Observable` 1,716 层同步递归栈溢出问题（拆分独立 `showMenuBarIcon`、幂等去重、异步派发及 `persistSettings` 防重入）；Rust 18 项单测通过；`xcodebuild test` 共 **13** 项全通过；并完成 `v0.2.1` 实机拉起冒烟测试（4 秒存活无闪退、`settings.json` 正常生成）。
 
 ### 未测场景与下一步
 

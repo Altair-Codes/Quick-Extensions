@@ -27,8 +27,13 @@ struct FrostClickApp: App {
         .defaultSize(width: 520, height: 400)
 
         MenuBarExtra("霜键", systemImage: "cursorarrow.click.2", isInserted: Binding(
-            get: { appState.settings.general.showMenuBarIcon },
-            set: { appState.settings.general.showMenuBarIcon = $0; appState.persistSettings() }
+            get: { appState.showMenuBarIcon },
+            set: { newValue in
+                guard newValue != appState.showMenuBarIcon else { return }
+                Task { @MainActor in
+                    appState.setShowMenuBarIcon(newValue)
+                }
+            }
         )) {
             MenuBarPanelView(state: appState, updateManager: updateManager)
                 .onAppear {

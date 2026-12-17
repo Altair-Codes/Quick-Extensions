@@ -23,8 +23,8 @@ struct GeneralSettingsView: View {
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
                 GridRow {
                     Toggle("显示菜单栏图标", isOn: Binding(
-                        get: { state.settings.general.showMenuBarIcon },
-                        set: { state.settings.general.showMenuBarIcon = $0; state.persistSettings() }
+                        get: { state.showMenuBarIcon },
+                        set: { state.setShowMenuBarIcon($0) }
                     ))
                     Picker("语言", selection: Binding(
                         get: { state.settings.general.language },

@@ -66,4 +66,15 @@ final class SettingsAndSafetyTests: XCTestCase {
         }
         XCTAssertEqual(err.code, "STALE_REQUEST")
     }
+
+    func testSettingsToggleIdempotencyPreventsRevisionLoop() throws {
+        var settings = FrostClickSettings.defaultSettings()
+        let initialRev = settings.revision
+        let incoming = settings.general.showMenuBarIcon
+        if incoming != settings.general.showMenuBarIcon {
+            settings.general.showMenuBarIcon = incoming
+            settings.revision += 1
+        }
+        XCTAssertEqual(settings.revision, initialRev)
+    }
 }

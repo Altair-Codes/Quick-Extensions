@@ -20,3 +20,7 @@ mac/Config/Local.xcconfig
 *.swo
 .idea/
 .vscode/
+
+# Profiling
+*.profraw
+*.profdata

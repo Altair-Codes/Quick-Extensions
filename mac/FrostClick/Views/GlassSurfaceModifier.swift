@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum FrostPillTone {
@@ -39,6 +40,8 @@ struct StatusPill: View {
     var body: some View {
         let label = Text(text)
             .font(.caption.weight(.medium))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(colorScheme == .dark && tone != .neutral ? Color.white.opacity(0.92) : tone.foreground)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -89,6 +92,8 @@ struct FrostPrimaryPillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(.medium))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
@@ -105,6 +110,8 @@ struct FrostSecondaryPillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(.medium))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(.primary)
             .padding(.horizontal, 13)
             .padding(.vertical, 6)
@@ -122,5 +129,79 @@ struct FrostSecondaryPillButtonStyle: ButtonStyle {
 extension View {
     func frostGlassCard(cornerRadius: CGFloat = 16) -> some View {
         modifier(FrostGlassCardModifier(cornerRadius: cornerRadius))
+    }
+}
+
+/// 锁定所属 NSWindow 的内容尺寸，禁止拖拽缩放与绿色全屏放大，同时不触发任何 SwiftUI 状态刷新。
+struct FixedWindowSizeEnforcer: NSViewRepresentable {
+    let size: CGSize
+
+    final class Coordinator {
+        var configuredWindowID: ObjectIdentifier?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        scheduleApplyIfNeeded(for: view, coordinator: context.coordinator)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        scheduleApplyIfNeeded(for: nsView, coordinator: context.coordinator)
+    }
+
+    private func scheduleApplyIfNeeded(for view: NSView, coordinator: Coordinator) {
+        let desiredSize = size
+        DispatchQueue.main.async {
+            guard let window = view.window else { return }
+            let windowID = ObjectIdentifier(window)
+            guard coordinator.configuredWindowID != windowID else { return }
+            coordinator.configuredWindowID = windowID
+
+            let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+            let targetSize: CGSize
+            if let visibleFrame {
+                targetSize = CGSize(
+                    width: min(desiredSize.width, max(640, visibleFrame.width - 24)),
+                    height: min(desiredSize.height, max(520, visibleFrame.height - 24))
+                )
+            } else {
+                targetSize = desiredSize
+            }
+
+            window.styleMask.remove(.resizable)
+            window.standardWindowButton(.zoomButton)?.isEnabled = false
+            window.collectionBehavior.remove(.fullScreenPrimary)
+            window.collectionBehavior.insert(.fullScreenNone)
+
+            let currentFrame = window.frame
+            let targetFrameSize = window.frameRect(forContentRect: CGRect(origin: .zero, size: targetSize)).size
+            window.minSize = targetFrameSize
+            window.maxSize = targetFrameSize
+
+            if abs(currentFrame.width - targetFrameSize.width) > 1
+                || abs(currentFrame.height - targetFrameSize.height) > 1 {
+                let topLeftY = currentFrame.maxY
+                var nextOrigin = CGPoint(x: currentFrame.minX, y: topLeftY - targetFrameSize.height)
+                if let visibleFrame {
+                    let outOfBounds = nextOrigin.x < visibleFrame.minX
+                        || nextOrigin.x + targetFrameSize.width > visibleFrame.maxX
+                        || nextOrigin.y < visibleFrame.minY
+                        || topLeftY > visibleFrame.maxY
+                    if outOfBounds {
+                        nextOrigin = CGPoint(
+                            x: visibleFrame.midX - targetFrameSize.width / 2,
+                            y: visibleFrame.midY - targetFrameSize.height / 2
+                        )
+                    }
+                }
+                let nextFrame = CGRect(origin: nextOrigin, size: targetFrameSize)
+                window.setFrame(nextFrame, display: true, animate: false)
+            }
+        }
     }
 }

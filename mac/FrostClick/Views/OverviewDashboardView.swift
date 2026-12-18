@@ -6,13 +6,13 @@ struct OverviewDashboardView: View {
     @AppStorage("frostclick.onboardingDismissed") private var onboardingDismissed: Bool = false
 
     private let columns = [
-        GridItem(.flexible(minimum: 300), spacing: 16, alignment: .top),
-        GridItem(.flexible(minimum: 300), spacing: 16, alignment: .top),
+        GridItem(.flexible(minimum: 340), spacing: 14, alignment: .top),
+        GridItem(.flexible(minimum: 340), spacing: 14, alignment: .top),
     ]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
                     Text("概览")
                         .font(.largeTitle.weight(.bold))
@@ -28,7 +28,7 @@ struct OverviewDashboardView: View {
                     onboardingBanner
                 }
 
-                LazyVGrid(columns: columns, spacing: 16) {
+                LazyVGrid(columns: columns, spacing: 14) {
                     finderExtensionCard
                     templatesSummaryCard
                     foldersSummaryCard
@@ -37,7 +37,8 @@ struct OverviewDashboardView: View {
                     runtimeAndUpdateCard
                 }
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
         }
     }
 
@@ -55,6 +56,7 @@ struct OverviewDashboardView: View {
             HStack {
                 Label("Finder 右键扩展", systemImage: "cursorarrow.click.2")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(
                     text: enabled ? "已启用" : "未启用",
@@ -93,8 +95,8 @@ struct OverviewDashboardView: View {
                 Spacer()
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -105,6 +107,7 @@ struct OverviewDashboardView: View {
             HStack {
                 Label("新建文件模板", systemImage: "doc.badge.plus")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(text: "已启用 \(enabledTemplates.count) 项", tone: .ice)
             }
@@ -136,8 +139,8 @@ struct OverviewDashboardView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -148,6 +151,7 @@ struct OverviewDashboardView: View {
             HStack {
                 Label("目录直达与传输", systemImage: "folder")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(
                     text: state.settings.favorites.enabled ? "运行中" : "已停用",
@@ -181,8 +185,8 @@ struct OverviewDashboardView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -193,6 +197,7 @@ struct OverviewDashboardView: View {
             HStack {
                 Label("右键动作与 IDE", systemImage: "wrench.and.screwdriver")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(text: "已启用 \(activeTools.count) 项", tone: .ice)
             }
@@ -224,8 +229,8 @@ struct OverviewDashboardView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -235,6 +240,7 @@ struct OverviewDashboardView: View {
             HStack {
                 Label("文件夹图标工坊", systemImage: "sparkles.rectangle.stack")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(
                     text: "\(FolderIconPreset.builtInPresets.count) 款内置 + \(state.settings.folderIcons.customIcons.count) 自定义",
@@ -269,8 +275,8 @@ struct OverviewDashboardView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -290,6 +296,7 @@ struct OverviewDashboardView: View {
             HStack(spacing: 6) {
                 Label("低占用事件驱动", systemImage: "bolt.shield")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(text: extTuple.text, tone: extTuple.tone)
                 StatusPill(text: hostMemText, tone: state.memoryFootprintMB > 120 ? .red : .ice)
@@ -327,8 +334,8 @@ struct OverviewDashboardView: View {
                 Spacer()
             }
         }
-        .padding(18)
-        .frame(minHeight: 168)
+        .padding(16)
+        .frame(minHeight: 156)
         .frostGlassCard()
     }
 
@@ -388,7 +395,8 @@ struct OverviewDashboardView: View {
             }
             .buttonStyle(FrostSecondaryPillButtonStyle())
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
         .frostGlassCard(cornerRadius: 14)
     }
 }

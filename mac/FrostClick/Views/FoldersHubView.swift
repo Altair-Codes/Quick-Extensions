@@ -20,16 +20,19 @@ struct FoldersHubView: View {
             HStack(alignment: .center) {
                 Text("目录直达")
                     .font(.largeTitle.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                 Spacer()
                 Picker("模式", selection: $activeTab) {
                     ForEach(Tab.allCases, id: \.self) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 240)
+                .fixedSize()
             }
-            .padding(.top, 24)
+            .padding(.top, 18)
 
             if activeTab == .favorites {
                 favoritesSection
@@ -38,7 +41,7 @@ struct FoldersHubView: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 24)
+        .padding(.bottom, 18)
     }
 
     private var favoritesSection: some View {
@@ -123,25 +126,27 @@ struct FoldersHubView: View {
 
                 Spacer()
 
-                Toggle("显示图标", isOn: Binding(
-                    get: { state.settings.favorites.showIcons },
-                    set: { state.settings.favorites.showIcons = $0; state.persistSettings() }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Toggle("启用常用目录", isOn: Binding(
-                    get: { state.settings.favorites.enabled },
-                    set: { state.settings.favorites.enabled = $0; state.persistSettings() }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Button("重置") {
+                Button("重置默认") {
                     state.resetFavorites()
                 }
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
+
+            HStack(spacing: 22) {
+                Toggle("显示图标", isOn: Binding(
+                    get: { state.settings.favorites.showIcons },
+                    set: { state.settings.favorites.showIcons = $0; state.persistSettings() }
+                ))
+                Toggle("启用常用目录", isOn: Binding(
+                    get: { state.settings.favorites.enabled },
+                    set: { state.settings.favorites.enabled = $0; state.persistSettings() }
+                ))
+                Spacer()
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(14)
+            .frostGlassCard(cornerRadius: 12)
         }
     }
 
@@ -220,25 +225,27 @@ struct FoldersHubView: View {
 
                 Spacer()
 
-                Toggle("移动文件到…", isOn: Binding(
-                    get: { state.settings.sendTo.enableMoveTo },
-                    set: { state.settings.sendTo.enableMoveTo = $0; state.persistSettings() }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Toggle("复制文件到…", isOn: Binding(
-                    get: { state.settings.sendTo.enableCopyTo },
-                    set: { state.settings.sendTo.enableCopyTo = $0; state.persistSettings() }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Button("重置") {
+                Button("重置默认") {
                     state.resetSendTo()
                 }
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
+
+            HStack(spacing: 22) {
+                Toggle("移动文件到…", isOn: Binding(
+                    get: { state.settings.sendTo.enableMoveTo },
+                    set: { state.settings.sendTo.enableMoveTo = $0; state.persistSettings() }
+                ))
+                Toggle("复制文件到…", isOn: Binding(
+                    get: { state.settings.sendTo.enableCopyTo },
+                    set: { state.settings.sendTo.enableCopyTo = $0; state.persistSettings() }
+                ))
+                Spacer()
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(14)
+            .frostGlassCard(cornerRadius: 12)
         }
     }
 

@@ -61,8 +61,9 @@ struct MenuPreviewSheetView: View {
                         Text(item.rawValue).tag(item)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 340)
+                .fixedSize()
 
                 Spacer()
 

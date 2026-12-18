@@ -31,7 +31,7 @@ struct NewFileSettingsView: View {
                 }
                 .buttonStyle(FrostPrimaryPillButtonStyle())
             }
-            .padding(.top, 24)
+            .padding(.top, 18)
 
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
@@ -168,7 +168,7 @@ struct NewFileSettingsView: View {
             .frostGlassCard(cornerRadius: 12)
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 24)
+        .padding(.bottom, 18)
         .sheet(item: $sheetTemplate) { draft in
             TemplateEditorSheet(draft: draft) { saved in
                 state.upsertCustomTextTemplate(saved)

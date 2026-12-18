@@ -98,6 +98,11 @@
 - **旧版配置无损迁移**：[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 与 [FrostClickAppState.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickAppState.swift) 在首次启动时自动从旧 `~/Library/Application Support/FrostClick/` 复制 `settings.json`、`templates/`、`icons/`（保留原目录不删除）。
 - **验证结果（v0.6.0 Build 9）**：`cargo fmt` / `clippy` / `test`（18 passed）与 `xcodebuild test`（22 passed）全通过。
 
+## 新增交付：v0.6.1 固定主窗口舒适比例与全页面 UI 布局精修
+
+- **主窗口固定 1080 × 720 舒适比例**：[FrostClickApp.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickApp.swift) 与 [GlassSurfaceModifier.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/GlassSurfaceModifier.swift) 引入 `FixedWindowSizeEnforcer` 叠加 `.windowResizability(.contentSize)`，锁定主窗口为 `1080 × 720`（小屏幕自动按 `visibleFrame` 安全兜底），禁用拖拽缩放与全屏拉伸；[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MainSettingsView.swift) 锁定侧边栏 `184 pt` 并移除折叠按钮。
+- **消除分段标签挤压与胶囊折行**：为 [ToolboxSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/ToolboxSettingsView.swift)、[FoldersHubView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FoldersHubView.swift)、[FolderIconSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/FolderIconSettingsView.swift)、[MenuPreviewSheetView.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/Views/MenuPreviewSheetView.swift) 全部分段 `Picker` 补齐 `.labelsHidden()` 与 `.fixedSize()`；为 `StatusPill`、主/次按钮及 Bento 卡片标题增加单行约束；重整概览页 6 卡密度与目录直达双层底部工具栏。
+
 ### 未测场景与下一步
 
 - **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。

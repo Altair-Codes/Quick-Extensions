@@ -24,6 +24,8 @@ struct ToolboxSettingsView: View {
             HStack(alignment: .center, spacing: 10) {
                 Text("右键动作")
                     .font(.largeTitle.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                 Spacer()
                 Button {
                     showingMenuPreview = true
@@ -35,7 +37,7 @@ struct ToolboxSettingsView: View {
 
                 TextField("搜索动作 (⌘F)…", text: $searchQuery)
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 165)
+                    .frame(width: 180)
                     .focused($isSearchFocused)
 
                 Picker("分类", selection: $activeFilter) {
@@ -43,10 +45,11 @@ struct ToolboxSettingsView: View {
                         Text(tab.rawValue).tag(tab)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 265)
+                .fixedSize()
             }
-            .padding(.top, 24)
+            .padding(.top, 18)
 
             // Hidden ⌘F trigger for keyboard search focus
             Button("") {
@@ -61,7 +64,7 @@ struct ToolboxSettingsView: View {
                     Text("图标").frame(width: 32, alignment: .leading)
                     Text("名称（双击改名 · 支持拖入 .app）")
                     Spacer()
-                    Text("选项 / 状态").frame(width: 215, alignment: .leading)
+                    Text("选项 / 状态").frame(width: 235, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -118,7 +121,7 @@ struct ToolboxSettingsView: View {
                                 }
 
                                 optionControl(for: $item)
-                                    .frame(width: 215, alignment: .leading)
+                                    .frame(width: 235, alignment: .leading)
                             }
                             .padding(.vertical, 3)
                             .tag(item.id)
@@ -212,7 +215,7 @@ struct ToolboxSettingsView: View {
             .frostGlassCard(cornerRadius: 12)
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 24)
+        .padding(.bottom, 18)
         .sheet(isPresented: $showingMenuPreview) {
             MenuPreviewSheetView(settings: state.settings)
         }

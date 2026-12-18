@@ -9,7 +9,7 @@ struct MainSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(SettingsSection.allCases) { section in
@@ -24,7 +24,8 @@ struct MainSettingsView: View {
                 sidebarFooter
             }
             .background(colorScheme == .dark ? Color.black.opacity(0.15) : Color(nsColor: .windowBackgroundColor))
-            .navigationSplitViewColumnWidth(min: 176, ideal: 188, max: 215)
+            .navigationSplitViewColumnWidth(min: 184, ideal: 184, max: 184)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             ZStack(alignment: .bottom) {
                 detailBackground

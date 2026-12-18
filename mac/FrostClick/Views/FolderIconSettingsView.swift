@@ -29,7 +29,8 @@ struct FolderIconSettingsView: View {
                 presetGridCard
                 customIconsCard
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
         }
     }
 
@@ -38,14 +39,16 @@ struct FolderIconSettingsView: View {
             HStack {
                 Text("内置图标库（点击图标即可选择文件夹换标）")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 Picker("分类", selection: $selectedCategory) {
                     ForEach(FolderIconCategory.allCases, id: \.self) { cat in
                         Text(cat.rawValue).tag(cat)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 260)
+                .fixedSize()
             }
 
             LazyVGrid(columns: columns, spacing: 12) {

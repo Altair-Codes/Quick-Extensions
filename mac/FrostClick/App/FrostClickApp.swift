@@ -10,7 +10,8 @@ struct FrostClickApp: App {
     var body: some Scene {
         Window("快捷扩展 · Quick-Extensions", id: "settings-main") {
             MainSettingsView(state: appState, updateManager: updateManager)
-                .frame(minWidth: 780, minHeight: 520)
+                .frame(width: 1080, height: 720)
+                .background(FixedWindowSizeEnforcer(size: CGSize(width: 1080, height: 720)))
                 .onAppear {
                     wireDelegates()
                     updateManager.triggerStartupCheckIfNeeded()
@@ -19,7 +20,8 @@ struct FrostClickApp: App {
                     appState.handleHandoffURL(url)
                 }
         }
-        .defaultSize(width: 960, height: 640)
+        .defaultSize(width: 1080, height: 720)
+        .windowResizability(.contentSize)
 
         Window("文件信息 · Quick-Extensions", id: "file-info") {
             FileInfoWindowView(items: appState.fileInfoItems)

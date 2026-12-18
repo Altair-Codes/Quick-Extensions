@@ -15,7 +15,8 @@ struct GeneralSettingsView: View {
                 permissionsCard
                 cloudTipCard
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
         }
     }
 
@@ -24,6 +25,7 @@ struct GeneralSettingsView: View {
             HStack {
                 Label("启动、语言与作用范围", systemImage: "gearshape")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(text: state.settings.general.scopeMode.displayTitle, tone: .ice)
             }
@@ -138,6 +140,7 @@ struct GeneralSettingsView: View {
             HStack {
                 Label("应用内更新（GitHub Releases）", systemImage: "arrow.down.circle")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(
                     text: "v\(updateManager.currentVersion) (Build \(updateManager.currentBuild) · \(updateManager.currentArch))",
@@ -229,6 +232,7 @@ struct GeneralSettingsView: View {
             HStack {
                 Label("系统权限与 Rust 安全核心", systemImage: "key")
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
                 StatusPill(text: state.rustVersionText, tone: .neutral)
             }
@@ -259,6 +263,7 @@ struct GeneralSettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("桌面、iCloud 与 OneDrive 使用说明", systemImage: "icloud")
                 .font(.headline)
+                .lineLimit(1)
             Text("Apple 的 Finder Sync 扩展在 iCloud Drive、OneDrive 等同步盘目录中可能被其它同步扩展接管右键菜单。遇到此类目录时，可使用 Finder「服务 → 用快捷扩展打开…」或右上角菜单栏图标快捷执行。")
                 .font(.callout)
                 .foregroundStyle(.secondary)

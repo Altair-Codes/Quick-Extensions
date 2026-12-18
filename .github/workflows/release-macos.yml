@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version without v prefix (e.g. 0.5.0)'
+        description: 'Release version without v prefix (e.g. 0.6.0)'
         required: true
       build:
-        description: 'Build number integer (e.g. 6)'
+        description: 'Build number integer (e.g. 9)'
         required: true
       notes:
         description: 'Release notes for update-manifest.json'
         required: false
-        default: 'FrostClick macOS Universal 更新发布'
+        default: 'Quick-Extensions macOS Universal 更新发布'
 
 permissions:
   contents: write
@@ -65,7 +65,7 @@ jobs:
             TAG="${GITHUB_REF_NAME}"
             VER="${TAG#v}"
             BLD="$(grep -E '^CURRENT_PROJECT_VERSION[[:space:]]*=' mac/Config/Base.xcconfig | tail -n 1 | sed -E 's/^CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*//' | tr -d '\r')"
-            NOTES="FrostClick ${TAG}（Universal 通用架构 · GitHub Actions 自动构建）"
+            NOTES="Quick-Extensions ${TAG}（Universal 通用架构 · GitHub Actions 自动构建）"
           fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "build=$BLD" >> "$GITHUB_OUTPUT"
@@ -91,6 +91,6 @@ jobs:
             gh release upload "$TAG" dist/release/* --clobber
           else
             gh release create "$TAG" dist/release/* \
-              --title "FrostClick $TAG" \
+              --title "Quick-Extensions $TAG" \
               --notes "${{ steps.meta.outputs.notes }}"
           fi

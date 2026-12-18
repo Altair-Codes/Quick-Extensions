@@ -120,7 +120,7 @@ public final class SharedContainerStore {
         let resolved: SharedContainerResolution
         // Only use App Group if both containerURL exists AND a real write probe succeeds (prevents EPERM on Ad-hoc builds).
         if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
-            let probeDir = groupURL.appendingPathComponent("FrostClick", isDirectory: true)
+            let probeDir = groupURL.appendingPathComponent("Quick-Extensions", isDirectory: true)
             if probeWritableDirectory(probeDir) {
                 resolved = .appGroup(groupURL)
             } else {
@@ -138,11 +138,52 @@ public final class SharedContainerStore {
 
     private func resolveApplicationSupportFallback() -> SharedContainerResolution {
         let appSupportRoot = Self.realUserHomeURL()
-            .appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Quick-Extensions", isDirectory: true)
         if probeWritableDirectory(appSupportRoot) {
             return .applicationSupport(appSupportRoot)
         }
         return .unavailable(reason: "无法写入 \(appSupportRoot.path)")
+    }
+
+    /// One-time non-destructive migration from legacy `FrostClick` data folder when upgrading
+    /// to `Quick-Extensions` (`settings.json`, custom `templates/`, and custom `icons/`).
+    @discardableResult
+    public func migrateLegacyFrostClickDataIfNeeded(fromLegacyRoot explicitLegacyRoot: URL? = nil) -> Bool {
+        guard let destRoot = try? containerDirectory(),
+              let destSettings = try? settingsFileURL(),
+              !FileManager.default.fileExists(atPath: destSettings.path) else {
+            return false
+        }
+
+        let legacyRoot = explicitLegacyRoot ?? Self.realUserHomeURL()
+            .appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true)
+        let legacySettings = legacyRoot.appendingPathComponent("settings.json", isDirectory: false)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: legacySettings.path) else {
+            return false
+        }
+
+        do {
+            try fm.copyItem(at: legacySettings, to: destSettings)
+            for sub in ["templates", "icons"] {
+                let srcSub = legacyRoot.appendingPathComponent(sub, isDirectory: true)
+                let dstSub = destRoot.appendingPathComponent(sub, isDirectory: true)
+                guard fm.fileExists(atPath: srcSub.path),
+                      let entries = try? fm.contentsOfDirectory(at: srcSub, includingPropertiesForKeys: nil) else {
+                    continue
+                }
+                try fm.createDirectory(at: dstSub, withIntermediateDirectories: true)
+                for item in entries {
+                    let target = dstSub.appendingPathComponent(item.lastPathComponent)
+                    if !fm.fileExists(atPath: target.path) {
+                        try? fm.copyItem(at: item, to: target)
+                    }
+                }
+            }
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Removes orphaned `.tmp-*` staging files left behind by interrupted writes or crashes.
@@ -176,7 +217,7 @@ public final class SharedContainerStore {
     public func containerDirectory() throws -> URL {
         switch resolveContainer() {
         case let .appGroup(url):
-            let root = url.appendingPathComponent("FrostClick", isDirectory: true)
+            let root = url.appendingPathComponent("Quick-Extensions", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             return root
         case let .applicationSupport(root):

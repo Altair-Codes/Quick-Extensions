@@ -300,7 +300,7 @@ mod tests {
         let m2 = build_menu(&snap, &ctx_depth_2).unwrap();
         assert_eq!(m2.items.len(), 1);
         assert_eq!(m2.items[0].id, "group.root");
-        assert_eq!(m2.items[0].label, "霜键");
+        assert_eq!(m2.items[0].label, "快捷扩展");
         // Depth 2 flattens grandchildren directly under group.root
         assert!(m2.items[0].children.iter().all(|c| c.children.is_empty()));
     }

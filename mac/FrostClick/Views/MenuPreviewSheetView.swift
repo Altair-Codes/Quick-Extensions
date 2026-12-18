@@ -46,7 +46,7 @@ struct MenuPreviewSheetView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("右键菜单实时预览")
                         .font(.title3.weight(.bold))
-                    Text("仅预览霜键提供的菜单层级（不执行任何磁盘操作，系统菜单由 Finder 决定位置）。")
+                    Text("仅预览快捷扩展提供的菜单层级（不执行任何磁盘操作，系统菜单由 Finder 决定位置）。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -66,7 +66,7 @@ struct MenuPreviewSheetView: View {
 
                 Spacer()
 
-                Toggle("收纳进「霜键」子菜单", isOn: $compactPreviewOverride)
+                Toggle("收纳进「快捷扩展」子菜单", isOn: $compactPreviewOverride)
                     .toggleStyle(.switch)
                     .controlSize(.small)
             }

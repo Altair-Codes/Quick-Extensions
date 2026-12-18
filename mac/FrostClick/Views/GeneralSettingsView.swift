@@ -66,7 +66,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            Toggle("将全部右键动作精简收纳到「霜键」子菜单中", isOn: Binding(
+            Toggle("将全部右键动作精简收纳到「快捷扩展」子菜单中", isOn: Binding(
                 get: { state.settings.general.compactAllIntoSubmenu },
                 set: { state.settings.general.compactAllIntoSubmenu = $0; state.persistSettings() }
             ))
@@ -259,7 +259,7 @@ struct GeneralSettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("桌面、iCloud 与 OneDrive 使用说明", systemImage: "icloud")
                 .font(.headline)
-            Text("Apple 的 Finder Sync 扩展在 iCloud Drive、OneDrive 等同步盘目录中可能被其它同步扩展接管右键菜单。遇到此类目录时，可使用 Finder「服务 → 用霜键打开…」或右上角菜单栏图标快捷执行。")
+            Text("Apple 的 Finder Sync 扩展在 iCloud Drive、OneDrive 等同步盘目录中可能被其它同步扩展接管右键菜单。遇到此类目录时，可使用 Finder「服务 → 用快捷扩展打开…」或右上角菜单栏图标快捷执行。")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

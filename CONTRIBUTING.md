@@ -1,6 +1,6 @@
-# 贡献指南 · Contributing to FrostClick
+# 贡献指南 · Contributing to Quick-Extensions
 
-感谢关注 **霜键（FrostClick）**！本项目遵循 [MIT License](LICENSE)，欢迎提交 Issue、文档完善与 Pull Request。
+感谢关注 **快捷扩展（Quick-Extensions）**！本项目遵循 [MIT License](LICENSE)，欢迎提交 Issue、文档完善与 Pull Request。
 
 ---
 
@@ -10,8 +10,8 @@
 - `crates/frostclick-fs`：Rust 安全文件系统层（`openat(..., O_CREAT | O_EXCL | O_NOFOLLOW)`）
 - `crates/frostclick-ffi`：C ABI 静态库（`CFrostClickFFI`）
 - `mac/Shared`：宿主、扩展与测试共用的纯模型 / DTO / 队列 / 缓存键
-- `mac/FrostClick`：SwiftUI / AppKit 宿主应用（执行动作、烘焙 `32×32` 菜单图标、自更新）
-- `mac/FrostClickFinder`：沙盒 Finder Sync 扩展（严禁引入 `NSWorkspace.shared.icon` / `IconServices`）
+- `mac/FrostClick`：SwiftUI / AppKit 宿主应用（`Quick-Extensions.app`：执行动作、烘焙 `32×32` 菜单图标、自更新）
+- `mac/FrostClickFinder`：沙盒 Finder Sync 扩展（`QuickExtensionsFinder.appex`：严禁引入 `NSWorkspace.shared.icon` / `IconServices`）
 
 ## 本地开发与校验命令
 

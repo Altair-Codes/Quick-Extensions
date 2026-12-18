@@ -151,7 +151,7 @@ final class FinderSyncController: FIFinderSync {
     }
 
     override var toolbarItemToolTip: String {
-        resolvedLocalePreference() == .en ? "FrostClick quick actions" : "霜键快捷操作"
+        resolvedLocalePreference() == .en ? "Quick-Extensions quick actions" : "快捷扩展快捷操作"
     }
 
     override var toolbarItemImage: NSImage {

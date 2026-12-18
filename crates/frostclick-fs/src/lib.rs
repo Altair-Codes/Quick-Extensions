@@ -75,14 +75,14 @@ mod tests {
             label: None,
             stem: "我的 \"笔记\" 'A' 🧊 e\u{0301}".into(),
             suffix: "md".into(),
-            body: "# 霜键\n".into(),
+            body: "# 快捷扩展\n".into(),
             reveal_in_finder: true,
         };
         let created = create_text_in_dir_fd(dir_file.as_raw_fd(), &tpl, 10).unwrap();
         assert_eq!(created.filename, "我的 \"笔记\" 'A' 🧊 e\u{0301}.md");
         assert_eq!(
             fs::read_to_string(dir.path().join(&created.filename)).unwrap(),
-            "# 霜键\n"
+            "# 快捷扩展\n"
         );
     }
 

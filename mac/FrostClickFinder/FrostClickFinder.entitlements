@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
 	<array>
-		<string>/Library/Application Support/FrostClick/</string>
+		<string>/Library/Application Support/Quick-Extensions/</string>
 	</array>
 </dict>
 </plist>

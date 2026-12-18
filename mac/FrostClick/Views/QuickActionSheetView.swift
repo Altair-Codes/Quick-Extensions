@@ -28,7 +28,7 @@ struct QuickActionSheetView: View {
                     .font(.title2)
                     .foregroundStyle(.cyan)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("霜键快捷动作（系统服务 / 手选执行）")
+                    Text("快捷扩展快捷动作（系统服务 / 手选执行）")
                         .font(.headline)
                     Text("适用于 iCloud、OneDrive、桌面或任意受限目录的直达处理。")
                         .font(.caption)
@@ -153,7 +153,7 @@ struct QuickActionSheetView: View {
                 Spacer()
             }
             if targets.isEmpty {
-                Text("暂未接收到文件目标，可点击右上角「选择目标…」或从 Finder「服务 → 用霜键打开…」触发。")
+                Text("暂未接收到文件目标，可点击右上角「选择目标…」或从 Finder「服务 → 用快捷扩展打开…」触发。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {

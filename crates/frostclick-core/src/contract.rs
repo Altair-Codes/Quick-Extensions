@@ -21,9 +21,9 @@ impl LocalePreference {
 
     pub fn brand_name(self) -> &'static str {
         if self.is_chinese() {
-            "霜键"
+            "快捷扩展"
         } else {
-            "FrostClick"
+            "Quick-Extensions"
         }
     }
 }

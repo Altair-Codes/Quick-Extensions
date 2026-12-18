@@ -76,6 +76,7 @@ final class FrostClickAppState {
 
     init() {
         let store = SharedContainerStore()
+        _ = store.migrateLegacyFrostClickDataIfNeeded()
         let rawLoaded = store.readSettings()
         let migrated = (rawLoaded ?? .defaultSettings()).migratedToCurrentSchema()
         let didMigrate = (rawLoaded != nil && rawLoaded != migrated)
@@ -173,7 +174,7 @@ final class FrostClickAppState {
 
     private static func sampleFinderExtensionFootprint() -> (pid: Int32?, mb: Double?) {
         let expectedPath = Bundle.main.bundleURL
-            .appendingPathComponent("Contents/PlugIns/FrostClickFinder.appex/Contents/MacOS/FrostClickFinder")
+            .appendingPathComponent("Contents/PlugIns/QuickExtensionsFinder.appex/Contents/MacOS/QuickExtensionsFinder")
             .path
         var pids = [pid_t](repeating: 0, count: 4096)
         let rawCount = Darwin.proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
@@ -190,7 +191,7 @@ final class FrostClickAppState {
             if path == expectedPath {
                 return (pid, readPhysFootprintMB(pid: pid))
             }
-            if fallbackPID == nil, path.hasSuffix("/FrostClickFinder.appex/Contents/MacOS/FrostClickFinder") {
+            if fallbackPID == nil, path.hasSuffix("/QuickExtensionsFinder.appex/Contents/MacOS/QuickExtensionsFinder") {
                 fallbackPID = pid
             }
         }
@@ -495,7 +496,7 @@ final class FrostClickAppState {
     func exportSettingsJSON() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "frostclick-settings.json"
+        panel.nameFieldStringValue = "quick-extensions-settings.json"
         panel.prompt = "导出脱敏配置"
         guard panel.runModal() == .OK, let dest = panel.url else { return }
 

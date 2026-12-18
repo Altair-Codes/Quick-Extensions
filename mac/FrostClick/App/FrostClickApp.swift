@@ -8,7 +8,7 @@ struct FrostClickApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("霜键 · FrostClick", id: "settings-main") {
+        Window("快捷扩展 · Quick-Extensions", id: "settings-main") {
             MainSettingsView(state: appState, updateManager: updateManager)
                 .frame(minWidth: 780, minHeight: 520)
                 .onAppear {
@@ -21,17 +21,17 @@ struct FrostClickApp: App {
         }
         .defaultSize(width: 960, height: 640)
 
-        Window("文件信息 · FrostClick", id: "file-info") {
+        Window("文件信息 · Quick-Extensions", id: "file-info") {
             FileInfoWindowView(items: appState.fileInfoItems)
         }
         .defaultSize(width: 520, height: 400)
 
-        Window("快捷动作 · FrostClick", id: "quick-actions") {
+        Window("快捷动作 · Quick-Extensions", id: "quick-actions") {
             QuickActionSheetView(state: appState)
         }
         .defaultSize(width: 640, height: 500)
 
-        MenuBarExtra("霜键", systemImage: "cursorarrow.click.2", isInserted: Binding(
+        MenuBarExtra("快捷扩展", systemImage: "cursorarrow.click.2", isInserted: Binding(
             get: { appState.showMenuBarIcon },
             set: { newValue in
                 guard newValue != appState.showMenuBarIcon else { return }

@@ -1,4 +1,4 @@
-# FrostClick（霜键）T01 真机探针报告（Spike）
+# Quick-Extensions（快捷扩展）T01 真机探针报告（Spike）
 
 > **验收分级**：`直接右键可用` ｜ `仅服务可用` ｜ `仅手选可用` ｜ `未测`
 > **隐私约定**：所有日志与截图不得包含真实私人路径，仅记录动作类型、目标数量、非空标记、授权状态与错误码。
@@ -23,7 +23,7 @@
 | Finder Sync 扩展 | 两窗口快速切换不串目录 | 未测（待真机点测） | — |
 | Finder Sync 扩展 | 点击唤醒宿主（`frostclick://handoff?id=...` + 通知） | 未测（待真机点测） | — |
 | Finder 工具栏按钮 | 工具栏菜单（`toolbarItemMenu`）及未注册目录上下文 | 未测（待真机点测） | — |
-| 系统服务 NSServices | Finder 选中项「服务 → 用霜键打开…」及冷启动 | 未测（待真机点测） | — |
+| 系统服务 NSServices | Finder 选中项「服务 → 用快捷扩展打开…」及冷启动 | 未测（待真机点测） | — |
 | 菜单栏 MenuBarExtra | 无 Finder 上下文时手选目标并执行动作 | 未测（待真机点测） | — |
 
 ## 3. 卷与目录类型覆盖（待逐项真机实测）
@@ -59,8 +59,8 @@
 3. 编辑 `mac/Config/Local.xcconfig` 填入你的 `DEVELOPMENT_TEAM`，并取消注释：
    - `CODE_SIGN_STYLE = Automatic`
    - `CODE_SIGN_IDENTITY = Apple Development`
-   - `FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.songh.frostclick`
+   - `FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.songh.quickextensions`
    - `FROSTCLICK_HOST_ENTITLEMENTS = FrostClick/FrostClick.AppGroup.entitlements`
    - `FROSTCLICK_FINDER_ENTITLEMENTS = FrostClickFinder/FrostClickFinder.AppGroup.entitlements`
 4. 重新构建：`xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'platform=macOS' -configuration Debug -derivedDataPath build/DerivedData build`
-5. 在系统设置「登录项与扩展 → Finder 扩展」启用 **霜键（FrostClick）** 后按第 2/3 节表格逐项点测。
+5. 在系统设置「登录项与扩展 → Finder 扩展」启用 **快捷扩展（Quick-Extensions）** 后按第 2/3 节表格逐项点测。

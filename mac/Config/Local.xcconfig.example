@@ -1,10 +1,10 @@
 // Copy this file to mac/Config/Local.xcconfig to sign with your Apple Developer Team
-// and enable App Group container sharing between FrostClick.app and FrostClickFinder.appex.
+// and enable App Group container sharing between Quick-Extensions.app and QuickExtensionsFinder.appex.
 // Local.xcconfig is ignored by git.
 
 // CODE_SIGN_STYLE = Automatic
 // CODE_SIGN_IDENTITY = Apple Development
 // DEVELOPMENT_TEAM = YOUR_TEAM_ID
-// FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.songh.frostclick
+// FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.songh.quickextensions
 // FROSTCLICK_HOST_ENTITLEMENTS = FrostClick/FrostClick.AppGroup.entitlements
 // FROSTCLICK_FINDER_ENTITLEMENTS = FrostClickFinder/FrostClickFinder.AppGroup.entitlements

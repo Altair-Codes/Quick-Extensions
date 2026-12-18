@@ -11,7 +11,7 @@ final class SystemServiceProvider: NSObject {
     ) {
         let urls = extractFileURLs(from: pboard)
         guard !urls.isEmpty else {
-            error.pointee = "霜键（FrostClick）未从系统服务粘贴板收到有效的文件或文件夹路径。" as NSString
+            error.pointee = "快捷扩展（Quick-Extensions）未从系统服务粘贴板收到有效的文件或文件夹路径。" as NSString
             return
         }
         DispatchQueue.main.async { [weak self] in

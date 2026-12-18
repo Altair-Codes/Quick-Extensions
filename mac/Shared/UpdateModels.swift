@@ -3,12 +3,12 @@ import Foundation
 
 public enum UpdateConstants {
     public static let repositoryOwner = "Altair-Codes"
-    public static let repositoryName = "frost-click"
+    public static let repositoryName = "Quick-Extensions"
     public static let defaultManifestURL = URL(
-        string: "https://github.com/Altair-Codes/frost-click/releases/latest/download/update-manifest.json"
+        string: "https://github.com/Altair-Codes/Quick-Extensions/releases/latest/download/update-manifest.json"
     )!
     public static let defaultReleasesURL = URL(
-        string: "https://github.com/Altair-Codes/frost-click/releases"
+        string: "https://github.com/Altair-Codes/Quick-Extensions/releases"
     )!
     public static let allowedHTTPSHosts: Set<String> = [
         "github.com",

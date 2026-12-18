@@ -1,5 +1,6 @@
-# FrostClick（霜键）开发与验证状态表
+# Quick-Extensions（快捷扩展）开发与验证状态表
 
+> **说明**：本项目于 `v0.6.0` 起从 `FrostClick（霜键）` 正式更名为 **Quick-Extensions（快捷扩展）**，并同步重命名远端仓库为 `Altair-Codes/Quick-Extensions`。
 > **记录原则**：仅勾选实际完成且真机或自动化验证通过的条目；未运行或未在真机点测的场景保持 `[ ]` 并标明「待用户真机手测」或「未测」。
 
 ## 本机基准环境
@@ -91,7 +92,13 @@
   - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --locked`：**18 passed, 0 failed**；
   - `xcodebuild test` (`FrostClickTests`)：**20 passed, 0 failed**（含 XPC 丢弃 `representedObject` 时 `tag`/`title` 解析与 `kqueue` 目录监听实测）。
 
+## 新增交付：v0.6.0 全面更名为 Quick-Extensions（快捷扩展）
+
+- **品牌与标识全面切换**：英文名称改为 `Quick-Extensions`（`Quick-Extensions.app` / `QuickExtensionsFinder.appex`），中文名称改为「快捷扩展」，Bundle ID 升级为 `com.songh.quickextensions`（扩展 `.FinderSync` / 测试 `.Tests`），URL Scheme 为 `quickextensions://`，共享目录切换至 `~/Library/Application Support/Quick-Extensions/`，远端仓库与更新源切换至 `Altair-Codes/Quick-Extensions`。
+- **旧版配置无损迁移**：[SharedContainerStore.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/SharedContainerStore.swift) 与 [FrostClickAppState.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickAppState.swift) 在首次启动时自动从旧 `~/Library/Application Support/FrostClick/` 复制 `settings.json`、`templates/`、`icons/`（保留原目录不删除）。
+- **验证结果（v0.6.0 Build 9）**：`cargo fmt` / `clippy` / `test`（18 passed）与 `xcodebuild test`（22 passed）全通过。
+
 ### 未测场景与下一步
 
-- **未测场景**：真机热更至 `v0.5.1` 后在 Finder 点击各菜单项执行效果确认与全量功能手测；Apple Developer ID 签名公证（未配置付费证书）。
-- **下一项**：用户在本地 `FrostClick` 内点击「检查更新 → 立即下载更新并重启」热更到 `v0.5.1` 后验证点击执行与其余动作。
+- **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。
+- **下一项**：从 GitHub Releases `v0.6.0` 安装 `Quick-Extensions.app` 并在系统扩展中勾选「快捷扩展」后统一调试。

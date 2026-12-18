@@ -37,24 +37,24 @@ final class UpdateManagerTests: XCTestCase {
         let json = Data("""
         {
           "schemaVersion": 1,
-          "appName": "FrostClick",
-          "bundleIdentifier": "com.songh.frostclick",
-          "version": "0.2.0",
-          "build": 2,
-          "tag": "v0.2.0",
-          "publishedAt": "2026-12-17T08:00:00Z",
+          "appName": "Quick-Extensions",
+          "bundleIdentifier": "com.songh.quickextensions",
+          "version": "0.6.0",
+          "build": 9,
+          "tag": "v0.6.0",
+          "publishedAt": "2026-12-18T08:00:00Z",
           "minimumMacOS": "14.0",
           "releaseNotes": "新增特性",
-          "releaseUrl": "https://github.com/Altair-Codes/frost-click/releases/tag/v0.2.0",
+          "releaseUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/tag/v0.6.0",
           "assets": {
             "arm64": {
-              "zipUrl": "https://github.com/Altair-Codes/frost-click/releases/download/v0.2.0/FrostClick-0.2.0-macos-arm64.zip",
-              "dmgUrl": "https://github.com/Altair-Codes/frost-click/releases/download/v0.2.0/FrostClick-0.2.0-macos-arm64.dmg",
+              "zipUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/Quick-Extensions-0.6.0-macos-arm64.zip",
+              "dmgUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/Quick-Extensions-0.6.0-macos-arm64.dmg",
               "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
               "sizeBytes": 123456
             },
             "universal": {
-              "zipUrl": "https://objects.githubusercontent.com/frostclick/FrostClick-0.2.0-universal.zip",
+              "zipUrl": "https://objects.githubusercontent.com/quick-extensions/Quick-Extensions-0.6.0-universal.zip",
               "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
               "sizeBytes": 234567
             }
@@ -73,7 +73,7 @@ final class UpdateManagerTests: XCTestCase {
             URL(string: manifest.assets["universal"]!.zipUrl)!
         ))
         XCTAssertFalse(UpdateSecurityValidator.validateDownloadURL(
-            URL(string: "http://github.com/Altair-Codes/frost-click/releases/download/v0.2.0/a.zip")!
+            URL(string: "http://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/a.zip")!
         ))
         XCTAssertFalse(UpdateSecurityValidator.validateDownloadURL(
             URL(string: "https://evil-mirror.example.com/a.zip")!

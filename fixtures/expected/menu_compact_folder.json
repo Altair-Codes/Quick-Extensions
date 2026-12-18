@@ -5,7 +5,7 @@
   "items": [
     {
       "id": "group.root",
-      "label": "霜键",
+      "label": "快捷扩展",
       "enabled": true,
       "children": [
         {"id": "open.idea", "actionId": "open.idea", "kind": "openApp", "ref": "idea", "label": "用 IDEA 打开", "enabled": true},

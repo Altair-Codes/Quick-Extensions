@@ -1,8 +1,8 @@
-# 霜键 · FrostClick — macOS Finder 右键工具开发计划
+# 快捷扩展 · Quick-Extensions — macOS Finder 右键工具开发计划
 
-版本 0.1 规划稿 ｜ 单人开发 + 编程 Agent ｜ 默认中文 ｜ MIT 开源
+版本 0.1 规划稿（`v0.6.0` 起正式定名为 Quick-Extensions / 快捷扩展） ｜ 单人开发 + 编程 Agent ｜ 默认中文 ｜ MIT 开源
 
-> **品牌与工程约定**：中文名「霜键」，英文名 `FrostClick`，仓库 `frost-click`，Bundle ID `com.songh.frostclick`，应用 `FrostClick.app`，宣传语「一键触达，无限可能。」。最低系统目标已确定为 `macOS 14.0+`（macOS 26+ 条件启用 Liquid Glass）。
+> **品牌与工程约定**：中文名「快捷扩展」，英文名 `Quick-Extensions`，仓库 `Quick-Extensions`，Bundle ID `com.songh.quickextensions`，应用 `Quick-Extensions.app`，宣传语「一键触达，无限可能。」。最低系统目标已确定为 `macOS 14.0+`（macOS 26+ 条件启用 Liquid Glass）。
 
 ## 01 产品目标
 
@@ -19,7 +19,7 @@
 | 入口 | 目的 | 必须验证 | 失败时的处理 |
 |---|---|---|---|
 | Finder Sync 扩展 | 尽可能贴近截图的直接右键 | 已注册目录内的空白处、单文件、单目录和多选分别测试，记录实际可见层级 | 只发布验证通过的场景，无法稳定工作时不默认开启 |
-| macOS 服务 NSServices | 对选中的文件或文件夹执行「用霜键打开…」 | 从服务粘贴板取文件 URL，主程序未启动时也能收到，记录菜单位置 | 显示启用说明，允许拖放 |
+| macOS 服务 NSServices | 对选中的文件或文件夹执行「用快捷扩展打开…」 | 从服务粘贴板取文件 URL，主程序未启动时也能收到，记录菜单位置 | 显示启用说明，允许拖放 |
 | 菜单栏 MenuBarExtra | 独立打开收藏、应用和动作面板 | 无 Finder 上下文时手选目标或拖入文件夹 | 始终保留主窗口入口 |
 | Finder 工具栏按钮，P1 | 调出常用目录 | 实测未注册目录中的上下文是否为 nil | 无目标只显示收藏 |
 

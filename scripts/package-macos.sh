@@ -14,8 +14,8 @@ read_xcconfig_val() {
 VERSION="$(read_xcconfig_val MARKETING_VERSION)"
 BUILD_NUM="$(read_xcconfig_val CURRENT_PROJECT_VERSION)"
 ARCH_MODE="arm64"
-REPO_SLUG="Altair-Codes/frost-click"
-RELEASE_NOTES="FrostClick（霜键）macOS 发行版更新"
+REPO_SLUG="Altair-Codes/Quick-Extensions"
+RELEASE_NOTES="Quick-Extensions（快捷扩展）macOS 发行版更新"
 OUT_DIR="$REPO_ROOT/dist/release"
 
 while [ "$#" -gt 0 ]; do
@@ -50,7 +50,7 @@ Usage: scripts/package-macos.sh [options]
   --version <semver>      Override MARKETING_VERSION (default from Base.xcconfig)
   --build <int>           Override CURRENT_PROJECT_VERSION (default from Base.xcconfig)
   --arch <arm64|x86_64|universal>  Target architecture (default: arm64)
-  --repo <owner/repo>     GitHub repo slug (default: Altair-Codes/frost-click)
+  --repo <owner/repo>     GitHub repo slug (default: Altair-Codes/Quick-Extensions)
   --notes <text>          Release notes embedded in update-manifest.json
   --out-dir <path>        Output directory (default: dist/release)
 USAGE
@@ -87,7 +87,7 @@ STAGE_DMG_DIR="$REPO_ROOT/build/DmgStage"
 rm -rf "$DERIVED_DATA" "$STAGE_DMG_DIR"
 mkdir -p "$OUT_DIR" "$STAGE_DMG_DIR"
 
-echo "==> Building FrostClick v${VERSION} (${BUILD_NUM}) for ${ARCH_KEY}..."
+echo "==> Building Quick-Extensions v${VERSION} (${BUILD_NUM}) for ${ARCH_KEY}..."
 xcodebuild \
   -project "$REPO_ROOT/mac/FrostClick.xcodeproj" \
   -scheme FrostClick \
@@ -100,11 +100,11 @@ xcodebuild \
   CURRENT_PROJECT_VERSION="$BUILD_NUM" \
   build
 
-APP_BUNDLE="$DERIVED_DATA/Build/Products/Release/FrostClick.app"
-EXT_BUNDLE="$APP_BUNDLE/Contents/PlugIns/FrostClickFinder.appex"
+APP_BUNDLE="$DERIVED_DATA/Build/Products/Release/Quick-Extensions.app"
+EXT_BUNDLE="$APP_BUNDLE/Contents/PlugIns/QuickExtensionsFinder.appex"
 
 if [ ! -d "$APP_BUNDLE" ] || [ ! -d "$EXT_BUNDLE" ]; then
-  echo "Expected FrostClick.app and embedded FrostClickFinder.appex not found." >&2
+  echo "Expected Quick-Extensions.app and embedded QuickExtensionsFinder.appex not found." >&2
   exit 1
 fi
 
@@ -117,16 +117,16 @@ fi
 
 echo "==> Verifying code signature & architectures..."
 codesign --verify --deep --strict "$APP_BUNDLE"
-lipo -info "$APP_BUNDLE/Contents/MacOS/FrostClick"
-lipo -info "$EXT_BUNDLE/Contents/MacOS/FrostClickFinder"
+lipo -info "$APP_BUNDLE/Contents/MacOS/Quick-Extensions"
+lipo -info "$EXT_BUNDLE/Contents/MacOS/QuickExtensionsFinder"
 
-# Sync runnable app copy under dist/FrostClick.app
-rm -rf "$REPO_ROOT/dist/FrostClick.app"
-ditto "$APP_BUNDLE" "$REPO_ROOT/dist/FrostClick.app"
+# Sync runnable app copy under dist/Quick-Extensions.app
+rm -rf "$REPO_ROOT/dist/Quick-Extensions.app" "$REPO_ROOT/dist/FrostClick.app"
+ditto "$APP_BUNDLE" "$REPO_ROOT/dist/Quick-Extensions.app"
 
 TAG="v${VERSION}"
-ZIP_NAME="FrostClick-${VERSION}-macos-${ARCH_KEY}.zip"
-DMG_NAME="FrostClick-${VERSION}-macos-${ARCH_KEY}.dmg"
+ZIP_NAME="Quick-Extensions-${VERSION}-macos-${ARCH_KEY}.zip"
+DMG_NAME="Quick-Extensions-${VERSION}-macos-${ARCH_KEY}.dmg"
 ZIP_PATH="$OUT_DIR/$ZIP_NAME"
 DMG_PATH="$OUT_DIR/$DMG_NAME"
 MANIFEST_PATH="$OUT_DIR/update-manifest.json"
@@ -138,10 +138,10 @@ echo "==> Creating ZIP for in-app auto-update ($ZIP_NAME)..."
 ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_PATH"
 
 echo "==> Creating DMG installer ($DMG_NAME)..."
-ditto "$APP_BUNDLE" "$STAGE_DMG_DIR/FrostClick.app"
+ditto "$APP_BUNDLE" "$STAGE_DMG_DIR/Quick-Extensions.app"
 ln -s /Applications "$STAGE_DMG_DIR/Applications"
 hdiutil create \
-  -volname "FrostClick ${VERSION}" \
+  -volname "Quick-Extensions ${VERSION}" \
   -srcfolder "$STAGE_DMG_DIR" \
   -ov \
   -format UDZO \
@@ -164,8 +164,8 @@ import json
 
 manifest = {
     "schemaVersion": 1,
-    "appName": "FrostClick",
-    "bundleIdentifier": "com.songh.frostclick",
+    "appName": "Quick-Extensions",
+    "bundleIdentifier": "com.songh.quickextensions",
     "version": "${VERSION}",
     "build": int("${BUILD_NUM}"),
     "tag": "${TAG}",

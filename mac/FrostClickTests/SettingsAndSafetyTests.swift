@@ -335,4 +335,41 @@ final class SettingsAndSafetyTests: XCTestCase {
 
         XCTAssertTrue(migrated.newFile.templates.contains { $0.id == "tpl.java" && !$0.enabled })
     }
+
+    func testLegacyFrostClickContainerMigratesToQuickExtensionsSafely() throws {
+        let sandboxTmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-migrate-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: sandboxTmp) }
+
+        let legacyRoot = sandboxTmp.appendingPathComponent("FrostClick", isDirectory: true)
+        let newRoot = sandboxTmp.appendingPathComponent("Quick-Extensions", isDirectory: true)
+
+        let legacyStore = SharedContainerStore(overrideRootURL: legacyRoot)
+        var legacySettings = FrostClickSettings.defaultSettings()
+        legacySettings.revision = 88
+        legacySettings.favorites.items.append(FolderShortcutItem(path: "~/Desktop/LegacyProj", displayName: "LegacyProj"))
+        try legacyStore.writeSettingsAtomically(legacySettings)
+
+        let legacyTemplatesDir = try legacyStore.templatesDirectoryURL()
+        try Data("template-body".utf8).write(to: legacyTemplatesDir.appendingPathComponent("custom.txt"))
+
+        let newStore = SharedContainerStore(overrideRootURL: newRoot)
+        let didMigrate = newStore.migrateLegacyFrostClickDataIfNeeded(fromLegacyRoot: legacyRoot)
+        XCTAssertTrue(didMigrate)
+
+        // Legacy data must remain untouched while new container has migrated config and templates.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyRoot.appendingPathComponent("settings.json").path))
+        let loaded = try XCTUnwrap(newStore.readSettings())
+        XCTAssertEqual(loaded.revision, 88)
+        XCTAssertTrue(loaded.favorites.items.contains { $0.displayName == "LegacyProj" })
+
+        let newTemplatesDir = try newStore.templatesDirectoryURL()
+        XCTAssertEqual(
+            try String(contentsOf: newTemplatesDir.appendingPathComponent("custom.txt"), encoding: .utf8),
+            "template-body"
+        )
+
+        // Second call is a no-op once settings.json exists in the new container.
+        XCTAssertFalse(newStore.migrateLegacyFrostClickDataIfNeeded(fromLegacyRoot: legacyRoot))
+    }
 }

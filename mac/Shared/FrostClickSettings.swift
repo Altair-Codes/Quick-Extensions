@@ -374,7 +374,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
                 NewFileTemplateItem(id: "tpl.md", enabled: true, name: "Markdown", defaultStem: "未命名", suffix: "md", pinToMainMenu: false, kind: .text, body: ""),
                 NewFileTemplateItem(id: "tpl.txt", enabled: true, name: "TXT", defaultStem: "未命名", suffix: "txt", pinToMainMenu: false, kind: .text, body: ""),
                 NewFileTemplateItem(id: "tpl.json", enabled: true, name: "JSON", defaultStem: "未命名", suffix: "json", pinToMainMenu: false, kind: .text, body: "{}\n"),
-                NewFileTemplateItem(id: "tpl.sql", enabled: true, name: "SQL", defaultStem: "未命名", suffix: "sql", pinToMainMenu: false, kind: .text, body: "-- FrostClick SQL\n"),
+                NewFileTemplateItem(id: "tpl.sql", enabled: true, name: "SQL", defaultStem: "未命名", suffix: "sql", pinToMainMenu: false, kind: .text, body: "-- Quick-Extensions SQL\n"),
                 NewFileTemplateItem(id: "tpl.rtf", enabled: true, name: "RTF", defaultStem: "未命名", suffix: "rtf", pinToMainMenu: false, kind: .text, body: "{\\rtf1\\ansi\n}\n"),
                 NewFileTemplateItem(id: "tpl.xml", enabled: true, name: "XML", defaultStem: "未命名", suffix: "xml", pinToMainMenu: false, kind: .text, body: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root />\n"),
                 NewFileTemplateItem(id: "tpl.docx", enabled: true, name: "Word / 文字文档", defaultStem: "未命名", suffix: "docx", pinToMainMenu: false, kind: .officeDocx),
@@ -402,7 +402,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
             suffix: "java",
             pinToMainMenu: false,
             kind: .text,
-            body: "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, FrostClick!\");\n    }\n}\n"
+            body: "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Quick-Extensions!\");\n    }\n}\n"
         ),
         NewFileTemplateItem(
             id: "tpl.vue",

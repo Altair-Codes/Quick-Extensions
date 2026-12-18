@@ -183,8 +183,8 @@
 		FC2200040000000000000001 /* UpdateManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManagerTests.swift; sourceTree = "<group>"; };
 		FC2200050000000000000001 /* SettingsAndSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAndSafetyTests.swift; sourceTree = "<group>"; };
 
-		FC3000010000000000000001 /* FrostClick.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FrostClick.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FC3000020000000000000001 /* FrostClickFinder.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FrostClickFinder.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC3000010000000000000001 /* FrostClick.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Quick-Extensions.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC3000020000000000000001 /* FrostClickFinder.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuickExtensionsFinder.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC3000030000000000000001 /* FrostClickTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FrostClickTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -697,8 +697,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick;
-				PRODUCT_NAME = FrostClick;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions;
+				PRODUCT_NAME = "Quick-Extensions";
 			};
 			name = Debug;
 		};
@@ -713,8 +713,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick;
-				PRODUCT_NAME = FrostClick;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions;
+				PRODUCT_NAME = "Quick-Extensions";
 			};
 			name = Release;
 		};
@@ -728,7 +728,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.Tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions.Tests;
 				PRODUCT_NAME = FrostClickTests;
 			};
 			name = Debug;
@@ -742,7 +742,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.Tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions.Tests;
 				PRODUCT_NAME = FrostClickTests;
 			};
 			name = Release;
@@ -760,8 +760,8 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				OTHER_LDFLAGS = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.FinderSync;
-				PRODUCT_NAME = FrostClickFinder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions.FinderSync;
+				PRODUCT_NAME = QuickExtensionsFinder;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
@@ -778,8 +778,8 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				OTHER_LDFLAGS = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.songh.frostclick.FinderSync;
-				PRODUCT_NAME = FrostClickFinder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.songh.quickextensions.FinderSync;
+				PRODUCT_NAME = QuickExtensionsFinder;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;

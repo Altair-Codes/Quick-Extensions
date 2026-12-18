@@ -184,7 +184,7 @@ final class AppUpdateManager {
         let parentDir = targetAppURL.deletingLastPathComponent()
         if targetAppURL.path.hasPrefix("/Volumes/") || !FileManager.default.isWritableFile(atPath: parentDir.path) {
             if targetAppURL.path.hasPrefix("/Volumes/") {
-                phase = .failed("当前正从只读 DMG 磁盘映像运行，请先将 FrostClick.app 拖入「应用程序」文件夹后再使用应用内更新。")
+                phase = .failed("当前正从只读 DMG 磁盘映像运行，请先将 Quick-Extensions.app 拖入「应用程序」文件夹后再使用应用内更新。")
                 return
             }
         }
@@ -226,7 +226,7 @@ final class AppUpdateManager {
 
             guard let stagedAppURL = findExtractedApp(in: stagingDir) else {
                 try? FileManager.default.removeItem(at: stagingDir)
-                throw UpdaterError.install("更新包内未找到 FrostClick.app。")
+                throw UpdaterError.install("更新包内未找到 Quick-Extensions.app。")
             }
 
             try verifyExtractedApp(stagedAppURL, expectedManifest: manifest)
@@ -234,7 +234,7 @@ final class AppUpdateManager {
             // If parent directory is not writable (e.g. non-admin /Applications), reveal validated app in Finder.
             if !FileManager.default.isWritableFile(atPath: parentDir.path) {
                 NSWorkspace.shared.activateFileViewerSelecting([stagedAppURL])
-                phase = .failed("没有写入 \(parentDir.path) 的权限；已在 Finder 中为你定位校验通过的新版 FrostClick.app，请手动拖入「应用程序」替换。")
+                phase = .failed("没有写入 \(parentDir.path) 的权限；已在 Finder 中为你定位校验通过的新版 Quick-Extensions.app，请手动拖入「应用程序」替换。")
                 return
             }
 
@@ -280,7 +280,7 @@ final class AppUpdateManager {
     }
 
     private func findExtractedApp(in directory: URL) -> URL? {
-        let direct = directory.appendingPathComponent("FrostClick.app", isDirectory: true)
+        let direct = directory.appendingPathComponent("Quick-Extensions.app", isDirectory: true)
         if FileManager.default.fileExists(atPath: direct.path) {
             return direct
         }
@@ -296,7 +296,7 @@ final class AppUpdateManager {
     private func verifyExtractedApp(_ appURL: URL, expectedManifest: UpdateManifestDTO) throws {
         guard let bundle = Bundle(url: appURL),
               bundle.bundleIdentifier == FrostClickConstants.hostBundleIdentifier else {
-            throw UpdaterError.security("解压后的应用 Bundle ID 与 FrostClick 不一致。")
+            throw UpdaterError.security("解压后的应用 Bundle ID 与 Quick-Extensions 不一致。")
         }
 
         let extractedVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -304,9 +304,9 @@ final class AppUpdateManager {
             throw UpdaterError.security("解压包版本（\(extractedVersion)）与清单（\(expectedManifest.version)）不符。")
         }
 
-        let appexURL = appURL.appendingPathComponent("Contents/PlugIns/FrostClickFinder.appex", isDirectory: true)
+        let appexURL = appURL.appendingPathComponent("Contents/PlugIns/QuickExtensionsFinder.appex", isDirectory: true)
         guard FileManager.default.fileExists(atPath: appexURL.path) else {
-            throw UpdaterError.install("新版应用缺少内嵌 FrostClickFinder.appex。")
+            throw UpdaterError.install("新版应用缺少内嵌 QuickExtensionsFinder.appex。")
         }
 
         let process = Process()

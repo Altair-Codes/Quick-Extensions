@@ -29,6 +29,7 @@ public enum LanguageMode: String, Codable, CaseIterable, Sendable {
 }
 
 public struct GeneralSettings: Codable, Equatable, Sendable {
+    public var showInDock: Bool
     public var showMenuBarIcon: Bool
     public var launchAtLogin: Bool
     public var language: LanguageMode
@@ -36,7 +37,18 @@ public struct GeneralSettings: Codable, Equatable, Sendable {
     public var customScopePaths: [String]
     public var compactAllIntoSubmenu: Bool
 
+    enum CodingKeys: String, CodingKey {
+        case showInDock
+        case showMenuBarIcon
+        case launchAtLogin
+        case language
+        case scopeMode
+        case customScopePaths
+        case compactAllIntoSubmenu
+    }
+
     public init(
+        showInDock: Bool = true,
         showMenuBarIcon: Bool = true,
         launchAtLogin: Bool = false,
         language: LanguageMode = .system,
@@ -44,12 +56,24 @@ public struct GeneralSettings: Codable, Equatable, Sendable {
         customScopePaths: [String] = [],
         compactAllIntoSubmenu: Bool = false
     ) {
+        self.showInDock = showInDock
         self.showMenuBarIcon = showMenuBarIcon
         self.launchAtLogin = launchAtLogin
         self.language = language
         self.scopeMode = scopeMode
         self.customScopePaths = customScopePaths
         self.compactAllIntoSubmenu = compactAllIntoSubmenu
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.showInDock = try container.decodeIfPresent(Bool.self, forKey: .showInDock) ?? true
+        self.showMenuBarIcon = try container.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
+        self.launchAtLogin = try container.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
+        self.language = try container.decodeIfPresent(LanguageMode.self, forKey: .language) ?? .system
+        self.scopeMode = try container.decodeIfPresent(ScopeMode.self, forKey: .scopeMode) ?? .systemAndExternal
+        self.customScopePaths = try container.decodeIfPresent([String].self, forKey: .customScopePaths) ?? []
+        self.compactAllIntoSubmenu = try container.decodeIfPresent(Bool.self, forKey: .compactAllIntoSubmenu) ?? false
     }
 }
 

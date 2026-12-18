@@ -13,10 +13,11 @@ struct OverviewDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center) {
+                HStack(alignment: .center, spacing: 12) {
                     Text("概览")
                         .font(.largeTitle.weight(.bold))
                     Spacer()
+                    visibilityQuickCapsule
                     StatusPill(
                         text: osPlatformBadgeText,
                         tone: .ice,
@@ -40,6 +41,28 @@ struct OverviewDashboardView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
         }
+    }
+
+    private var visibilityQuickCapsule: some View {
+        HStack(spacing: 12) {
+            Toggle("Dock 栏", isOn: Binding(
+                get: { state.showInDock },
+                set: { state.setShowInDock($0) }
+            ))
+            Toggle("顶部栏", isOn: Binding(
+                get: { state.showMenuBarIcon },
+                set: { state.setShowMenuBarIcon($0) }
+            ))
+        }
+        .font(.caption.weight(.medium))
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(Color.primary.opacity(0.05), in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
+        )
     }
 
     private var osPlatformBadgeText: String {

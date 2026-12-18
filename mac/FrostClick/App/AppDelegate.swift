@@ -7,6 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingHandoffURLs: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let showInDock = SharedContainerStore().readSettings()?.general.showInDock ?? true
+        if !showInDock {
+            NSApp.setActivationPolicy(.accessory)
+        }
         NSApp.servicesProvider = serviceProvider
         NSUpdateDynamicServices()
     }
@@ -14,12 +18,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     func attach(appState: FrostClickAppState) {
         self.appState = appState
+        appState.applyDockVisibility(appState.showInDock, keepWindowFront: false)
         guard !pendingHandoffURLs.isEmpty else { return }
         let urls = pendingHandoffURLs
         pendingHandoffURLs.removeAll()
         for url in urls {
             appState.handleHandoffURL(url)
         }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            Task { @MainActor in
+                appState?.onOpenSettingsWindow?()
+            }
+        } else {
+            sender.activate(ignoringOtherApps: true)
+        }
+        return true
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

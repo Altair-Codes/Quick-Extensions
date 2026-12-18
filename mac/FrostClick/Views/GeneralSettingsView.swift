@@ -23,7 +23,7 @@ struct GeneralSettingsView: View {
     private var startupCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("启动、语言与作用范围", systemImage: "gearshape")
+                Label("启动、显示与作用范围", systemImage: "gearshape")
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
@@ -32,9 +32,9 @@ struct GeneralSettingsView: View {
 
             Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 12) {
                 GridRow {
-                    Toggle("显示菜单栏图标", isOn: Binding(
-                        get: { state.showMenuBarIcon },
-                        set: { state.setShowMenuBarIcon($0) }
+                    Toggle("在程序坞（Dock）显示图标", isOn: Binding(
+                        get: { state.showInDock },
+                        set: { state.setShowInDock($0) }
                     ))
                     .toggleStyle(.switch)
 
@@ -50,9 +50,9 @@ struct GeneralSettingsView: View {
                 }
 
                 GridRow {
-                    Toggle("开机自动启动", isOn: Binding(
-                        get: { state.settings.general.launchAtLogin },
-                        set: { state.setLaunchAtLogin($0) }
+                    Toggle("在顶部菜单栏显示图标", isOn: Binding(
+                        get: { state.showMenuBarIcon },
+                        set: { state.setShowMenuBarIcon($0) }
                     ))
                     .toggleStyle(.switch)
 
@@ -66,6 +66,26 @@ struct GeneralSettingsView: View {
                     }
                     .frame(width: 230)
                 }
+
+                GridRow {
+                    Toggle("开机自动启动", isOn: Binding(
+                        get: { state.settings.general.launchAtLogin },
+                        set: { state.setLaunchAtLogin($0) }
+                    ))
+                    .toggleStyle(.switch)
+
+                    Color.clear
+                        .frame(width: 230, height: 1)
+                }
+            }
+
+            if !state.showInDock && !state.showMenuBarIcon {
+                Label(
+                    "程序坞与顶部菜单栏均已隐藏：后续可从 Spotlight、应用程序文件夹或 Finder 右键重新打开主控制台。",
+                    systemImage: "info.circle"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Toggle("将全部右键动作精简收纳到「快捷扩展」子菜单中", isOn: Binding(

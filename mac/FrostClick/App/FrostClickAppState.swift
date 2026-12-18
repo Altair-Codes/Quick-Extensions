@@ -42,6 +42,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 @Observable
 final class FrostClickAppState {
     var selectedSection: SettingsSection = .overview
+    var showInDock: Bool
     var showMenuBarIcon: Bool
     var settings: FrostClickSettings
     var extensionEnabled: Bool?
@@ -84,6 +85,7 @@ final class FrostClickAppState {
         self.queue = RequestHandoffQueue(store: store)
         self.executor = ActionExecutionEngine(store: store)
         self.settings = migrated
+        self.showInDock = migrated.general.showInDock
         self.showMenuBarIcon = migrated.general.showMenuBarIcon
 
         loadRustVersion()
@@ -210,6 +212,39 @@ final class FrostClickAppState {
         }
         guard rc == 0 else { return nil }
         return Double(rusage.ri_phys_footprint) / (1024.0 * 1024.0)
+    }
+
+    func setShowInDock(_ enabled: Bool) {
+        guard enabled != showInDock || enabled != settings.general.showInDock else {
+            return
+        }
+        showInDock = enabled
+        settings.general.showInDock = enabled
+        persistSettings()
+        applyDockVisibility(enabled, keepWindowFront: true)
+    }
+
+    func applyDockVisibility(_ showInDock: Bool, keepWindowFront: Bool = false) {
+        guard let app = NSApp else { return }
+        let targetPolicy: NSApplication.ActivationPolicy = showInDock ? .regular : .accessory
+        guard app.activationPolicy() != targetPolicy else { return }
+
+        let visibleKeyWindows: [NSWindow] = keepWindowFront
+            ? app.windows.filter { win in
+                win.isVisible && win.canBecomeKey && !win.className.contains("StatusBar")
+            }
+            : []
+
+        app.setActivationPolicy(targetPolicy)
+
+        if keepWindowFront {
+            DispatchQueue.main.async {
+                app.activate(ignoringOtherApps: true)
+                for win in visibleKeyWindows {
+                    win.makeKeyAndOrderFront(nil)
+                }
+            }
+        }
     }
 
     func setShowMenuBarIcon(_ enabled: Bool) {
@@ -526,8 +561,10 @@ final class FrostClickAppState {
             let data = try Data(contentsOf: src)
             let decoded = try JSONDecoder().decode(FrostClickSettings.self, from: data)
             settings = settings.applyingImportedPortable(decoded)
+            showInDock = settings.general.showInDock
             showMenuBarIcon = settings.general.showMenuBarIcon
             persistSettings()
+            applyDockVisibility(showInDock, keepWindowFront: true)
             MenuIconCacheBaker.bakeAllAsync(for: settings, store: store, force: true)
             lastStatusMessage = "已导入配置「\(src.lastPathComponent)」，并保留本机私有导入模板与图标。"
         } catch {

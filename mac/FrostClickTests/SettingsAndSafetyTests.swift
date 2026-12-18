@@ -372,4 +372,39 @@ final class SettingsAndSafetyTests: XCTestCase {
         // Second call is a no-op once settings.json exists in the new container.
         XCTAssertFalse(newStore.migrateLegacyFrostClickDataIfNeeded(fromLegacyRoot: legacyRoot))
     }
+
+    func testGeneralSettingsBackwardCompatibleDecodeAndDockToggleRoundTrip() throws {
+        let legacyGeneralJSON = """
+        {
+          "showMenuBarIcon": false,
+          "launchAtLogin": true,
+          "language": "zhHans",
+          "scopeMode": "systemOnly",
+          "customScopePaths": ["/tmp/demo"],
+          "compactAllIntoSubmenu": true
+        }
+        """
+        let decodedLegacy = try JSONDecoder().decode(GeneralSettings.self, from: Data(legacyGeneralJSON.utf8))
+        XCTAssertTrue(decodedLegacy.showInDock)
+        XCTAssertFalse(decodedLegacy.showMenuBarIcon)
+        XCTAssertTrue(decodedLegacy.launchAtLogin)
+        XCTAssertEqual(decodedLegacy.language, .zhHans)
+        XCTAssertEqual(decodedLegacy.scopeMode, .systemOnly)
+        XCTAssertEqual(decodedLegacy.customScopePaths, ["/tmp/demo"])
+        XCTAssertTrue(decodedLegacy.compactAllIntoSubmenu)
+
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-dock-toggle-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let store = SharedContainerStore(overrideRootURL: tmpDir)
+        var settings = FrostClickSettings.defaultSettings()
+        settings.general.showInDock = false
+        settings.general.showMenuBarIcon = false
+        try store.writeSettingsAtomically(settings)
+
+        let reloaded = try XCTUnwrap(store.readSettings())
+        XCTAssertFalse(reloaded.general.showInDock)
+        XCTAssertFalse(reloaded.general.showMenuBarIcon)
+    }
 }

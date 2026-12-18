@@ -884,13 +884,28 @@ final class FinderSyncController: FIFinderSync {
         components.queryItems = [URLQueryItem(name: "id", value: command.requestId)]
         guard let handoffURL = components.url else { return }
 
-        let config = NSWorkspace.OpenConfiguration()
-        config.activates = (finalTemplate.commandKind == .openSettings
-            || finalTemplate.commandKind == .fileInfo
-            || finalTemplate.commandKind == .permanentDelete
-            || finalTemplate.commandKind == .dissolveFolder
-            || finalTemplate.extraParam == "customPrompt")
-        NSWorkspace.shared.open(handoffURL, configuration: config, completionHandler: nil)
+        let openHostSilently = {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = false
+            config.hides = true
+            NSWorkspace.shared.open(handoffURL, configuration: config, completionHandler: nil)
+        }
+
+        let hostRunning = !NSRunningApplication.runningApplications(
+            withBundleIdentifier: FrostClickConstants.hostBundleIdentifier
+        ).isEmpty
+
+        if hostRunning {
+            // Host consumes commands via kqueue / DistributedNotificationCenter in < 10 ms.
+            // Only fall back to silent URL open if still unclaimed after a short grace period.
+            let requestId = command.requestId
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                guard self?.queue.isRequestPending(requestId: requestId) == true else { return }
+                openHostSilently()
+            }
+        } else {
+            openHostSilently()
+        }
     }
 
     // MARK: - Context Resolution

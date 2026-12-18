@@ -66,6 +66,11 @@ public final class RequestHandoffQueue {
         try enqueue(HandoffEnvelope(command: command))
     }
 
+    public func isRequestPending(requestId: String) -> Bool {
+        guard let reqDir = try? store.requestsDirectoryURL() else { return false }
+        return FileManager.default.fileExists(atPath: reqDir.appendingPathComponent("\(requestId).json").path)
+    }
+
     /// Atomically claims a pending request via `rename`. A second call for the same ID fails (`STALE_REQUEST`).
     public func claim(requestId: String, now: Date = Date()) -> Result<HandoffEnvelope, FrostClickErrorDTO> {
         guard UUID(uuidString: requestId) != nil else {

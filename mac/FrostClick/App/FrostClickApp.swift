@@ -15,23 +15,26 @@ struct FrostClickApp: App {
                 .onAppear {
                     wireDelegates()
                     updateManager.triggerStartupCheckIfNeeded()
-                }
-                .onOpenURL { url in
-                    appState.handleHandoffURL(url)
+                    if appDelegate.shouldSuppressInitialMainWindow {
+                        appDelegate.hideAutoOpenedMainWindowIfNeeded()
+                    }
                 }
         }
         .defaultSize(width: 1080, height: 720)
         .windowResizability(.contentSize)
+        .handlesExternalEvents(matching: Set<String>())
 
         Window("文件信息 · Quick-Extensions", id: "file-info") {
             FileInfoWindowView(items: appState.fileInfoItems)
         }
         .defaultSize(width: 520, height: 400)
+        .handlesExternalEvents(matching: Set<String>())
 
         Window("快捷动作 · Quick-Extensions", id: "quick-actions") {
             QuickActionSheetView(state: appState)
         }
         .defaultSize(width: 640, height: 500)
+        .handlesExternalEvents(matching: Set<String>())
 
         MenuBarExtra("快捷扩展", systemImage: "cursorarrow.click.2", isInserted: Binding(
             get: { appState.showMenuBarIcon },
@@ -52,6 +55,7 @@ struct FrostClickApp: App {
         .commands {
             CommandGroup(after: .appSettings) {
                 Button("打开设置页") {
+                    appDelegate.allowMainWindowPresentation()
                     appState.selectedSection = .settings
                     openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
@@ -76,6 +80,7 @@ struct FrostClickApp: App {
     }
 
     private func switchSection(_ section: SettingsSection) {
+        appDelegate.allowMainWindowPresentation()
         appState.selectedSection = section
         openWindow(id: "settings-main")
         NSApp.activate(ignoringOtherApps: true)
@@ -91,6 +96,7 @@ struct FrostClickApp: App {
             NSApp.activate(ignoringOtherApps: true)
         }
         appState.onOpenSettingsWindow = {
+            appDelegate.allowMainWindowPresentation()
             openWindow(id: "settings-main")
             NSApp.activate(ignoringOtherApps: true)
         }

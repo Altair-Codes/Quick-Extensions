@@ -57,8 +57,10 @@ final class SettingsAndSafetyTests: XCTestCase {
             containerPath: tmpDir.path
         )
         try queue.enqueueCommand(cmd)
+        XCTAssertTrue(queue.isRequestPending(requestId: cmd.requestId))
 
         let first = try queue.claim(requestId: cmd.requestId).get()
+        XCTAssertFalse(queue.isRequestPending(requestId: cmd.requestId))
         XCTAssertEqual(first.command?.commandKind, .createNewFile)
         XCTAssertEqual(first.command?.payloadId, "tpl.md")
 

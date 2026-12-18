@@ -134,6 +134,7 @@ struct ToolboxSettingsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedApps(providers)
                 }

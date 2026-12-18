@@ -7,7 +7,7 @@ struct FolderIconSettingsView: View {
     private let columns = [GridItem(.adaptive(minimum: 112), spacing: 12)]
 
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
                     Text("图标工坊")
@@ -32,6 +32,7 @@ struct FolderIconSettingsView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var presetGridCard: some View {

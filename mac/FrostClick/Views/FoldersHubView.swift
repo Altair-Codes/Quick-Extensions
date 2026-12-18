@@ -42,6 +42,7 @@ struct FoldersHubView: View {
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
+        .hideMacOSScrollBars(trigger: activeTab)
     }
 
     private var favoritesSection: some View {
@@ -77,6 +78,7 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedFolders(providers, toFavorites: true)
                 }
@@ -183,6 +185,7 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedFolders(providers, toFavorites: false)
                 }

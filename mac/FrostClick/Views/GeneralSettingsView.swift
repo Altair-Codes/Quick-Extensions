@@ -5,8 +5,8 @@ struct GeneralSettingsView: View {
     @Bindable var updateManager: AppUpdateManager
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("设置")
                     .font(.largeTitle.weight(.bold))
 
@@ -18,6 +18,7 @@ struct GeneralSettingsView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var startupCard: some View {
@@ -151,7 +152,7 @@ struct GeneralSettingsView: View {
                 }
             }
         }
-        .padding(18)
+        .padding(15)
         .frostGlassCard()
     }
 
@@ -243,7 +244,7 @@ struct GeneralSettingsView: View {
                 .disabled(updateManager.phase.isBusy)
             }
         }
-        .padding(18)
+        .padding(15)
         .frostGlassCard()
     }
 
@@ -275,7 +276,7 @@ struct GeneralSettingsView: View {
                 Spacer()
             }
         }
-        .padding(18)
+        .padding(15)
         .frostGlassCard()
     }
 
@@ -288,7 +289,7 @@ struct GeneralSettingsView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
-        .padding(18)
+        .padding(15)
         .frostGlassCard()
     }
 }

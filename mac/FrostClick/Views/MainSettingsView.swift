@@ -33,6 +33,7 @@ struct MainSettingsView: View {
 
                 detailView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .hideMacOSScrollBars(trigger: state.selectedSection)
 
                 if let err = state.lastErrorMessage {
                     toastBanner(text: err, isError: true)

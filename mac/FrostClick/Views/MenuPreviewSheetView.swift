@@ -72,7 +72,7 @@ struct MenuPreviewSheetView: View {
                     .controlSize(.small)
             }
 
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 4) {
                     let nodes = buildPreviewNodes()
                     if compactPreviewOverride {
@@ -91,9 +91,11 @@ struct MenuPreviewSheetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frostGlassCard(cornerRadius: 12)
             }
+            .scrollIndicators(.hidden)
         }
         .padding(20)
         .frame(width: 540, height: 520)
+        .hideMacOSScrollBars(trigger: scene)
         .onAppear {
             compactPreviewOverride = settings.general.compactAllIntoSubmenu
         }

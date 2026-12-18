@@ -205,3 +205,52 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
         }
     }
 }
+
+/// 隐藏所属窗口视图树中的所有 macOS NSScrollView 滚动条轨道，同时保持滚轮与触控板滚动可用。
+struct ScrollBarHider<Trigger: Equatable>: NSViewRepresentable {
+    let trigger: Trigger
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        scheduleHide(for: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        scheduleHide(for: nsView)
+    }
+
+    private func scheduleHide(for view: NSView) {
+        DispatchQueue.main.async {
+            hideScrollBars(in: view.window?.contentView)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            hideScrollBars(in: view.window?.contentView)
+        }
+    }
+
+    private func hideScrollBars(in root: NSView?) {
+        guard let root else { return }
+        var stack: [NSView] = [root]
+        while let current = stack.popLast() {
+            if let scrollView = current as? NSScrollView {
+                if scrollView.hasVerticalScroller {
+                    scrollView.hasVerticalScroller = false
+                }
+                if scrollView.hasHorizontalScroller {
+                    scrollView.hasHorizontalScroller = false
+                }
+                if !scrollView.autohidesScrollers {
+                    scrollView.autohidesScrollers = true
+                }
+            }
+            stack.append(contentsOf: current.subviews)
+        }
+    }
+}
+
+extension View {
+    func hideMacOSScrollBars<T: Equatable>(trigger: T) -> some View {
+        background(ScrollBarHider(trigger: trigger))
+    }
+}

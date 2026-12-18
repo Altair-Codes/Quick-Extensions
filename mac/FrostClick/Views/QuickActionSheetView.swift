@@ -43,7 +43,7 @@ struct QuickActionSheetView: View {
 
             targetListCard
 
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
                     if !enabledApps.isEmpty {
                         sectionCard(title: "用常用终端 / IDE 打开", icon: "terminal") {
@@ -122,6 +122,7 @@ struct QuickActionSheetView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
 
             HStack {
                 if let err = state.lastErrorMessage {
@@ -142,6 +143,7 @@ struct QuickActionSheetView: View {
         }
         .padding(18)
         .frame(minWidth: 620, minHeight: 480)
+        .hideMacOSScrollBars(trigger: state.serviceReceivedURLs.count)
     }
 
     private var targetListCard: some View {

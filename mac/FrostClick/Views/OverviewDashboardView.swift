@@ -11,7 +11,7 @@ struct OverviewDashboardView: View {
     ]
 
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 12) {
                     Text("概览")
@@ -41,6 +41,7 @@ struct OverviewDashboardView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var visibilityQuickCapsule: some View {

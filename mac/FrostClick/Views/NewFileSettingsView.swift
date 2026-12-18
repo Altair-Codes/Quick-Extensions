@@ -110,6 +110,7 @@ struct NewFileSettingsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollIndicators(.hidden)
             }
             .frostGlassCard()
 

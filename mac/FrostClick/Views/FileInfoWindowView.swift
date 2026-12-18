@@ -5,7 +5,7 @@ struct FileInfoWindowView: View {
     let items: [FileInfoItemDetails]
 
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 if items.isEmpty {
                     Text("暂无文件信息")
@@ -112,6 +112,8 @@ struct FileInfoWindowView: View {
             }
             .padding(16)
         }
+        .scrollIndicators(.hidden)
         .frame(minWidth: 480, minHeight: 340)
+        .hideMacOSScrollBars(trigger: items.count)
     }
 }

@@ -46,7 +46,7 @@ final class ActionExecutionEngine {
         case .openFavorite:
             if let path = command.extraParam {
                 let url = URL(fileURLWithPath: path, isDirectory: true)
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+                NSWorkspace.shared.open(url)
                 notify("已打开常用目录「\(url.lastPathComponent)」。", isError: false)
             }
         case .openApp:

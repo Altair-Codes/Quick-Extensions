@@ -48,6 +48,7 @@ final class FinderSyncController: FIFinderSync {
     private let store = SharedContainerStore()
     private lazy var queue = RequestHandoffQueue(store: store)
     private let iconLoader = ExtensionMenuIconLoader()
+    private let payloadRegistry = MenuActionPayloadRegistry()
     private var cachedMenuIconsDir: URL?
     private var settings: FrostClickSettings = .defaultSettings()
     private var lastSettingsMtime: Date?
@@ -161,6 +162,7 @@ final class FinderSyncController: FIFinderSync {
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
         reloadSettingsAndScopes(force: false)
+        payloadRegistry.beginMenuGeneration()
 
         let controller = FIFinderSyncController.default()
         let targetedURL = controller.targetedURL()
@@ -785,20 +787,73 @@ final class FinderSyncController: FIFinderSync {
         let item = NSMenuItem(title: title, action: #selector(handleMenuAction(_:)), keyEquivalent: "")
         item.target = self
         item.image = icon
-        item.representedObject = payload
-        return item
-    }
-
-    @objc private func handleMenuAction(_ sender: NSMenuItem) {
-        guard let payload = sender.representedObject as? CapturedCommandPayload else { return }
-
-        let command = ExtensionHandoffCommand(
+        let template = MenuPayloadTemplate(
             commandKind: payload.commandKind,
             payloadId: payload.payloadId,
             extraParam: payload.extraParam,
             targetPaths: payload.targetPaths,
             containerPath: payload.containerPath
         )
+        item.tag = payloadRegistry.register(title: title, template: template)
+        item.representedObject = payload
+        return item
+    }
+
+    @objc private func handleMenuAction(_ sender: NSMenuItem) {
+        let resolvedTemplate: MenuPayloadTemplate?
+        if let hit = payloadRegistry.resolve(tag: sender.tag, title: sender.title) {
+            resolvedTemplate = hit
+        } else if let payload = sender.representedObject as? CapturedCommandPayload {
+            resolvedTemplate = MenuPayloadTemplate(
+                commandKind: payload.commandKind,
+                payloadId: payload.payloadId,
+                extraParam: payload.extraParam,
+                targetPaths: payload.targetPaths,
+                containerPath: payload.containerPath
+            )
+        } else {
+            resolvedTemplate = nil
+        }
+
+        guard let baseTemplate = resolvedTemplate else {
+            store.appendTelemetryEvent(ProbeTelemetryEvent(
+                source: "finderSync",
+                menuKind: "click",
+                targetKind: "unknown",
+                selectionCount: 0,
+                targetEmpty: true,
+                actionId: nil,
+                outcome: "missingPayload",
+                detail: "tag=\(sender.tag)"
+            ))
+            return
+        }
+
+        var targetPaths = baseTemplate.targetPaths
+        var containerPath = baseTemplate.containerPath
+        if targetPaths.isEmpty,
+           containerPath == nil,
+           baseTemplate.commandKind != .openSettings,
+           baseTemplate.commandKind != .openFavorite {
+            let controller = FIFinderSyncController.default()
+            let selected = controller.selectedItemURLs() ?? []
+            let targeted = controller.targetedURL()
+            if !selected.isEmpty {
+                targetPaths = selected.map(\.path)
+                containerPath = selected.first?.deletingLastPathComponent().path
+            } else if let targeted {
+                containerPath = targeted.path
+            }
+        }
+
+        let finalTemplate = MenuPayloadTemplate(
+            commandKind: baseTemplate.commandKind,
+            payloadId: baseTemplate.payloadId,
+            extraParam: baseTemplate.extraParam,
+            targetPaths: targetPaths,
+            containerPath: containerPath
+        )
+        let command = finalTemplate.makeCommand()
 
         do {
             try queue.enqueueCommand(command)
@@ -806,10 +861,10 @@ final class FinderSyncController: FIFinderSync {
             store.appendTelemetryEvent(ProbeTelemetryEvent(
                 source: "finderSync",
                 menuKind: "click",
-                targetKind: payload.commandKind.rawValue,
-                selectionCount: payload.targetPaths.count,
-                targetEmpty: payload.targetPaths.isEmpty,
-                actionId: payload.payloadId,
+                targetKind: finalTemplate.commandKind.rawValue,
+                selectionCount: finalTemplate.targetPaths.count,
+                targetEmpty: finalTemplate.targetPaths.isEmpty,
+                actionId: finalTemplate.payloadId,
                 outcome: "enqueueFailed",
                 detail: error.localizedDescription
             ))
@@ -830,11 +885,11 @@ final class FinderSyncController: FIFinderSync {
         guard let handoffURL = components.url else { return }
 
         let config = NSWorkspace.OpenConfiguration()
-        config.activates = (payload.commandKind == .openSettings
-            || payload.commandKind == .fileInfo
-            || payload.commandKind == .permanentDelete
-            || payload.commandKind == .dissolveFolder
-            || payload.extraParam == "customPrompt")
+        config.activates = (finalTemplate.commandKind == .openSettings
+            || finalTemplate.commandKind == .fileInfo
+            || finalTemplate.commandKind == .permanentDelete
+            || finalTemplate.commandKind == .dissolveFolder
+            || finalTemplate.extraParam == "customPrompt")
         NSWorkspace.shared.open(handoffURL, configuration: config, completionHandler: nil)
     }
 

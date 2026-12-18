@@ -83,7 +83,15 @@
   - 扩展静态隔离校验：零调用 `NSWorkspace.shared.icon`、`IconServices`、`FolderIconRenderer`、`CryptoKit`、`FrostClickFFIBridge`；
   - 本地未额外耗时打包 DMG，直接推送 tag `v0.5.0` 由 GitHub Actions (`macos-15`) 云端编译 Universal（`arm64 + x86_64`）并自动发布 Release。
 
+## 新增交付：v0.5.1 扩展点击失灵根因修复与真实内存验证
+
+- **点击失灵根因与修复**：确认 FinderSync 跨 XPC 传递 `NSMenuItem` 时会丢失 `representedObject`（始终为 `nil`）而保留 `tag` 与 `title`。新增纯 Foundation 两代滚动注册表 [MenuActionPayloadRegistry.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/MenuActionPayloadRegistry.swift) 与 [FinderSyncController.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FinderSyncController.swift) `tag` 主键 / `title` 兜底分发；[RequestHandoffQueue.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/RequestHandoffQueue.swift)、[FrostClickAppState.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickAppState.swift) 与 [AppDelegate.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/AppDelegate.swift) 接入零 CPU `kqueue` 目录监听、冷启动 URL 缓冲及多通道认领去重静默；顺带将打开常用目录由选中文件改为直接打开目标目录。
+- **真机实测结果（v0.5.0 扩展 & v0.5.1 单测）**：
+  - 本机已安装 `FrostClick v0.5.0` 扩展进程（PID `93472`）实测 `phys_footprint` 降至 **`7,249 KB`（~7.1 MB，峰值 `7,953 KB` / `OS Alloc Once = 16 KB`）**，远优于 `< 20 MB` 目标；
+  - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --locked`：**18 passed, 0 failed**；
+  - `xcodebuild test` (`FrostClickTests`)：**20 passed, 0 failed**（含 XPC 丢弃 `representedObject` 时 `tag`/`title` 解析与 `kqueue` 目录监听实测）。
+
 ### 未测场景与下一步
 
-- **未测场景**：真机热更至 `v0.5.0` 后对全量右键动作、系统服务窗口、双语菜单与实时扩展内存进行统一真机手工调试；Apple Developer ID 签名公证（未配置付费证书）。
-- **下一项**：用户在本地 `FrostClick` 内点击「检查更新 → 立即下载更新并重启」热更到 `v0.5.0` 后统一真机调试。
+- **未测场景**：真机热更至 `v0.5.1` 后在 Finder 点击各菜单项执行效果确认与全量功能手测；Apple Developer ID 签名公证（未配置付费证书）。
+- **下一项**：用户在本地 `FrostClick` 内点击「检查更新 → 立即下载更新并重启」热更到 `v0.5.1` 后验证点击执行与其余动作。

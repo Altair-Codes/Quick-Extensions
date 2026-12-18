@@ -208,4 +208,85 @@ final class SettingsAndSafetyTests: XCTestCase {
         XCTAssertTrue(zh.pasteMoveTitle(count: 3, location: .intoFolder).contains("3"))
         XCTAssertTrue(en.pasteMoveTitle(count: 3, location: .intoFolder).contains("3 Cut Item(s)"))
     }
+
+    func testMenuActionPayloadRegistryResolvesAcrossSyntheticMenuItemWithoutRepresentedObject() throws {
+        let registry = MenuActionPayloadRegistry()
+        registry.beginMenuGeneration()
+
+        let copyTag = registry.register(
+            title: "拷贝路径",
+            template: MenuPayloadTemplate(
+                commandKind: .copyPath,
+                targetPaths: ["/tmp/demo.txt"],
+                containerPath: "/tmp"
+            )
+        )
+        let terminalTag = registry.register(
+            title: "进入 终端",
+            template: MenuPayloadTemplate(
+                commandKind: .openApp,
+                extraParam: "/System/Applications/Utilities/Terminal.app",
+                targetPaths: ["/tmp"],
+                containerPath: "/tmp"
+            )
+        )
+
+        // Simulate FinderSync rebuilding an NSMenuItem across XPC with representedObject == nil.
+        let syntheticItem = NSMenuItem(title: "拷贝路径", action: nil, keyEquivalent: "")
+        syntheticItem.tag = copyTag
+        XCTAssertNil(syntheticItem.representedObject)
+
+        let resolvedByTag = try XCTUnwrap(registry.resolve(tag: syntheticItem.tag, title: syntheticItem.title))
+        XCTAssertEqual(resolvedByTag.commandKind, .copyPath)
+        XCTAssertEqual(resolvedByTag.targetPaths, ["/tmp/demo.txt"])
+
+        // Repeated clicks generate distinct request UUIDs so no replay rejection occurs.
+        let cmd1 = resolvedByTag.makeCommand()
+        let cmd2 = resolvedByTag.makeCommand()
+        XCTAssertNotEqual(cmd1.requestId, cmd2.requestId)
+
+        // Starting a new menu generation preserves the previous generation for in-flight clicks
+        // and falls back to title lookup if tag is stripped.
+        registry.beginMenuGeneration()
+        let stillValidPrev = registry.resolve(tag: terminalTag, title: "进入 终端")
+        XCTAssertEqual(stillValidPrev?.commandKind, .openApp)
+        let titleFallback = registry.resolve(tag: 0, title: "拷贝路径")
+        XCTAssertEqual(titleFallback?.commandKind, .copyPath)
+    }
+
+    func testRequestsDirectoryKqueueWatcherDetectsEnqueuedCommand() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frostclick-watch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let store = SharedContainerStore(overrideRootURL: tmpDir)
+        let queue = RequestHandoffQueue(store: store)
+        let reqDir = try store.requestsDirectoryURL()
+
+        let exp = expectation(description: "kqueue watcher fires on enqueue")
+        let watcher = RequestsDirectoryWatcher()
+        var triggered = false
+        let lock = NSLock()
+        watcher.start(directoryURL: reqDir) {
+            lock.lock()
+            let shouldFulfill = !triggered
+            triggered = true
+            lock.unlock()
+            if shouldFulfill {
+                exp.fulfill()
+            }
+        }
+        defer { watcher.stop() }
+
+        let cmd = ExtensionHandoffCommand(
+            commandKind: .copyPath,
+            targetPaths: [tmpDir.path],
+            containerPath: tmpDir.path
+        )
+        try queue.enqueueCommand(cmd)
+
+        wait(for: [exp], timeout: 2.0)
+        let claimed = try queue.claim(requestId: cmd.requestId).get()
+        XCTAssertEqual(claimed.command?.commandKind, .copyPath)
+    }
 }

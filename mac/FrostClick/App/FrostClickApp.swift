@@ -80,7 +80,7 @@ struct FrostClickApp: App {
     }
 
     private func wireDelegates() {
-        appDelegate.appState = appState
+        appDelegate.attach(appState: appState)
         appDelegate.serviceProvider.onReceiveFiles = { urls in
             appState.handleSystemServiceURLs(urls)
         }

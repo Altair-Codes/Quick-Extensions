@@ -64,6 +64,8 @@ final class FrostClickAppState {
     @ObservationIgnored
     private var notificationObserver: NSObjectProtocol?
     @ObservationIgnored
+    private let requestsWatcher = RequestsDirectoryWatcher()
+    @ObservationIgnored
     var onOpenFileInfoWindow: (() -> Void)?
     @ObservationIgnored
     var onOpenSettingsWindow: (() -> Void)?
@@ -98,6 +100,7 @@ final class FrostClickAppState {
             }
             _ = self.store.sweepStaleTempFiles()
             _ = self.queue.sweepExpiredRequests()
+            self.startRequestsDirectoryWatcher()
             self.consumePendingQueue()
             self.sampleMemoryFootprint()
         }
@@ -430,7 +433,7 @@ final class FrostClickAppState {
 
     func openFavoriteInFinder(_ fav: FolderShortcutItem) {
         let url = fav.resolvedURL(homeDirectory: SharedContainerStore.realUserHomeURL())
-        NSWorkspace.shared.activateFileViewerSelecting([url])
+        NSWorkspace.shared.open(url)
     }
 
     // MARK: - Folder Icons
@@ -686,19 +689,31 @@ final class FrostClickAppState {
         executor.execute(command: cmd, settings: settings)
     }
 
-    private func consumePendingQueue() {
-        for id in queue.pendingRequestIDs() {
-            processRequest(id: id)
+    private func startRequestsDirectoryWatcher() {
+        guard let reqDir = try? store.requestsDirectoryURL() else { return }
+        requestsWatcher.start(directoryURL: reqDir) { [weak self] in
+            Task { @MainActor in
+                self?.consumePendingQueue()
+            }
         }
     }
 
-    private func processRequest(id: String) {
+    private func consumePendingQueue() {
+        for id in queue.pendingRequestIDs() {
+            processRequest(id: id, silentIfAlreadyClaimed: true)
+        }
+    }
+
+    private func processRequest(id: String, silentIfAlreadyClaimed: Bool = true) {
         switch queue.claim(requestId: id) {
         case let .success(envelope):
             if let command = envelope.command {
                 executor.execute(command: command, settings: settings)
             }
         case let .failure(err):
+            if silentIfAlreadyClaimed && err.code == "STALE_REQUEST" {
+                return
+            }
             lastErrorMessage = FrostClickLocalization.localizedMessage(for: err)
         }
     }

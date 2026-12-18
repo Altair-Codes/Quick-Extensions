@@ -190,3 +190,43 @@ public final class RequestHandoffQueue {
         return removed
     }
 }
+
+/// Zero-CPU kernel (`kqueue`) file-system watcher for the `requests/` directory.
+/// Ensures handoff commands written by the sandboxed Finder Sync extension are consumed promptly
+/// even if distributed notifications or URL open events are delayed or suppressed.
+public final class RequestsDirectoryWatcher {
+    private var source: DispatchSourceFileSystemObject?
+    private let queue = DispatchQueue(label: "com.songh.frostclick.requests-watcher", qos: .userInitiated)
+
+    public init() {}
+
+    deinit {
+        stop()
+    }
+
+    public func start(directoryURL: URL, onWrite: @escaping @Sendable () -> Void) {
+        stop()
+        try? FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        let fd = Darwin.open(directoryURL.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+
+        let src = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd,
+            eventMask: [.write, .rename],
+            queue: queue
+        )
+        src.setEventHandler {
+            onWrite()
+        }
+        src.setCancelHandler {
+            Darwin.close(fd)
+        }
+        src.resume()
+        self.source = src
+    }
+
+    public func stop() {
+        source?.cancel()
+        source = nil
+    }
+}

@@ -328,7 +328,7 @@ public struct ToolboxSettings: Codable, Equatable, Sendable {
 }
 
 public struct FrostClickSettings: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion: UInt32 = 3
+    public static let currentSchemaVersion: UInt32 = 4
 
     public var schemaVersion: UInt32
     public var revision: UInt64
@@ -377,12 +377,12 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
                 NewFileTemplateItem(id: "tpl.sql", enabled: true, name: "SQL", defaultStem: "未命名", suffix: "sql", pinToMainMenu: false, kind: .text, body: "-- FrostClick SQL\n"),
                 NewFileTemplateItem(id: "tpl.rtf", enabled: true, name: "RTF", defaultStem: "未命名", suffix: "rtf", pinToMainMenu: false, kind: .text, body: "{\\rtf1\\ansi\n}\n"),
                 NewFileTemplateItem(id: "tpl.xml", enabled: true, name: "XML", defaultStem: "未命名", suffix: "xml", pinToMainMenu: false, kind: .text, body: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root />\n"),
-                NewFileTemplateItem(id: "tpl.docx", enabled: true, name: "Word", defaultStem: "未命名", suffix: "docx", pinToMainMenu: false, kind: .officeDocx),
-                NewFileTemplateItem(id: "tpl.xlsx", enabled: true, name: "Excel", defaultStem: "未命名", suffix: "xlsx", pinToMainMenu: false, kind: .officeXlsx),
-                NewFileTemplateItem(id: "tpl.pptx", enabled: true, name: "PPT", defaultStem: "未命名", suffix: "pptx", pinToMainMenu: false, kind: .officePptx),
-                NewFileTemplateItem(id: "tpl.wps", enabled: false, name: "WPS 文字", defaultStem: "未命名", suffix: "wps", pinToMainMenu: false, kind: .officeDocx),
-                NewFileTemplateItem(id: "tpl.et", enabled: false, name: "WPS 表格", defaultStem: "未命名", suffix: "et", pinToMainMenu: false, kind: .officeXlsx),
-                NewFileTemplateItem(id: "tpl.dps", enabled: false, name: "WPS 演示", defaultStem: "未命名", suffix: "dps", pinToMainMenu: false, kind: .officePptx),
+                NewFileTemplateItem(id: "tpl.docx", enabled: true, name: "Word / 文字文档", defaultStem: "未命名", suffix: "docx", pinToMainMenu: false, kind: .officeDocx),
+                NewFileTemplateItem(id: "tpl.xlsx", enabled: true, name: "Excel / 表格", defaultStem: "未命名", suffix: "xlsx", pinToMainMenu: false, kind: .officeXlsx),
+                NewFileTemplateItem(id: "tpl.pptx", enabled: true, name: "PPT / 演示文稿", defaultStem: "未命名", suffix: "pptx", pinToMainMenu: false, kind: .officePptx),
+                NewFileTemplateItem(id: "tpl.wps", enabled: false, name: "WPS 旧版文字", defaultStem: "未命名", suffix: "wps", pinToMainMenu: false, kind: .officeDocx),
+                NewFileTemplateItem(id: "tpl.et", enabled: false, name: "WPS 旧版表格", defaultStem: "未命名", suffix: "et", pinToMainMenu: false, kind: .officeXlsx),
+                NewFileTemplateItem(id: "tpl.dps", enabled: false, name: "WPS 旧版演示", defaultStem: "未命名", suffix: "dps", pinToMainMenu: false, kind: .officePptx),
                 NewFileTemplateItem(id: "tpl.pages", enabled: false, name: "Pages", defaultStem: "未命名", suffix: "pages", pinToMainMenu: false, kind: .binaryStub),
                 NewFileTemplateItem(id: "tpl.numbers", enabled: false, name: "Numbers", defaultStem: "未命名", suffix: "numbers", pinToMainMenu: false, kind: .binaryStub),
                 NewFileTemplateItem(id: "tpl.key", enabled: false, name: "Keynote", defaultStem: "未命名", suffix: "key", pinToMainMenu: false, kind: .binaryStub),
@@ -552,6 +552,41 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
         var copy = self
         if schemaVersion < 3 {
             copy.toolbox.mergeOpenAppSubmenu = true
+        }
+        if schemaVersion < 4 {
+            let renamedDefaults: [String: (oldName: String, newName: String)] = [
+                "tpl.docx": ("Word", "Word / 文字文档"),
+                "tpl.xlsx": ("Excel", "Excel / 表格"),
+                "tpl.pptx": ("PPT", "PPT / 演示文稿"),
+                "tpl.wps": ("WPS 文字", "WPS 旧版文字"),
+                "tpl.et": ("WPS 表格", "WPS 旧版表格"),
+                "tpl.dps": ("WPS 演示", "WPS 旧版演示"),
+            ]
+            for idx in copy.newFile.templates.indices {
+                let id = copy.newFile.templates[idx].id
+                if let rule = renamedDefaults[id], copy.newFile.templates[idx].name == rule.oldName {
+                    copy.newFile.templates[idx].name = rule.newName
+                }
+            }
+            let upgradePairs: [(legacyId: String, modernId: String)] = [
+                ("tpl.wps", "tpl.docx"),
+                ("tpl.et", "tpl.xlsx"),
+                ("tpl.dps", "tpl.pptx"),
+            ]
+            for pair in upgradePairs {
+                if let legIdx = copy.newFile.templates.firstIndex(where: { $0.id == pair.legacyId }),
+                   let modIdx = copy.newFile.templates.firstIndex(where: { $0.id == pair.modernId }),
+                   copy.newFile.templates[legIdx].enabled,
+                   !copy.newFile.templates[modIdx].enabled {
+                    copy.newFile.templates[legIdx].enabled = false
+                    copy.newFile.templates[modIdx].enabled = true
+                }
+            }
+            for preset in Self.developerPresets {
+                if !copy.newFile.templates.contains(where: { $0.id == preset.id }) {
+                    copy.newFile.templates.append(preset)
+                }
+            }
         }
         copy.schemaVersion = Self.currentSchemaVersion
         return copy

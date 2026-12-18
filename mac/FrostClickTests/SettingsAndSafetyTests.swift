@@ -289,4 +289,50 @@ final class SettingsAndSafetyTests: XCTestCase {
         let claimed = try queue.claim(requestId: cmd.requestId).get()
         XCTAssertEqual(claimed.command?.commandKind, .copyPath)
     }
+
+    func testSchemaV3MigratesLegacyWpsToUniversalOfficeFormats() throws {
+        var v3 = FrostClickSettings.defaultSettings()
+        v3.schemaVersion = 3
+        v3.newFile.templates.removeAll { FrostClickSettings.developerPresets.map(\.id).contains($0.id) }
+
+        let oldNames: [String: (name: String, enabled: Bool)] = [
+            "tpl.docx": ("Word", false),
+            "tpl.xlsx": ("Excel", false),
+            "tpl.pptx": ("PPT", false),
+            "tpl.wps": ("WPS 文字", true),
+            "tpl.et": ("WPS 表格", true),
+            "tpl.dps": ("WPS 演示", true),
+        ]
+        for idx in v3.newFile.templates.indices {
+            if let cfg = oldNames[v3.newFile.templates[idx].id] {
+                v3.newFile.templates[idx].name = cfg.name
+                v3.newFile.templates[idx].enabled = cfg.enabled
+            }
+        }
+
+        let migrated = v3.migratedToCurrentSchema()
+        XCTAssertEqual(migrated.schemaVersion, FrostClickSettings.currentSchemaVersion)
+
+        let docx = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.docx" })
+        let xlsx = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.xlsx" })
+        let pptx = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.pptx" })
+        XCTAssertTrue(docx.enabled)
+        XCTAssertEqual(docx.name, "Word / 文字文档")
+        XCTAssertTrue(xlsx.enabled)
+        XCTAssertEqual(xlsx.name, "Excel / 表格")
+        XCTAssertTrue(pptx.enabled)
+        XCTAssertEqual(pptx.name, "PPT / 演示文稿")
+
+        let wps = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.wps" })
+        let et = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.et" })
+        let dps = try XCTUnwrap(migrated.newFile.templates.first { $0.id == "tpl.dps" })
+        XCTAssertFalse(wps.enabled)
+        XCTAssertEqual(wps.name, "WPS 旧版文字")
+        XCTAssertFalse(et.enabled)
+        XCTAssertEqual(et.name, "WPS 旧版表格")
+        XCTAssertFalse(dps.enabled)
+        XCTAssertEqual(dps.name, "WPS 旧版演示")
+
+        XCTAssertTrue(migrated.newFile.templates.contains { $0.id == "tpl.java" && !$0.enabled })
+    }
 }

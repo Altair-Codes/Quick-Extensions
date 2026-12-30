@@ -38,7 +38,7 @@ final class UpdateManagerTests: XCTestCase {
         {
           "schemaVersion": 1,
           "appName": "Quick-Extensions",
-          "bundleIdentifier": "com.quickextensions.app",
+          "bundleIdentifier": "com.altair.quickextensions",
           "version": "0.6.0",
           "build": 9,
           "tag": "v0.6.0",

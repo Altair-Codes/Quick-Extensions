@@ -126,6 +126,10 @@
 
 - **修复侧边栏被系统压缩换行**：[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/quick-extensions/mac/FrostClick/Views/MainSettingsView.swift) 将主窗口容器由 `NavigationSplitView` 调整为固定左侧 `184 pt` 的确定性两栏 `HStack` + `Divider()` 布局，并为菜单标题、底部状态文案与版本号补充 `.lineLimit(1)` 与 `.fixedSize(horizontal: true, vertical: false)`，避免 macOS 新系统下导航文字折行。
 
+## 新增交付：v0.6.7 Bundle ID 重命名为 `com.altair.quickextensions`
+
+- **标识符统一**：将宿主 App Bundle ID 从 `com.quickextensions.app` 调整为 `com.altair.quickextensions`（扩展 `com.altair.quickextensions.FinderSync`、测试 `com.altair.quickextensions.Tests`、App Group `group.com.altair.quickextensions`、URL Type `com.altair.quickextensions.handoff`、分布式通知与队列标签 `com.altair.quickextensions.*` 以及 `scripts/package-macos.sh` 更新清单），同步更新项目文档与卸载清理脚本。
+
 ### 未测场景与下一步
 
 - **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。

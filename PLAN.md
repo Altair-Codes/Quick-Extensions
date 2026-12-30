@@ -2,7 +2,7 @@
 
 版本 0.1 规划稿（`v0.6.0` 起正式定名为 Quick-Extensions / 快捷扩展） ｜ 单人开发 + 编程 Agent ｜ 默认中文 ｜ MIT 开源
 
-> **品牌与工程约定**：中文名「快捷扩展」，英文名 `Quick-Extensions`，仓库 `Quick-Extensions`，Bundle ID `com.quickextensions.app`，应用 `Quick-Extensions.app`，宣传语「一键触达，无限可能。」。最低系统目标已确定为 `macOS 14.0+`（macOS 26+ 条件启用 Liquid Glass）。
+> **品牌与工程约定**：中文名「快捷扩展」，英文名 `Quick-Extensions`，仓库 `Quick-Extensions`，Bundle ID `com.altair.quickextensions`，应用 `Quick-Extensions.app`，宣传语「一键触达，无限可能。」。最低系统目标已确定为 `macOS 14.0+`（macOS 26+ 条件启用 Liquid Glass）。
 
 ## 01 产品目标
 

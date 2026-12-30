@@ -165,7 +165,7 @@ import json
 manifest = {
     "schemaVersion": 1,
     "appName": "Quick-Extensions",
-    "bundleIdentifier": "com.quickextensions.app",
+    "bundleIdentifier": "com.altair.quickextensions",
     "version": "${VERSION}",
     "build": int("${BUILD_NUM}"),
     "tag": "${TAG}",

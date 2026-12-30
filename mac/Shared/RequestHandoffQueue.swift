@@ -201,7 +201,7 @@ public final class RequestHandoffQueue {
 /// even if distributed notifications or URL open events are delayed or suppressed.
 public final class RequestsDirectoryWatcher {
     private var source: DispatchSourceFileSystemObject?
-    private let queue = DispatchQueue(label: "com.quickextensions.app.requests-watcher", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.altair.quickextensions.requests-watcher", qos: .userInitiated)
 
     public init() {}
 

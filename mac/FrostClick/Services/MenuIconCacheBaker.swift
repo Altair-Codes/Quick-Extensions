@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// `menu-icons/` so the Finder Sync extension never invokes `NSWorkspace.shared.icon` or `IconServices`.
 enum MenuIconCacheBaker {
     private static let bakeQueue = DispatchQueue(
-        label: "com.quickextensions.app.menu-icon-baker",
+        label: "com.altair.quickextensions.menu-icon-baker",
         qos: .utility
     )
 

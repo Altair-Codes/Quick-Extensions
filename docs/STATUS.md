@@ -122,6 +122,10 @@
 
 - **标识符统一**：将宿主 App Bundle ID 从 `com.songh.quickextensions` 调整为 `com.quickextensions.app`（扩展 `com.quickextensions.app.FinderSync`、测试 `com.quickextensions.app.Tests`、App Group `group.com.quickextensions.app`、URL Type `com.quickextensions.app.handoff`、分布式通知 `com.quickextensions.app.*` 与 `scripts/package-macos.sh` 更新清单），同步更新 `README.md`、`PLAN.md`、`docs/spike.md` 与 `docs/PRIVACY_AND_UNINSTALL.md`。
 
+## 新增交付：v0.6.6 左侧导航栏固定宽度与单行不折行修复
+
+- **修复侧边栏被系统压缩换行**：[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/quick-extensions/mac/FrostClick/Views/MainSettingsView.swift) 将主窗口容器由 `NavigationSplitView` 调整为固定左侧 `184 pt` 的确定性两栏 `HStack` + `Divider()` 布局，并为菜单标题、底部状态文案与版本号补充 `.lineLimit(1)` 与 `.fixedSize(horizontal: true, vertical: false)`，避免 macOS 新系统下导航文字折行。
+
 ### 未测场景与下一步
 
 - **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。

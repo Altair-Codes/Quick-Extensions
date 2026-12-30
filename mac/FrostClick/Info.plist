@@ -26,7 +26,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>com.songh.quickextensions.handoff</string>
+			<string>com.quickextensions.app.handoff</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>quickextensions</string>

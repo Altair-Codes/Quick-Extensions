@@ -55,8 +55,8 @@
 | `crates/frostclick-fs` | Rust 安全文件系统层：`openat` + `O_CREAT \| O_EXCL \| O_NOFOLLOW` 独占创建与防逃逸校验 |
 | `crates/frostclick-ffi` | C ABI 静态库与头文件（`CFrostClickFFI`）：panic 边界捕获、长度受限 JSON 交换与安全内存释放 |
 | `mac/Shared` | Swift 共享 DTO、FFI 桥接、App Group 快照、防重放队列与更新校验模型（`UpdateModels.swift`） |
-| `mac/FrostClick` | 宿主 App（`com.songh.quickextensions`）：权限书签、动作执行、系统服务、控制台与自更新引擎 |
-| `mac/FrostClickFinder` | Finder Sync 扩展（`com.songh.quickextensions.FinderSync`）：上下文采集与菜单投递（保持 App Sandbox） |
+| `mac/FrostClick` | 宿主 App（`com.quickextensions.app`）：权限书签、动作执行、系统服务、控制台与自更新引擎 |
+| `mac/FrostClickFinder` | Finder Sync 扩展（`com.quickextensions.app.FinderSync`）：上下文采集与菜单投递（保持 App Sandbox） |
 | `fixtures` | Rust 与 Swift 共用的固定契约测试样例 |
 | `scripts` | Rust 构建脚本（`build-rust-lib.sh`）、AppIcon 生成与 macOS 打包脚本（`package-macos.sh`） |
 

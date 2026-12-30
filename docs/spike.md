@@ -59,7 +59,7 @@
 3. 编辑 `mac/Config/Local.xcconfig` 填入你的 `DEVELOPMENT_TEAM`，并取消注释：
    - `CODE_SIGN_STYLE = Automatic`
    - `CODE_SIGN_IDENTITY = Apple Development`
-   - `FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.songh.quickextensions`
+   - `FROSTCLICK_APP_GROUP = $(DEVELOPMENT_TEAM).com.quickextensions.app`
    - `FROSTCLICK_HOST_ENTITLEMENTS = FrostClick/FrostClick.AppGroup.entitlements`
    - `FROSTCLICK_FINDER_ENTITLEMENTS = FrostClickFinder/FrostClickFinder.AppGroup.entitlements`
 4. 重新构建：`xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'platform=macOS' -configuration Debug -derivedDataPath build/DerivedData build`

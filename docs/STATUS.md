@@ -118,6 +118,10 @@
 - **避免重复 URL 激活宿主窗口**：[RequestHandoffQueue.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/Shared/RequestHandoffQueue.swift) 新增 `isRequestPending(requestId:)`；[FinderSyncController.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClickFinder/FinderSyncController.swift) 检测到宿主已运行且通知/目录监听正常时不再发送 `quickextensions://` URL（仅在 0.35s 仍未认领时静默兜底），冷启动亦强制设置 `config.activates = false` 与 `config.hides = true`。
 - **阻断 SwiftUI 外部事件弹起主窗口**：[FrostClickApp.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/FrostClickApp.swift) 为 3 个 `Window` 场景添加 `.handlesExternalEvents(matching: Set<String>())` 并移除主窗 `.onOpenURL`；[AppDelegate.swift](file:///Users/songh/Documents/personal-project-folder/frost-click/mac/FrostClick/App/AppDelegate.swift) 统一接收 URL 事件并在 URL 冷启动时抑制自动弹出控制台，右键点击常用目录、新建文件、拷贝路径等动作全过程保持当前 Finder 前台焦点不打断。
 
+## 新增交付：v0.6.5 Bundle ID 统一调整为 `com.quickextensions.app`
+
+- **标识符统一**：将宿主 App Bundle ID 从 `com.songh.quickextensions` 调整为 `com.quickextensions.app`（扩展 `com.quickextensions.app.FinderSync`、测试 `com.quickextensions.app.Tests`、App Group `group.com.quickextensions.app`、URL Type `com.quickextensions.app.handoff`、分布式通知 `com.quickextensions.app.*` 与 `scripts/package-macos.sh` 更新清单），同步更新 `README.md`、`PLAN.md`、`docs/spike.md` 与 `docs/PRIVACY_AND_UNINSTALL.md`。
+
 ### 未测场景与下一步
 
 - **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。

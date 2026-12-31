@@ -217,12 +217,19 @@ struct OverviewDashboardView: View {
     private var toolboxSummaryCard: some View {
         let activeTools = state.settings.toolbox.items.filter(\.enabled)
         let activeApps = activeTools.filter { $0.kind == .openApp }.prefix(3).map(\.displayName)
+        let quickZipEnabled = activeTools.contains { $0.kind == .quickZipArchive }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("右键动作与 IDE", systemImage: "wrench.and.screwdriver")
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
+                if quickZipEnabled {
+                    StatusPill(
+                        text: state.quickZipInstalled ? "已联动 QuickZip" : "QuickZip 未安装",
+                        tone: state.quickZipInstalled ? .green : .orange
+                    )
+                }
                 StatusPill(text: "已启用 \(activeTools.count) 项", tone: .ice)
             }
 
@@ -230,7 +237,7 @@ struct OverviewDashboardView: View {
                 Text(activeApps.isEmpty ? "已配置终端与文件工具箱" : activeApps.joined(separator: " · "))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Text("含拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
+                Text("含快捷压缩联动、拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

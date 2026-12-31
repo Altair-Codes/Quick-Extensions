@@ -409,4 +409,70 @@ final class SettingsAndSafetyTests: XCTestCase {
         XCTAssertFalse(reloaded.general.showInDock)
         XCTAssertFalse(reloaded.general.showMenuBarIcon)
     }
+
+    func testSchemaV4MigratesToV5WithQuickZipLinkageAndBackwardCompatibleDecode() throws {
+        // Legacy v4 ToolboxSettings JSON without mergeQuickZipSubmenu must decode cleanly.
+        let v4ToolboxJSON = """
+        {
+          "showIcons": true,
+          "mergeFileActionsSubmenu": false,
+          "mergeOpenAppSubmenu": true,
+          "mergeImageConvertSubmenu": true,
+          "items": [
+            {
+              "id": "tool.copyPath",
+              "kind": "copyPath",
+              "enabled": true,
+              "displayName": "拷贝路径"
+            }
+          ]
+        }
+        """
+        let decodedToolbox = try JSONDecoder().decode(ToolboxSettings.self, from: Data(v4ToolboxJSON.utf8))
+        XCTAssertTrue(decodedToolbox.mergeQuickZipSubmenu)
+        XCTAssertEqual(decodedToolbox.items.count, 1)
+
+        var v4 = FrostClickSettings.defaultSettings()
+        v4.schemaVersion = 4
+        v4.toolbox.items.removeAll { $0.kind == .quickZipArchive }
+
+        let migrated = v4.migratedToCurrentSchema()
+        XCTAssertEqual(migrated.schemaVersion, FrostClickSettings.currentSchemaVersion)
+        let qz = try XCTUnwrap(migrated.toolbox.items.first { $0.kind == .quickZipArchive })
+        XCTAssertTrue(qz.enabled)
+        XCTAssertEqual(qz.kind.rawValue, "quickZipArchive")
+    }
+
+    func testQuickZipLinkageHelperArchiveDetectionAndActionURLBuilder() throws {
+        XCTAssertTrue(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/demo.zip")))
+        XCTAssertTrue(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/bundle.tar.gz")))
+        XCTAssertTrue(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/split.zip.001")))
+        XCTAssertTrue(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/archive.7z.012")))
+        XCTAssertFalse(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/notes.txt")))
+        XCTAssertFalse(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/data.001")))
+        XCTAssertFalse(QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: "/tmp/bad.zip.000")))
+
+        let actionURL = try XCTUnwrap(QuickZipLinkageHelper.buildActionURL(
+            action: "compressHere",
+            targetPaths: ["/tmp/a.txt", "/tmp/文档 2.pdf"],
+            containerPath: "/tmp"
+        ))
+        XCTAssertEqual(actionURL.scheme, "quickzip")
+        XCTAssertEqual(actionURL.host, "action")
+        let components = try XCTUnwrap(URLComponents(url: actionURL, resolvingAgainstBaseURL: false))
+        let queryMap = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).compactMap { item in
+            item.value.map { (item.name, $0) }
+        })
+        XCTAssertEqual(queryMap["kind"], "compressHere")
+        XCTAssertEqual(queryMap["source"], "quickextensions")
+        XCTAssertNotNil(queryMap["targets"])
+        XCTAssertNotNil(queryMap["container"])
+
+        // When explicit nonexistent path is checked with empty standard paths and workspace lookup disabled, returns nil cleanly.
+        XCTAssertNil(QuickZipLinkageHelper.locateQuickZipAppURL(
+            customPath: "/nonexistent/QuickZip.app",
+            standardPaths: [],
+            allowWorkspaceLookup: false
+        ))
+    }
 }

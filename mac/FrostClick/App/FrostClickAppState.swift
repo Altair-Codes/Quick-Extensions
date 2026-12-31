@@ -46,6 +46,8 @@ final class FrostClickAppState {
     var showMenuBarIcon: Bool
     var settings: FrostClickSettings
     var extensionEnabled: Bool?
+    var quickZipInstalled: Bool = false
+    var quickZipAppPath: String?
     var containerResolution: SharedContainerResolution = .unavailable(reason: "未检测")
     var rustVersionText: String = "读取中…"
     var memoryFootprintMB: Double = 0
@@ -118,6 +120,12 @@ final class FrostClickAppState {
         executor.onAddFavoritePath = { [weak self] rawPath in
             self?.addFavorite(rawPath: rawPath)
         }
+        executor.onQuickZipAppPathUpdated = { [weak self] appPath in
+            self?.updateQuickZipCustomAppPath(appPath)
+        }
+        executor.onDisableQuickZipLinkage = { [weak self] in
+            self?.setQuickZipLinkageEnabled(false)
+        }
         executor.onStatusUpdate = { [weak self] msg, isErr in
             if isErr {
                 self?.lastErrorMessage = msg
@@ -155,7 +163,68 @@ final class FrostClickAppState {
     func refreshIntegrationStatus(forceContainerProbe: Bool = true) {
         extensionEnabled = FIFinderSyncController.isExtensionEnabled
         containerResolution = store.resolveContainer(forceRefresh: forceContainerProbe)
+        let customPath = settings.toolbox.items.first(where: { $0.kind == .quickZipArchive })?.appPath
+        let detected = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: customPath)
+        quickZipInstalled = (detected != nil)
+        quickZipAppPath = detected?.path
         sampleMemoryFootprint()
+    }
+
+    func openQuickZipDownloadPage() {
+        if let url = URL(string: FrostClickConstants.quickZipReleasesURL) {
+            NSWorkspace.shared.open(url)
+        }
+        lastStatusMessage = "已打开快捷压缩官方下载页。"
+    }
+
+    func openQuickZipApp() {
+        let customPath = settings.toolbox.items.first(where: { $0.kind == .quickZipArchive })?.appPath
+        guard let appURL = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: customPath) else {
+            executor.presentQuickZipInstallGuide()
+            return
+        }
+        NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, err in
+            Task { @MainActor in
+                if let err {
+                    self?.lastErrorMessage = "打开快捷压缩失败：\(err.localizedDescription)"
+                } else {
+                    self?.lastStatusMessage = "已打开「快捷压缩」。"
+                }
+            }
+        }
+    }
+
+    func locateQuickZipAppInteractively() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "定位 QuickZip.app"
+        guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        guard Bundle(url: appURL)?.bundleIdentifier == FrostClickConstants.quickZipBundleIdentifier else {
+            lastErrorMessage = "所选应用并非快捷压缩（Bundle ID 应为 \(FrostClickConstants.quickZipBundleIdentifier)）。"
+            return
+        }
+        updateQuickZipCustomAppPath(appURL.path)
+    }
+
+    func updateQuickZipCustomAppPath(_ appPath: String) {
+        if let idx = settings.toolbox.items.firstIndex(where: { $0.kind == .quickZipArchive }) {
+            settings.toolbox.items[idx].appPath = appPath
+            settings.toolbox.items[idx].enabled = true
+        }
+        persistSettings()
+        refreshIntegrationStatus(forceContainerProbe: false)
+        lastStatusMessage = "已关联快捷压缩：\(appPath)"
+    }
+
+    func setQuickZipLinkageEnabled(_ enabled: Bool) {
+        if let idx = settings.toolbox.items.firstIndex(where: { $0.kind == .quickZipArchive }) {
+            settings.toolbox.items[idx].enabled = enabled
+            persistSettings()
+        }
     }
 
     func sampleMemoryFootprint() {

@@ -27,6 +27,8 @@ final class ActionExecutionEngine {
     var onShowFileInfo: (([FileInfoItemDetails]) -> Void)?
     var onAddFavoritePath: ((String) -> Void)?
     var onStatusUpdate: ((String, Bool) -> Void)?
+    var onQuickZipAppPathUpdated: ((String) -> Void)?
+    var onDisableQuickZipLinkage: (() -> Void)?
 
     init(store: SharedContainerStore) {
         self.store = store
@@ -115,6 +117,22 @@ final class ActionExecutionEngine {
         case .resetFolderIcon:
             let updated = FolderIconService.resetIcon(on: targetURLs)
             notify("已恢复 \(updated) 个项目默认图标。", isError: false)
+        case .quickZipCompressHere:
+            handleQuickZipAction("compressHere", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipCompressToFolder:
+            handleQuickZipAction("compressToFolder", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipCompressCustom:
+            handleQuickZipAction("compressCustom", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipExtractHere:
+            handleQuickZipAction("extractHere", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipExtractToSubfolder:
+            handleQuickZipAction("extractToSubfolder", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipExtractToFolder:
+            handleQuickZipAction("extractToFolder", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipBrowse:
+            handleQuickZipAction("browseArchive", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickZipInstallPrompt:
+            presentQuickZipInstallGuide()
         case .openSettings:
             onOpenSettings?()
         }
@@ -538,6 +556,111 @@ final class ActionExecutionEngine {
             }
         }
         notify("已彻底删除 \(deleted) 个项目。", isError: false)
+    }
+
+    // MARK: - QuickZip Linkage
+
+    private func handleQuickZipAction(
+        _ actionKind: String,
+        targetPaths: [String],
+        containerPath: String?,
+        settings: FrostClickSettings
+    ) {
+        let customPath = settings.toolbox.items.first(where: { $0.kind == .quickZipArchive })?.appPath
+        guard let quickZipAppURL = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: customPath) else {
+            presentQuickZipInstallGuide()
+            return
+        }
+
+        let launchURL: URL
+        let directURL = QuickZipLinkageHelper.buildActionURL(
+            action: actionKind,
+            targetPaths: targetPaths,
+            containerPath: containerPath
+        )
+        if targetPaths.count > 30 || directURL == nil || (directURL?.absoluteString.count ?? 0) > 6000 {
+            do {
+                launchURL = try QuickZipLinkageHelper.enqueueFileHandoffToQuickZip(
+                    action: actionKind,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            } catch {
+                notify("写入快捷压缩交接任务失败：\(error.localizedDescription)", isError: true)
+                return
+            }
+        } else if let directURL {
+            launchURL = directURL
+        } else {
+            notify("无法构建快捷压缩调用链接。", isError: true)
+            return
+        }
+
+        let needsForeground = (actionKind == "browseArchive" || actionKind == "compressCustom")
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = needsForeground
+        config.hides = !needsForeground
+
+        NSWorkspace.shared.open([launchURL], withApplicationAt: quickZipAppURL, configuration: config) { [weak self] _, err in
+            DispatchQueue.main.async {
+                if let err {
+                    self?.notify("调用快捷压缩失败：\(err.localizedDescription)", isError: true)
+                } else {
+                    self?.notify("已交由「快捷压缩」处理 \(max(1, targetPaths.count)) 个项目。", isError: false)
+                }
+            }
+        }
+    }
+
+    func presentQuickZipInstallGuide() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "尚未安装「快捷压缩 (QuickZip)」"
+        alert.informativeText = """
+        右键压缩、加密、分卷与解压功能由配套开源应用「快捷压缩 (QuickZip)」提供：
+
+        • 支持 ZIP / 7z / RAR / TAR 与多卷分卷压缩包
+        • 支持 WinZip AES-256 密码加密与后台静默压缩/解压
+        • 纯本地离线运行，安装后自动与快捷扩展双向联动
+
+        官方下载页：\(FrostClickConstants.quickZipReleasesURL)
+        """
+        alert.addButton(withTitle: "前往下载 QuickZip…")
+        alert.addButton(withTitle: "手动定位 QuickZip.app…")
+        alert.addButton(withTitle: "暂不显示此菜单")
+        alert.addButton(withTitle: "取消")
+
+        let response = alert.runModal()
+        switch response {
+        case .alertFirstButtonReturn:
+            if let url = URL(string: FrostClickConstants.quickZipReleasesURL) {
+                NSWorkspace.shared.open(url)
+            }
+            notify("已打开快捷压缩官方下载页，安装后即可在右键菜单直接使用。", isError: false)
+        case .alertSecondButtonReturn:
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = false
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.prompt = "选择 QuickZip.app"
+            if panel.runModal() == .OK, let appURL = panel.url {
+                let bundleId = Bundle(url: appURL)?.bundleIdentifier
+                if bundleId == FrostClickConstants.quickZipBundleIdentifier {
+                    onQuickZipAppPathUpdated?(appURL.path)
+                    notify("已关联快捷压缩：\(appURL.path)", isError: false)
+                } else {
+                    notify("所选应用并非快捷压缩（Bundle ID 应为 \(FrostClickConstants.quickZipBundleIdentifier)）。", isError: true)
+                }
+            }
+        case .alertThirdButtonReturn:
+            onDisableQuickZipLinkage?()
+            notify("已关闭快捷压缩右键联动，可随时在「右键动作」重新开启。", isError: false)
+        default:
+            break
+        }
     }
 
     // MARK: - Helpers

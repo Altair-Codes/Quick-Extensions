@@ -192,7 +192,7 @@ struct ToolboxSettingsView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
 
-            HStack(spacing: 20) {
+            HStack(spacing: 16) {
                 Toggle("显示图标", isOn: Binding(
                     get: { state.settings.toolbox.showIcons },
                     set: { state.settings.toolbox.showIcons = $0; state.persistSettings() }
@@ -208,6 +208,10 @@ struct ToolboxSettingsView: View {
                 Toggle("合并图片转换子菜单", isOn: Binding(
                     get: { state.settings.toolbox.mergeImageConvertSubmenu },
                     set: { state.settings.toolbox.mergeImageConvertSubmenu = $0; state.persistSettings() }
+                ))
+                Toggle("合并快捷压缩子菜单", isOn: Binding(
+                    get: { state.settings.toolbox.mergeQuickZipSubmenu },
+                    set: { state.settings.toolbox.mergeQuickZipSubmenu = $0; state.persistSettings() }
                 ))
             }
             .toggleStyle(.switch)
@@ -235,7 +239,7 @@ struct ToolboxSettingsView: View {
         case .apps:
             return item.kind == .openApp
         case .fileOps:
-            return [.copyPath, .copyFilename, .addFavorite, .fileInfo, .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop].contains(item.kind)
+            return [.quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo, .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop].contains(item.kind)
         case .system:
             return [.setWallpaper, .printFile, .convertImage, .grantWritePermission, .toggleHidden, .permanentDelete].contains(item.kind)
         }
@@ -317,6 +321,29 @@ struct ToolboxSettingsView: View {
                 Text("直接彻底删除").tag("direct")
             }
             .labelsHidden()
+        case .quickZipArchive:
+            HStack(spacing: 6) {
+                if state.quickZipInstalled {
+                    StatusPill(text: "已联动 QuickZip", tone: .green)
+                    Button("打开") {
+                        state.openQuickZipApp()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .controlSize(.small)
+                } else {
+                    StatusPill(text: "未安装", tone: .orange)
+                    Button("前往下载…") {
+                        state.openQuickZipDownloadPage()
+                    }
+                    .buttonStyle(FrostPrimaryPillButtonStyle())
+                    .controlSize(.small)
+                    Button("定位…") {
+                        state.locateQuickZipAppInteractively()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .controlSize(.small)
+                }
+            }
         case .openApp:
             let path = item.wrappedValue.appPath ?? ""
             let exists = !path.isEmpty && FileManager.default.fileExists(atPath: path)

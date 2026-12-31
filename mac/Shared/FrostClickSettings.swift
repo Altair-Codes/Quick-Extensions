@@ -287,6 +287,7 @@ public struct FolderIconSettings: Codable, Equatable, Sendable {
 
 public enum ToolboxActionKind: String, Codable, Equatable, Sendable {
     case openApp
+    case quickZipArchive
     case copyPath
     case copyFilename
     case addFavorite
@@ -334,25 +335,47 @@ public struct ToolboxSettings: Codable, Equatable, Sendable {
     public var mergeFileActionsSubmenu: Bool
     public var mergeOpenAppSubmenu: Bool
     public var mergeImageConvertSubmenu: Bool
+    public var mergeQuickZipSubmenu: Bool
     public var items: [ToolboxActionItem]
+
+    enum CodingKeys: String, CodingKey {
+        case showIcons
+        case mergeFileActionsSubmenu
+        case mergeOpenAppSubmenu
+        case mergeImageConvertSubmenu
+        case mergeQuickZipSubmenu
+        case items
+    }
 
     public init(
         showIcons: Bool = true,
         mergeFileActionsSubmenu: Bool = false,
         mergeOpenAppSubmenu: Bool = true,
         mergeImageConvertSubmenu: Bool = true,
+        mergeQuickZipSubmenu: Bool = true,
         items: [ToolboxActionItem]
     ) {
         self.showIcons = showIcons
         self.mergeFileActionsSubmenu = mergeFileActionsSubmenu
         self.mergeOpenAppSubmenu = mergeOpenAppSubmenu
         self.mergeImageConvertSubmenu = mergeImageConvertSubmenu
+        self.mergeQuickZipSubmenu = mergeQuickZipSubmenu
         self.items = items
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.showIcons = try container.decodeIfPresent(Bool.self, forKey: .showIcons) ?? true
+        self.mergeFileActionsSubmenu = try container.decodeIfPresent(Bool.self, forKey: .mergeFileActionsSubmenu) ?? false
+        self.mergeOpenAppSubmenu = try container.decodeIfPresent(Bool.self, forKey: .mergeOpenAppSubmenu) ?? true
+        self.mergeImageConvertSubmenu = try container.decodeIfPresent(Bool.self, forKey: .mergeImageConvertSubmenu) ?? true
+        self.mergeQuickZipSubmenu = try container.decodeIfPresent(Bool.self, forKey: .mergeQuickZipSubmenu) ?? true
+        self.items = try container.decodeIfPresent([ToolboxActionItem].self, forKey: .items) ?? []
     }
 }
 
 public struct FrostClickSettings: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion: UInt32 = 4
+    public static let currentSchemaVersion: UInt32 = 5
 
     public var schemaVersion: UInt32
     public var revision: UInt64
@@ -542,6 +565,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
         }
 
         items.append(contentsOf: [
+            ToolboxActionItem(id: "tool.quickzip", kind: .quickZipArchive, enabled: true, displayName: "快捷压缩 / 解压"),
             ToolboxActionItem(id: "tool.copyPath", kind: .copyPath, enabled: true, displayName: "拷贝路径"),
             ToolboxActionItem(id: "tool.copyName", kind: .copyFilename, enabled: true, displayName: "拷贝文件（夹）名称"),
             ToolboxActionItem(id: "tool.addFav", kind: .addFavorite, enabled: true, displayName: "添加到常用目录"),
@@ -564,6 +588,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
             mergeFileActionsSubmenu: false,
             mergeOpenAppSubmenu: true,
             mergeImageConvertSubmenu: true,
+            mergeQuickZipSubmenu: true,
             items: items
         )
     }
@@ -610,6 +635,18 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
                 if !copy.newFile.templates.contains(where: { $0.id == preset.id }) {
                     copy.newFile.templates.append(preset)
                 }
+            }
+        }
+        if schemaVersion < 5 {
+            if !copy.toolbox.items.contains(where: { $0.kind == .quickZipArchive }) {
+                let quickZipItem = ToolboxActionItem(
+                    id: "tool.quickzip",
+                    kind: .quickZipArchive,
+                    enabled: true,
+                    displayName: "快捷压缩 / 解压"
+                )
+                let insertIdx = copy.toolbox.items.lastIndex(where: { $0.kind == .openApp }).map { $0 + 1 } ?? 0
+                copy.toolbox.items.insert(quickZipItem, at: min(insertIdx, copy.toolbox.items.count))
             }
         }
         copy.schemaVersion = Self.currentSchemaVersion
@@ -694,6 +731,14 @@ public enum ExtensionCommandKind: String, Codable, Equatable, Sendable {
     case applyFolderIconPreset
     case applyCustomFolderIcon
     case resetFolderIcon
+    case quickZipCompressHere
+    case quickZipCompressToFolder
+    case quickZipCompressCustom
+    case quickZipExtractHere
+    case quickZipExtractToSubfolder
+    case quickZipExtractToFolder
+    case quickZipBrowse
+    case quickZipInstallPrompt
     case openSettings
 }
 

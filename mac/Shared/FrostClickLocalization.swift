@@ -12,6 +12,15 @@ public struct MenuStrings: Sendable {
     public let convertImageGroup: String
     public let convertToPrefix: String
     public let convertImagePrefix: String
+    public let quickZipGroup: String
+    public let quickZipCompressHere: String
+    public let quickZipCompressToFolder: String
+    public let quickZipCompressCustom: String
+    public let quickZipExtractHere: String
+    public let quickZipExtractToSubfolder: String
+    public let quickZipExtractToFolder: String
+    public let quickZipBrowse: String
+    public let quickZipNotInstalled: String
     public let toolboxGroup: String
     public let openSettings: String
     public let infoNamePrefix: String
@@ -75,6 +84,15 @@ public enum FrostClickLocalization {
                 convertImageGroup: "Convert Image",
                 convertToPrefix: "Convert to ",
                 convertImagePrefix: "Convert Image to ",
+                quickZipGroup: "QuickZip",
+                quickZipCompressHere: "Compress Here",
+                quickZipCompressToFolder: "Compress to Folder…",
+                quickZipCompressCustom: "Custom Compress (Password / Split)…",
+                quickZipExtractHere: "Extract Here",
+                quickZipExtractToSubfolder: "Extract to Folder",
+                quickZipExtractToFolder: "Extract to Other Folder…",
+                quickZipBrowse: "Browse in QuickZip",
+                quickZipNotInstalled: "QuickZip (Not Installed · Download…)",
                 toolboxGroup: "File Toolbox",
                 openSettings: "Open QuickExtensions Settings…",
                 infoNamePrefix: "Name: ",
@@ -104,6 +122,15 @@ public enum FrostClickLocalization {
                 convertImageGroup: "图片格式转换",
                 convertToPrefix: "转换为 ",
                 convertImagePrefix: "图片转换为 ",
+                quickZipGroup: "快捷压缩",
+                quickZipCompressHere: "压缩到此文件夹",
+                quickZipCompressToFolder: "压缩到其他文件夹…",
+                quickZipCompressCustom: "自定义压缩（密码 / 分卷）…",
+                quickZipExtractHere: "解压到当前文件夹",
+                quickZipExtractToSubfolder: "解压到同名文件夹",
+                quickZipExtractToFolder: "解压到其他文件夹…",
+                quickZipBrowse: "在快捷压缩中浏览",
+                quickZipNotInstalled: "快捷压缩（未安装 · 点击获取）",
                 toolboxGroup: "文件（夹）工具箱",
                 openSettings: "打开快捷扩展设置…",
                 infoNamePrefix: "名称：",

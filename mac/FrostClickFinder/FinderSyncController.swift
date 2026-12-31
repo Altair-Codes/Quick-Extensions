@@ -205,6 +205,7 @@ final class FinderSyncController: FIFinderSync {
                 strings: strings
             )
             appendSendToItems(to: &topItems, targetPaths: [folder.path], strings: strings)
+            appendQuickZipItems(to: &topItems, targetPaths: [folder.path], containerPath: parent.path, strings: strings)
             appendFavorites(to: &topItems, strings: strings)
             appendFolderIconSubmenu(to: &topItems, targetPaths: [folder.path], strings: strings)
             appendToolboxItems(
@@ -233,6 +234,7 @@ final class FinderSyncController: FIFinderSync {
                 strings: strings
             )
             appendSendToItems(to: &topItems, targetPaths: [file.path], strings: strings)
+            appendQuickZipItems(to: &topItems, targetPaths: [file.path], containerPath: parent.path, strings: strings)
             appendFavorites(to: &topItems, strings: strings)
             appendFolderIconSubmenu(to: &topItems, targetPaths: [file.path], strings: strings)
             if isImage {
@@ -262,6 +264,7 @@ final class FinderSyncController: FIFinderSync {
             let paths = items.map(\.path)
             let parent = items.first?.deletingLastPathComponent().path
             appendSendToItems(to: &topItems, targetPaths: paths, strings: strings)
+            appendQuickZipItems(to: &topItems, targetPaths: paths, containerPath: parent, strings: strings)
             appendFavorites(to: &topItems, strings: strings)
             appendFolderIconSubmenu(to: &topItems, targetPaths: paths, strings: strings)
             if allImages {
@@ -610,6 +613,132 @@ final class FinderSyncController: FIFinderSync {
         }
     }
 
+    private func appendQuickZipItems(
+        to items: inout [NSMenuItem],
+        targetPaths: [String],
+        containerPath: String?,
+        strings: MenuStrings
+    ) {
+        guard !targetPaths.isEmpty,
+              let action = settings.toolbox.items.first(where: { $0.enabled && $0.kind == .quickZipArchive }) else {
+            return
+        }
+
+        let showIcons = settings.toolbox.showIcons
+        let isInstalled = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: action.appPath) != nil
+        guard isInstalled else {
+            let icon = showIcons ? iconLoader.symbolIcon(.quickZipDownload, from: cachedMenuIconsDir) : nil
+            items.append(makeItem(
+                title: strings.quickZipNotInstalled,
+                icon: icon,
+                payload: CapturedCommandPayload(
+                    commandKind: .quickZipInstallPrompt,
+                    payloadId: action.id,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            ))
+            return
+        }
+
+        let isSingleArchive = targetPaths.count == 1
+            && QuickZipLinkageHelper.isArchiveURL(URL(fileURLWithPath: targetPaths[0]))
+        let compressIcon = showIcons ? iconLoader.symbolIcon(.quickZipCompress, from: cachedMenuIconsDir) : nil
+        let extractIcon = showIcons ? iconLoader.symbolIcon(.quickZipExtract, from: cachedMenuIconsDir) : nil
+        let browseIcon = showIcons ? iconLoader.symbolIcon(.quickZipBrowse, from: cachedMenuIconsDir) : nil
+
+        var built: [NSMenuItem] = []
+        if isSingleArchive {
+            built.append(makeItem(
+                title: strings.quickZipExtractHere,
+                icon: extractIcon,
+                payload: CapturedCommandPayload(
+                    commandKind: .quickZipExtractHere,
+                    payloadId: action.id,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            ))
+            built.append(makeItem(
+                title: strings.quickZipExtractToSubfolder,
+                icon: extractIcon,
+                payload: CapturedCommandPayload(
+                    commandKind: .quickZipExtractToSubfolder,
+                    payloadId: action.id,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            ))
+            built.append(makeItem(
+                title: strings.quickZipExtractToFolder,
+                icon: extractIcon,
+                payload: CapturedCommandPayload(
+                    commandKind: .quickZipExtractToFolder,
+                    payloadId: action.id,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            ))
+            built.append(makeItem(
+                title: strings.quickZipBrowse,
+                icon: browseIcon,
+                payload: CapturedCommandPayload(
+                    commandKind: .quickZipBrowse,
+                    payloadId: action.id,
+                    targetPaths: targetPaths,
+                    containerPath: containerPath
+                )
+            ))
+            built.append(.separator())
+        }
+
+        built.append(makeItem(
+            title: strings.quickZipCompressHere,
+            icon: compressIcon,
+            payload: CapturedCommandPayload(
+                commandKind: .quickZipCompressHere,
+                payloadId: action.id,
+                targetPaths: targetPaths,
+                containerPath: containerPath
+            )
+        ))
+        built.append(makeItem(
+            title: strings.quickZipCompressToFolder,
+            icon: compressIcon,
+            payload: CapturedCommandPayload(
+                commandKind: .quickZipCompressToFolder,
+                payloadId: action.id,
+                targetPaths: targetPaths,
+                containerPath: containerPath
+            )
+        ))
+        built.append(makeItem(
+            title: strings.quickZipCompressCustom,
+            icon: compressIcon,
+            payload: CapturedCommandPayload(
+                commandKind: .quickZipCompressCustom,
+                payloadId: action.id,
+                targetPaths: targetPaths,
+                containerPath: containerPath
+            )
+        ))
+
+        if settings.toolbox.mergeQuickZipSubmenu {
+            let trimmed = action.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let groupTitle = (trimmed.isEmpty || trimmed == "快捷压缩 / 解压") ? strings.quickZipGroup : trimmed
+            let group = NSMenuItem(title: groupTitle, action: nil, keyEquivalent: "")
+            if showIcons {
+                group.image = iconLoader.symbolIcon(.quickZipGroup, from: cachedMenuIconsDir)
+            }
+            let sub = NSMenu(title: groupTitle)
+            built.forEach { sub.addItem($0) }
+            group.submenu = sub
+            items.append(group)
+        } else {
+            items.append(contentsOf: built.filter { !$0.isSeparatorItem })
+        }
+    }
+
     private func appendToolboxItems(
         to items: inout [NSMenuItem],
         kinds: [ToolboxActionKind],
@@ -622,7 +751,7 @@ final class FinderSyncController: FIFinderSync {
     ) {
         let allowedSet = Set(kinds)
         let activeItems = settings.toolbox.items.filter { item in
-            guard item.enabled, item.kind != .openApp, item.kind != .convertImage else { return false }
+            guard item.enabled, item.kind != .openApp, item.kind != .convertImage, item.kind != .quickZipArchive else { return false }
             guard allowedSet.contains(item.kind) else { return false }
             if item.kind == .setWallpaper && (!isImage || isMulti) { return false }
             if item.kind == .dissolveFolder && (!isDirectory || isMulti) { return false }
@@ -765,6 +894,7 @@ final class FinderSyncController: FIFinderSync {
     private func mapToolboxKind(_ kind: ToolboxActionKind) -> ExtensionCommandKind? {
         switch kind {
         case .openApp: return .openApp
+        case .quickZipArchive: return nil
         case .copyPath: return .copyPath
         case .copyFilename: return .copyFilename
         case .addFavorite: return .addFavorite

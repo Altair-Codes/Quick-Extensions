@@ -83,6 +83,11 @@ public struct MenuSymbolSpec: Hashable, Sendable {
     public static let folderIconGroup = MenuSymbolSpec("folder.badge.gearshape", tintHex: "#FF9500")
     public static let resetFolderIcon = MenuSymbolSpec("arrow.uturn.backward.circle", tintHex: "#8E8E93")
     public static let convertImageGroup = MenuSymbolSpec("photo.badge.arrow.down", tintHex: "#30B0C7")
+    public static let quickZipGroup = MenuSymbolSpec("archivebox.fill", tintHex: "#007AFF")
+    public static let quickZipCompress = MenuSymbolSpec("doc.zipper", tintHex: "#007AFF")
+    public static let quickZipExtract = MenuSymbolSpec("arrow.up.bin.fill", tintHex: "#34C759")
+    public static let quickZipBrowse = MenuSymbolSpec("eye.fill", tintHex: "#0EA5E9")
+    public static let quickZipDownload = MenuSymbolSpec("arrow.down.circle.fill", tintHex: "#FF9500")
     public static let toolboxGroup = MenuSymbolSpec("square.grid.2x2.fill", tintHex: "#AF52DE")
     public static let pasteCut = MenuSymbolSpec("doc.on.clipboard.fill", tintHex: "#FF9500")
     public static let openSettings = MenuSymbolSpec("gearshape.fill", tintHex: "#007AFF")
@@ -92,6 +97,7 @@ public struct MenuSymbolSpec: Hashable, Sendable {
     public static func forToolboxKind(_ kind: ToolboxActionKind) -> MenuSymbolSpec {
         switch kind {
         case .openApp: return MenuSymbolSpec("app.dashed", tintHex: "#007AFF")
+        case .quickZipArchive: return .quickZipGroup
         case .copyPath: return MenuSymbolSpec("link", tintHex: "#30B0C7")
         case .copyFilename: return MenuSymbolSpec("doc.on.clipboard", tintHex: "#007AFF")
         case .addFavorite: return MenuSymbolSpec("heart.fill", tintHex: "#FF2D55")
@@ -115,10 +121,11 @@ public struct MenuSymbolSpec: Hashable, Sendable {
             .brand, .terminalFallback, .customPrompt, .openAppGroup,
             .newFileGroup, .moveToGroup, .copyToGroup, .favoritesGroup,
             .folderIconGroup, .resetFolderIcon, .convertImageGroup,
+            .quickZipGroup, .quickZipCompress, .quickZipExtract, .quickZipBrowse, .quickZipDownload,
             .toolboxGroup, .pasteCut, .openSettings, .infoDetail, .infoCopyField,
         ]
         let allKinds: [ToolboxActionKind] = [
-            .openApp, .copyPath, .copyFilename, .addFavorite, .fileInfo,
+            .openApp, .quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo,
             .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop,
             .sendAliasToDesktop, .setWallpaper, .printFile, .convertImage,
             .grantWritePermission, .toggleHidden, .permanentDelete,

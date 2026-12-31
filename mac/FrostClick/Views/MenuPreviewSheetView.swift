@@ -196,6 +196,33 @@ struct MenuPreviewSheetView: View {
                     children: settings.sendTo.destinations.map { PreviewNode(title: $0.displayName, symbol: "folder") }
                 ))
             }
+            if let qzAction = settings.toolbox.items.first(where: { $0.enabled && $0.kind == .quickZipArchive }) {
+                let installed = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: qzAction.appPath) != nil
+                if !installed {
+                    nodes.append(PreviewNode(title: strings.quickZipNotInstalled, symbol: "arrow.down.circle.fill"))
+                } else {
+                    var children: [PreviewNode] = []
+                    if scene == .singleFile {
+                        children.append(contentsOf: [
+                            PreviewNode(title: strings.quickZipExtractHere, symbol: "arrow.up.bin.fill"),
+                            PreviewNode(title: strings.quickZipExtractToSubfolder, symbol: "arrow.up.bin.fill"),
+                            PreviewNode(title: strings.quickZipExtractToFolder, symbol: "arrow.up.bin.fill"),
+                            PreviewNode(title: strings.quickZipBrowse, symbol: "eye.fill"),
+                            PreviewNode(title: "", isSeparator: true),
+                        ])
+                    }
+                    children.append(contentsOf: [
+                        PreviewNode(title: strings.quickZipCompressHere, symbol: "doc.zipper"),
+                        PreviewNode(title: strings.quickZipCompressToFolder, symbol: "doc.zipper"),
+                        PreviewNode(title: strings.quickZipCompressCustom, symbol: "doc.zipper"),
+                    ])
+                    if settings.toolbox.mergeQuickZipSubmenu {
+                        nodes.append(PreviewNode(title: strings.quickZipGroup, symbol: "archivebox.fill", children: children))
+                    } else {
+                        nodes.append(contentsOf: children.filter { !$0.isSeparator })
+                    }
+                }
+            }
         }
 
         if settings.favorites.enabled && !settings.favorites.items.isEmpty {

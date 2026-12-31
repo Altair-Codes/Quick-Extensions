@@ -91,6 +91,17 @@ struct QuickActionSheetView: View {
                         }
                     }
 
+                    sectionCard(title: "快捷压缩（QuickZip 联动）", icon: "archivebox.fill") {
+                        FlowWrapGrid(columns: 3) {
+                            quickToolButton("压缩到此文件夹", systemImage: "doc.zipper", kind: .quickZipCompressHere)
+                            quickToolButton("压缩到其他文件夹…", systemImage: "folder.badge.plus", kind: .quickZipCompressToFolder)
+                            quickToolButton("自定义压缩（密码/分卷）", systemImage: "lock.doc", kind: .quickZipCompressCustom)
+                            quickToolButton("解压到当前文件夹", systemImage: "arrow.up.bin", kind: .quickZipExtractHere)
+                            quickToolButton("解压到同名文件夹", systemImage: "folder", kind: .quickZipExtractToSubfolder)
+                            quickToolButton("在快捷压缩中浏览", systemImage: "eye", kind: .quickZipBrowse)
+                        }
+                    }
+
                     sectionCard(title: "文件工具与传输", icon: "wrench.and.screwdriver") {
                         FlowWrapGrid(columns: 3) {
                             quickToolButton("拷贝路径", systemImage: "link", kind: .copyPath)

@@ -1,5 +1,5 @@
 // Copy this file to mac/Config/Local.xcconfig to sign with your Apple Developer Team
-// and enable App Group container sharing between Quick-Extensions.app and QuickExtensionsFinder.appex.
+// and enable App Group container sharing between QuickExtensions.app and QuickExtensionsFinder.appex.
 // Local.xcconfig is ignored by git.
 
 // CODE_SIGN_STYLE = Automatic

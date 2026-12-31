@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func hideAutoOpenedMainWindowIfNeeded() {
         guard shouldSuppressInitialMainWindow, !userExplicitlyOpenedMainWindow else { return }
         for window in NSApp.windows {
-            if window.title.contains("Quick-Extensions"),
+            if window.title.contains("QuickExtensions") || window.title.contains("快捷扩展"),
                !window.title.contains("文件信息"),
                !window.title.contains("快捷动作") {
                 window.orderOut(nil)

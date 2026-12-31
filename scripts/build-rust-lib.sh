@@ -5,7 +5,14 @@ export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG_NAME="${CONFIGURATION:-Debug}"
-ARCH_LIST="${ARCHS:-arm64}"
+
+if [ "$CONFIG_NAME" = "Release" ] || [ "${ONLY_ACTIVE_ARCH:-NO}" = "NO" ]; then
+  ARCH_LIST="${ARCHS:-arm64 x86_64}"
+elif [ -n "${NATIVE_ARCH_ACTUAL:-}" ]; then
+  ARCH_LIST="$NATIVE_ARCH_ACTUAL"
+else
+  ARCH_LIST="$(uname -m)"
+fi
 
 CARGO_PROFILE_FLAG=""
 CARGO_SUBDIR="debug"
@@ -42,6 +49,11 @@ if [ "${#LIB_INPUTS[@]}" -eq 1 ]; then
   cp -f "${LIB_INPUTS[0]}" "$DEST_LIB"
 else
   lipo -create "${LIB_INPUTS[@]}" -output "$DEST_LIB"
+  LIB_ARCHS="$(lipo -archs "$DEST_LIB")"
+  if [[ "$LIB_ARCHS" != *"arm64"* ]] || [[ "$LIB_ARCHS" != *"x86_64"* ]]; then
+    echo "Expected universal static library (arm64 + x86_64), got: $LIB_ARCHS" >&2
+    exit 1
+  fi
 fi
 
-echo "Prepared static library at $DEST_LIB"
+echo "Prepared static library at $DEST_LIB ($(lipo -archs "$DEST_LIB"))"

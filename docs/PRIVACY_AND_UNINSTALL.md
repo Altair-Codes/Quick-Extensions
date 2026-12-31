@@ -24,11 +24,11 @@
 
 ## 3. 完整卸载步骤
 
-1. 打开 **系统设置 → 通用 → 登录项与扩展 → Finder 扩展**（或旧版系统 **系统设置 → 隐私与安全性 → 扩展 → 已添加的扩展**），取消勾选 **快捷扩展（Quick-Extensions）**。
-2. 退出菜单栏上的 **快捷扩展**，将 `/Applications/Quick-Extensions.app`（及如有残留的旧版 `/Applications/FrostClick.app`）移入废纸篓（**不会影响你创建的任何文档或文件夹**）。
+1. 打开 **系统设置 → 通用 → 登录项与扩展 → Finder 扩展**（或旧版系统 **系统设置 → 隐私与安全性 → 扩展 → 已添加的扩展**），取消勾选 **快捷扩展（QuickExtensions）**。
+2. 退出菜单栏上的 **快捷扩展**，将 `/Applications/QuickExtensions.app`（及如有残留的旧版 `/Applications/Quick-Extensions.app`、`/Applications/FrostClick.app`）移入废纸篓（**不会影响你创建的任何文档或文件夹**）。
 3. 如需一并清除个人偏好与缓存，可删除：
    ```bash
-   rm -rf "$HOME/Library/Application Support/Quick-Extensions" "$HOME/Library/Application Support/FrostClick"
+   rm -rf "$HOME/Library/Application Support/QuickExtensions" "$HOME/Library/Application Support/Quick-Extensions" "$HOME/Library/Application Support/FrostClick"
    defaults delete com.altair.quickextensions 2>/dev/null || true
    defaults delete com.quickextensions.app 2>/dev/null || true
    defaults delete com.songh.quickextensions 2>/dev/null || true
@@ -45,7 +45,7 @@
 - 若处在 **iCloud 云盘 / OneDrive / 桌面** 等系统同步目录，Apple 系统可能把右键菜单分配给同步盘自身扩展：可通过 Finder **「服务 → 用快捷扩展打开…」** 呼出快捷动作窗口，或点击右上角菜单栏快捷扩展图标直接执行。
 
 ### Q2：更新重启后菜单还是旧版本或菜单图标未刷新？
-- 打开新版快捷扩展静待 1–2 秒即可在后台自动刷新 `menu-icons/`；如 Finder 仍缓存旧版 `.appex`，在终端执行 `pluginkit -e use -i com.altair.quickextensions.FinderSync` 或重启一次 Finder（`Option + 右键 Dock Finder 图标 → 重新开启`）即可生效。
+- 打开新版快捷扩展静待 1–2 秒即可在后台自动刷新 `menu-icons/`；如 Finder 仍缓存旧版 `.appex`，在终端执行 `pluginkit -e use -i com.altair.quickextensions.findersync` 或重启一次 Finder（`Option + 右键 Dock Finder 图标 → 重新开启`）即可生效。
 
 ### Q3：系统提示无法验证开发者？
-- 当前开源直发构建尚未绑定付费 Apple Developer ID 公证证书。可在 Finder 中按住 `Control` 点击 `Quick-Extensions.app` → **打开**，或在 **系统设置 → 隐私与安全性** 点击 **仍要打开**。
+- 当前开源直发构建尚未绑定付费 Apple Developer ID 公证证书。可在 Finder 中按住 `Control` 点击 `QuickExtensions.app` → **打开**，或在 **系统设置 → 隐私与安全性** 点击 **仍要打开**。

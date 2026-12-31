@@ -23,7 +23,7 @@ impl LocalePreference {
         if self.is_chinese() {
             "快捷扩展"
         } else {
-            "Quick-Extensions"
+            "QuickExtensions"
         }
     }
 }

@@ -143,10 +143,10 @@ public struct UpdateManifestDTO: Codable, Equatable, Sendable {
     }
 
     public func selectAsset(forArchitecture arch: String) -> UpdateAssetDTO? {
-        if let exact = assets[arch] {
-            return exact
+        if let universal = assets["universal"] {
+            return universal
         }
-        return assets["universal"]
+        return assets[arch]
     }
 }
 

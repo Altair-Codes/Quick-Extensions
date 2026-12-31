@@ -2,7 +2,7 @@ import Foundation
 
 public enum FrostClickConstants {
     public static let hostBundleIdentifier = "com.altair.quickextensions"
-    public static let finderExtensionBundleIdentifier = "com.altair.quickextensions.FinderSync"
+    public static let finderExtensionBundleIdentifier = "com.altair.quickextensions.findersync"
     public static let defaultAppGroupIdentifier = "group.com.altair.quickextensions"
     public static let urlScheme = "quickextensions"
     public static let handoffHost = "handoff"

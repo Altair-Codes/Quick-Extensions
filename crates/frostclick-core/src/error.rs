@@ -135,9 +135,9 @@ impl ErrorCode {
             ),
             Self::UnsupportedSchemaVersion => (
                 "配置版本高于当前应用支持的版本。",
-                "请升级 FrostClick，当前不会覆盖或降级你的配置。",
+                "请升级快捷扩展（QuickExtensions），当前不会覆盖或降级你的配置。",
                 "The configuration schema version is newer than this build supports.",
-                "Update FrostClick. Your newer configuration has not been overwritten.",
+                "Update QuickExtensions. Your newer configuration has not been overwritten.",
             ),
             Self::VolumeOffline => (
                 "目标卷当前未连接或不可达。",

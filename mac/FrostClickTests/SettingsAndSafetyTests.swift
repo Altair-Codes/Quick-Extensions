@@ -343,8 +343,8 @@ final class SettingsAndSafetyTests: XCTestCase {
             .appendingPathComponent("qe-migrate-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: sandboxTmp) }
 
-        let legacyRoot = sandboxTmp.appendingPathComponent("FrostClick", isDirectory: true)
-        let newRoot = sandboxTmp.appendingPathComponent("Quick-Extensions", isDirectory: true)
+        let legacyRoot = sandboxTmp.appendingPathComponent("Quick-Extensions", isDirectory: true)
+        let newRoot = sandboxTmp.appendingPathComponent("QuickExtensions", isDirectory: true)
 
         let legacyStore = SharedContainerStore(overrideRootURL: legacyRoot)
         var legacySettings = FrostClickSettings.defaultSettings()

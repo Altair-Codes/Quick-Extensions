@@ -120,7 +120,7 @@ public final class SharedContainerStore {
         let resolved: SharedContainerResolution
         // Only use App Group if both containerURL exists AND a real write probe succeeds (prevents EPERM on Ad-hoc builds).
         if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
-            let probeDir = groupURL.appendingPathComponent("Quick-Extensions", isDirectory: true)
+            let probeDir = groupURL.appendingPathComponent("QuickExtensions", isDirectory: true)
             if probeWritableDirectory(probeDir) {
                 resolved = .appGroup(groupURL)
             } else {
@@ -138,15 +138,15 @@ public final class SharedContainerStore {
 
     private func resolveApplicationSupportFallback() -> SharedContainerResolution {
         let appSupportRoot = Self.realUserHomeURL()
-            .appendingPathComponent("Library/Application Support/Quick-Extensions", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/QuickExtensions", isDirectory: true)
         if probeWritableDirectory(appSupportRoot) {
             return .applicationSupport(appSupportRoot)
         }
         return .unavailable(reason: "无法写入 \(appSupportRoot.path)")
     }
 
-    /// One-time non-destructive migration from legacy `FrostClick` data folder when upgrading
-    /// to `Quick-Extensions` (`settings.json`, custom `templates/`, and custom `icons/`).
+    /// One-time non-destructive migration from legacy `Quick-Extensions` or `FrostClick` data folders
+    /// when upgrading to `QuickExtensions` (`settings.json`, custom `templates/`, and custom `icons/`).
     @discardableResult
     public func migrateLegacyFrostClickDataIfNeeded(fromLegacyRoot explicitLegacyRoot: URL? = nil) -> Bool {
         guard let destRoot = try? containerDirectory(),
@@ -155,13 +155,24 @@ public final class SharedContainerStore {
             return false
         }
 
-        let legacyRoot = explicitLegacyRoot ?? Self.realUserHomeURL()
-            .appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true)
-        let legacySettings = legacyRoot.appendingPathComponent("settings.json", isDirectory: false)
+        let candidateLegacyRoots: [URL]
+        if let explicitLegacyRoot {
+            candidateLegacyRoots = [explicitLegacyRoot]
+        } else {
+            let home = Self.realUserHomeURL()
+            candidateLegacyRoots = [
+                home.appendingPathComponent("Library/Application Support/Quick-Extensions", isDirectory: true),
+                home.appendingPathComponent("Library/Application Support/FrostClick", isDirectory: true),
+            ]
+        }
+
         let fm = FileManager.default
-        guard fm.fileExists(atPath: legacySettings.path) else {
+        guard let legacyRoot = candidateLegacyRoots.first(where: {
+            fm.fileExists(atPath: $0.appendingPathComponent("settings.json", isDirectory: false).path)
+        }) else {
             return false
         }
+        let legacySettings = legacyRoot.appendingPathComponent("settings.json", isDirectory: false)
 
         do {
             try fm.copyItem(at: legacySettings, to: destSettings)
@@ -217,7 +228,7 @@ public final class SharedContainerStore {
     public func containerDirectory() throws -> URL {
         switch resolveContainer() {
         case let .appGroup(url):
-            let root = url.appendingPathComponent("Quick-Extensions", isDirectory: true)
+            let root = url.appendingPathComponent("QuickExtensions", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             return root
         case let .applicationSupport(root):

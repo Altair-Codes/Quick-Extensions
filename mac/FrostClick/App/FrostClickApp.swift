@@ -8,7 +8,7 @@ struct FrostClickApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("快捷扩展 · Quick-Extensions", id: "settings-main") {
+        Window("快捷扩展 · QuickExtensions", id: "settings-main") {
             MainSettingsView(state: appState, updateManager: updateManager)
                 .frame(width: 1080, height: 720)
                 .background(FixedWindowSizeEnforcer(size: CGSize(width: 1080, height: 720)))
@@ -24,13 +24,13 @@ struct FrostClickApp: App {
         .windowResizability(.contentSize)
         .handlesExternalEvents(matching: Set<String>())
 
-        Window("文件信息 · Quick-Extensions", id: "file-info") {
+        Window("文件信息 · QuickExtensions", id: "file-info") {
             FileInfoWindowView(items: appState.fileInfoItems)
         }
         .defaultSize(width: 520, height: 400)
         .handlesExternalEvents(matching: Set<String>())
 
-        Window("快捷动作 · Quick-Extensions", id: "quick-actions") {
+        Window("快捷动作 · QuickExtensions", id: "quick-actions") {
             QuickActionSheetView(state: appState)
         }
         .defaultSize(width: 640, height: 500)

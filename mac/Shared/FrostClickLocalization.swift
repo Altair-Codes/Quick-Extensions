@@ -49,7 +49,7 @@ public enum FrostClickLocalization {
     public static func brandName(for preference: LocalePreference = .zhHans) -> String {
         switch preference {
         case .en:
-            return "Quick-Extensions"
+            return "QuickExtensions"
         case .zhHans, .unknown:
             return "快捷扩展"
         }
@@ -76,7 +76,7 @@ public enum FrostClickLocalization {
                 convertToPrefix: "Convert to ",
                 convertImagePrefix: "Convert Image to ",
                 toolboxGroup: "File Toolbox",
-                openSettings: "Open Quick-Extensions Settings…",
+                openSettings: "Open QuickExtensions Settings…",
                 infoNamePrefix: "Name: ",
                 infoSizeFolder: "Size: Folder (Click below for stats)",
                 infoSizePrefix: "Size: ",

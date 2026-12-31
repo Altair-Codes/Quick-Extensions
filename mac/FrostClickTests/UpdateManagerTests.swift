@@ -37,24 +37,19 @@ final class UpdateManagerTests: XCTestCase {
         let json = Data("""
         {
           "schemaVersion": 1,
-          "appName": "Quick-Extensions",
+          "appName": "QuickExtensions",
           "bundleIdentifier": "com.altair.quickextensions",
-          "version": "0.6.0",
-          "build": 9,
-          "tag": "v0.6.0",
-          "publishedAt": "2026-12-18T08:00:00Z",
+          "version": "0.6.7",
+          "build": 16,
+          "tag": "v0.6.7",
+          "publishedAt": "2026-12-31T08:00:00Z",
           "minimumMacOS": "14.0",
           "releaseNotes": "新增特性",
-          "releaseUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/tag/v0.6.0",
+          "releaseUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/tag/v0.6.7",
           "assets": {
-            "arm64": {
-              "zipUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/Quick-Extensions-0.6.0-macos-arm64.zip",
-              "dmgUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/Quick-Extensions-0.6.0-macos-arm64.dmg",
-              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-              "sizeBytes": 123456
-            },
             "universal": {
-              "zipUrl": "https://objects.githubusercontent.com/quick-extensions/Quick-Extensions-0.6.0-universal.zip",
+              "zipUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.7/QuickExtensions-0.6.7-universal.zip",
+              "dmgUrl": "https://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.7/QuickExtensions-0.6.7-universal.dmg",
               "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
               "sizeBytes": 234567
             }
@@ -63,17 +58,17 @@ final class UpdateManagerTests: XCTestCase {
         """.utf8)
 
         let manifest = try JSONDecoder().decode(UpdateManifestDTO.self, from: json)
-        XCTAssertEqual(manifest.selectAsset(forArchitecture: "arm64")?.sizeBytes, 123456)
+        XCTAssertEqual(manifest.selectAsset(forArchitecture: "arm64")?.sizeBytes, 234567)
         XCTAssertEqual(manifest.selectAsset(forArchitecture: "x86_64")?.sizeBytes, 234567)
 
         XCTAssertTrue(UpdateSecurityValidator.validateDownloadURL(
-            URL(string: manifest.assets["arm64"]!.zipUrl)!
-        ))
-        XCTAssertTrue(UpdateSecurityValidator.validateDownloadURL(
             URL(string: manifest.assets["universal"]!.zipUrl)!
         ))
+        XCTAssertTrue(UpdateSecurityValidator.validateDownloadURL(
+            URL(string: manifest.assets["universal"]!.dmgUrl!)!
+        ))
         XCTAssertFalse(UpdateSecurityValidator.validateDownloadURL(
-            URL(string: "http://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.0/a.zip")!
+            URL(string: "http://github.com/Altair-Codes/Quick-Extensions/releases/download/v0.6.7/a.zip")!
         ))
         XCTAssertFalse(UpdateSecurityValidator.validateDownloadURL(
             URL(string: "https://evil-mirror.example.com/a.zip")!

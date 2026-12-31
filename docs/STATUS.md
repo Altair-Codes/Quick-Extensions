@@ -126,9 +126,11 @@
 
 - **修复侧边栏被系统压缩换行**：[MainSettingsView.swift](file:///Users/songh/Documents/personal-project-folder/quick-extensions/mac/FrostClick/Views/MainSettingsView.swift) 将主窗口容器由 `NavigationSplitView` 调整为固定左侧 `184 pt` 的确定性两栏 `HStack` + `Divider()` 布局，并为菜单标题、底部状态文案与版本号补充 `.lineLimit(1)` 与 `.fixedSize(horizontal: true, vertical: false)`，避免 macOS 新系统下导航文字折行。
 
-## 新增交付：v0.6.7 Bundle ID 重命名为 `com.altair.quickextensions`
+## 新增交付：v0.6.8 标识、双语显示名与 Universal 通用架构全面规范化
 
-- **标识符统一**：将宿主 App Bundle ID 从 `com.quickextensions.app` 调整为 `com.altair.quickextensions`（扩展 `com.altair.quickextensions.FinderSync`、测试 `com.altair.quickextensions.Tests`、App Group `group.com.altair.quickextensions`、URL Type `com.altair.quickextensions.handoff`、分布式通知与队列标签 `com.altair.quickextensions.*` 以及 `scripts/package-macos.sh` 更新清单），同步更新项目文档与卸载清理脚本。
+- **核心标识统一**：磁盘产物与 `PRODUCT_NAME` / `CFBundleName` 统一去连字符为 `QuickExtensions.app`；主 Bundle ID 为 `com.altair.quickextensions`，子目标全部统一为全小写 `com.altair.quickextensions.findersync` 与 `com.altair.quickextensions.tests`；数据目录升级为 `~/Library/Application Support/QuickExtensions` 并保留对旧版 `Quick-Extensions` / `FrostClick` 目录的一次性无损自动迁移。
+- **macOS 原生双语显示名**：宿主与 Finder 扩展 `Info.plist` 均启用 `LSHasLocalizedDisplayName = true`，配置 `zh-Hans.lproj/InfoPlist.strings`（`快捷扩展`）与 `en.lproj/InfoPlist.strings`（`QuickExtensions`）。
+- **单一 Universal 通用单包**：移除打包脚本拆分 `arm64`/`x86_64` 逻辑，Release 固定构建 `arm64 + x86_64` 通用包（`QuickExtensions-<version>-universal.dmg` / `.zip`），并内置递归全量 Mach-O `lipo -archs` 校验门禁。
 
 ### 未测场景与下一步
 

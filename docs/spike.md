@@ -63,4 +63,4 @@
    - `FROSTCLICK_HOST_ENTITLEMENTS = FrostClick/FrostClick.AppGroup.entitlements`
    - `FROSTCLICK_FINDER_ENTITLEMENTS = FrostClickFinder/FrostClickFinder.AppGroup.entitlements`
 4. 重新构建：`xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'platform=macOS' -configuration Debug -derivedDataPath build/DerivedData build`
-5. 在系统设置「登录项与扩展 → Finder 扩展」启用 **快捷扩展（Quick-Extensions）** 后按第 2/3 节表格逐项点测。
+5. 在系统设置「登录项与扩展 → Finder 扩展」启用 **快捷扩展（QuickExtensions）** 后按第 2/3 节表格逐项点测。

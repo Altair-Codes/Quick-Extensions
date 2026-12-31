@@ -45,7 +45,7 @@ struct MenuBarPanelView: View {
             HStack {
                 Image(systemName: "cursorarrow.click.2")
                     .foregroundStyle(.cyan)
-                Text("快捷扩展 · Quick-Extensions")
+                Text("快捷扩展 · QuickExtensions")
                     .font(.headline)
                 Spacer()
                 Text("v\(updateManager.currentVersion)")

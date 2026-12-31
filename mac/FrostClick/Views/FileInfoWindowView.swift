@@ -3,13 +3,14 @@ import SwiftUI
 
 struct FileInfoWindowView: View {
     let items: [FileInfoItemDetails]
+    @Environment(\.quickSuiteTokens) private var tokens
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 if items.isEmpty {
                     Text("暂无文件信息")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tokens.secondaryText)
                         .padding(20)
                 } else {
                     ForEach(items) { item in
@@ -21,61 +22,66 @@ struct FileInfoWindowView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name)
                                         .font(.headline)
+                                        .foregroundStyle(tokens.text)
                                     Text(item.typeDescription)
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(tokens.secondaryText)
                                 }
                                 Spacer()
                                 Button("拷贝路径") {
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(item.path, forType: .string)
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(FrostSecondaryPillButtonStyle())
                                 .controlSize(.small)
                             }
 
-                            Divider()
+                            Rectangle().fill(tokens.divider).frame(height: 1)
 
                             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                                 GridRow {
-                                    Text("大小").foregroundStyle(.secondary)
+                                    Text("大小").foregroundStyle(tokens.secondaryText)
                                     Text("\(ByteCountFormatter.string(fromByteCount: Int64(item.byteSize), countStyle: .file))（\(item.byteSize) 字节）")
+                                        .monospacedDigit()
                                         .textSelection(.enabled)
                                 }
                                 if let count = item.itemCount {
                                     GridRow {
-                                        Text("包含项目").foregroundStyle(.secondary)
+                                        Text("包含项目").foregroundStyle(tokens.secondaryText)
                                         Text("\(count) 项")
+                                            .monospacedDigit()
                                     }
                                 }
                                 GridRow {
-                                    Text("权限").foregroundStyle(.secondary)
-                                    Text(item.posixPermissions).font(.caption.monospaced())
+                                    Text("权限").foregroundStyle(tokens.secondaryText)
+                                    Text(item.posixPermissions).font(.caption.monospaced().monospacedDigit())
                                 }
                                 if let created = item.createdAt {
                                     GridRow {
-                                        Text("创建时间").foregroundStyle(.secondary)
+                                        Text("创建时间").foregroundStyle(tokens.secondaryText)
                                         Text(created.formatted(date: .abbreviated, time: .standard))
+                                            .monospacedDigit()
                                     }
                                 }
                                 if let modified = item.modifiedAt {
                                     GridRow {
-                                        Text("修改时间").foregroundStyle(.secondary)
+                                        Text("修改时间").foregroundStyle(tokens.secondaryText)
                                         Text(modified.formatted(date: .abbreviated, time: .standard))
+                                            .monospacedDigit()
                                     }
                                 }
                                 GridRow {
-                                    Text("位置").foregroundStyle(.secondary)
+                                    Text("位置").foregroundStyle(tokens.secondaryText)
                                     Text(item.path)
                                         .font(.caption.monospaced())
                                         .textSelection(.enabled)
                                 }
                                 if let md5 = item.md5 {
                                     GridRow {
-                                        Text("MD5").foregroundStyle(.secondary)
+                                        Text("MD5").foregroundStyle(tokens.secondaryText)
                                         HStack(spacing: 8) {
                                             Text(md5)
-                                                .font(.caption.monospaced())
+                                                .font(.caption.monospaced().monospacedDigit())
                                                 .textSelection(.enabled)
                                             Button("复制") {
                                                 NSPasteboard.general.clearContents()
@@ -83,15 +89,16 @@ struct FileInfoWindowView: View {
                                             }
                                             .buttonStyle(.borderless)
                                             .font(.caption)
+                                            .foregroundStyle(tokens.accent)
                                         }
                                     }
                                 }
                                 if let sha256 = item.sha256 {
                                     GridRow {
-                                        Text("SHA-256").foregroundStyle(.secondary)
+                                        Text("SHA-256").foregroundStyle(tokens.secondaryText)
                                         HStack(spacing: 8) {
                                             Text(sha256)
-                                                .font(.caption.monospaced())
+                                                .font(.caption.monospaced().monospacedDigit())
                                                 .textSelection(.enabled)
                                             Button("复制") {
                                                 NSPasteboard.general.clearContents()
@@ -99,6 +106,7 @@ struct FileInfoWindowView: View {
                                             }
                                             .buttonStyle(.borderless)
                                             .font(.caption)
+                                            .foregroundStyle(tokens.accent)
                                         }
                                     }
                                 }
@@ -106,7 +114,7 @@ struct FileInfoWindowView: View {
                             .font(.callout)
                         }
                         .padding(16)
-                        .frostGlassCard()
+                        .frostGlassCard(cornerRadius: QuickRadii.panel)
                     }
                 }
             }
@@ -114,6 +122,7 @@ struct FileInfoWindowView: View {
         }
         .scrollIndicators(.hidden)
         .frame(minWidth: 480, minHeight: 340)
+        .background(tokens.canvas)
         .hideMacOSScrollBars(trigger: items.count)
     }
 }

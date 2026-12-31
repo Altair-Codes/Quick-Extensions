@@ -16,6 +16,9 @@ public enum FrostClickConstants {
     public static let quickZipReleasesURL = "https://github.com/Altair-Codes/Quick-Zip/releases"
     public static let quickZipHandoffRequestedNotification = Notification.Name("com.altair.quickzip.handoffRequested")
 
+    public static let quickNoteBundleIdentifier = "com.altair.quicknote"
+    public static let quickNoteReleasesURL = "https://github.com/Altair-Codes/Quick-Note/releases"
+
     public static let configUpdatedNotification = Notification.Name("com.altair.quickextensions.configUpdated")
     public static let handoffRequestedNotification = Notification.Name("com.altair.quickextensions.handoffRequested")
 
@@ -186,5 +189,52 @@ public enum QuickZipLinkageHelper {
         components.host = FrostClickConstants.quickZipHandoffHost
         components.queryItems = [URLQueryItem(name: "id", value: requestId)]
         return components.url ?? URL(string: "quickzip://handoff?id=\(requestId)")!
+    }
+}
+
+/// Shared QuickNote (`com.altair.quicknote`) presence detection helper.
+/// Safe to call from both the host app and the sandboxed Finder Sync extension.
+public enum QuickNoteLinkageHelper {
+    /// Detects whether QuickNote (`com.altair.quicknote`) is installed on this Mac.
+    public static func locateQuickNoteAppURL(
+        customPath: String? = nil,
+        standardPaths: [String]? = nil,
+        allowWorkspaceLookup: Bool = true
+    ) -> URL? {
+        let fm = FileManager.default
+        if let customPath, !customPath.isEmpty, fm.fileExists(atPath: customPath) {
+            let candidate = URL(fileURLWithPath: customPath, isDirectory: true)
+            if verifyBundleIdentifier(candidate) {
+                return candidate
+            }
+        }
+
+        let candidates = standardPaths ?? [
+            "/Applications/QuickNote.app",
+            SharedContainerStore.realUserHomeURL().appendingPathComponent("Applications/QuickNote.app").path,
+        ]
+        for path in candidates where fm.fileExists(atPath: path) {
+            let candidate = URL(fileURLWithPath: path, isDirectory: true)
+            if verifyBundleIdentifier(candidate) {
+                return candidate
+            }
+        }
+
+        if allowWorkspaceLookup,
+           let wsURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: FrostClickConstants.quickNoteBundleIdentifier),
+           !wsURL.path.contains("/.Trash/"),
+           fm.fileExists(atPath: wsURL.path),
+           verifyBundleIdentifier(wsURL) {
+            return wsURL
+        }
+        return nil
+    }
+
+    private static func verifyBundleIdentifier(_ appURL: URL) -> Bool {
+        guard let bundle = Bundle(url: appURL),
+              let bid = bundle.bundleIdentifier else {
+            return false
+        }
+        return bid == FrostClickConstants.quickNoteBundleIdentifier
     }
 }

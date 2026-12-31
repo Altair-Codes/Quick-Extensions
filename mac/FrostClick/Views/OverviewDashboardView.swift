@@ -5,6 +5,8 @@ struct OverviewDashboardView: View {
     @Bindable var updateManager: AppUpdateManager
     @AppStorage("frostclick.onboardingDismissed") private var onboardingDismissed: Bool = false
 
+    @Environment(\.quickSuiteTokens) private var tokens
+
     private let columns = [
         GridItem(.flexible(minimum: 340), spacing: 14, alignment: .top),
         GridItem(.flexible(minimum: 340), spacing: 14, alignment: .top),
@@ -16,6 +18,7 @@ struct OverviewDashboardView: View {
                 HStack(alignment: .center, spacing: 12) {
                     Text("概览")
                         .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(tokens.text)
                     Spacer()
                     visibilityQuickCapsule
                     StatusPill(
@@ -39,7 +42,8 @@ struct OverviewDashboardView: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 18)
+            .padding(.top, 10)
+            .padding(.bottom, 22)
         }
         .scrollIndicators(.hidden)
     }
@@ -59,11 +63,8 @@ struct OverviewDashboardView: View {
         .toggleStyle(.switch)
         .controlSize(.mini)
         .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .background(Color.primary.opacity(0.05), in: Capsule())
-        .overlay(
-            Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
-        )
+        .frame(height: 30)
+        .quickGlassCapsule()
     }
 
     private var osPlatformBadgeText: String {
@@ -93,7 +94,7 @@ struct OverviewDashboardView: View {
                     .font(.subheadline.weight(.medium))
                 Text(containerSummaryText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
                     .lineLimit(2)
             }
 
@@ -121,7 +122,7 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var templatesSummaryCard: some View {
@@ -142,7 +143,7 @@ struct OverviewDashboardView: View {
                     .lineLimit(2)
                 Text("Rust 独占防覆盖创建 · 自动顺延命名（未命名.md → 未命名 2.md）")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
             }
 
             Spacer(minLength: 0)
@@ -165,7 +166,7 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var foldersSummaryCard: some View {
@@ -186,9 +187,10 @@ struct OverviewDashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("常用目录 \(favCount) 个 · 发送目标 \(sendCount) 个")
                     .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
                 Text("支持在 Finder 右键直达目录，或一键移动 / 复制文件到指定文件夹。")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
             }
 
             Spacer(minLength: 0)
@@ -211,19 +213,26 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var toolboxSummaryCard: some View {
         let activeTools = state.settings.toolbox.items.filter(\.enabled)
         let activeApps = activeTools.filter { $0.kind == .openApp }.prefix(3).map(\.displayName)
         let quickZipEnabled = activeTools.contains { $0.kind == .quickZipArchive }
+        let quickNoteEnabled = activeTools.contains { $0.kind == .quickNoteEditor }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("右键动作与 IDE", systemImage: "wrench.and.screwdriver")
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
+                if quickNoteEnabled {
+                    StatusPill(
+                        text: state.quickNoteInstalled ? "已联动 QuickNote" : "QuickNote 未安装",
+                        tone: state.quickNoteInstalled ? .green : .orange
+                    )
+                }
                 if quickZipEnabled {
                     StatusPill(
                         text: state.quickZipInstalled ? "已联动 QuickZip" : "QuickZip 未安装",
@@ -237,9 +246,9 @@ struct OverviewDashboardView: View {
                 Text(activeApps.isEmpty ? "已配置终端与文件工具箱" : activeApps.joined(separator: " · "))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Text("含快捷压缩联动、拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
+                Text("含快捷笔记与快捷压缩联动、拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
             }
 
             Spacer(minLength: 0)
@@ -262,7 +271,7 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var iconWorkshopCard: some View {
@@ -308,7 +317,7 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var runtimeAndUpdateCard: some View {
@@ -336,9 +345,11 @@ struct OverviewDashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("无轮询定时器 · 空闲 0% CPU · 当前版本 v\(updateManager.currentVersion)")
                     .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
                 Text(updateStatusLine)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .foregroundStyle(tokens.secondaryText)
                     .lineLimit(2)
             }
 
@@ -367,7 +378,7 @@ struct OverviewDashboardView: View {
         }
         .padding(16)
         .frame(minHeight: 156)
-        .frostGlassCard()
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private var containerSummaryText: String {
@@ -406,13 +417,13 @@ struct OverviewDashboardView: View {
         HStack(spacing: 14) {
             Image(systemName: "sparkles")
                 .font(.title2)
-                .foregroundStyle(.cyan)
+                .foregroundStyle(tokens.accent)
             VStack(alignment: .leading, spacing: 3) {
                 Text("快速上手 3 步")
                     .font(.subheadline.weight(.semibold))
                 Text("1. 打开系统扩展并勾选「快捷扩展」  ·  2. 在「右键动作 / 新建模板」按需启用工具  ·  3. 前往 Finder 任意目录或文件右键体验。")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
             }
             Spacer()
             if state.extensionEnabled != true {
@@ -428,6 +439,6 @@ struct OverviewDashboardView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .frostGlassCard(cornerRadius: 14)
+        .frostGlassCard(cornerRadius: QuickRadii.shell)
     }
 }

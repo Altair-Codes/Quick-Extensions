@@ -12,6 +12,7 @@ struct MenuPreviewSheetView: View {
 
     let settings: FrostClickSettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.quickSuiteTokens) private var tokens
     @State private var scene: PreviewScene = .singleFile
     @State private var compactPreviewOverride: Bool = false
 
@@ -46,9 +47,10 @@ struct MenuPreviewSheetView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("右键菜单实时预览")
                         .font(.title3.weight(.bold))
+                        .foregroundStyle(tokens.text)
                     Text("仅预览快捷扩展提供的菜单层级（不执行任何磁盘操作，系统菜单由 Finder 决定位置）。")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tokens.secondaryText)
                 }
                 Spacer()
                 Button("关闭") { dismiss() }
@@ -56,14 +58,11 @@ struct MenuPreviewSheetView: View {
             }
 
             HStack {
-                Picker("预览场景", selection: $scene) {
-                    ForEach(PreviewScene.allCases) { item in
-                        Text(item.rawValue).tag(item)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .fixedSize()
+                QuickSpringSegmentedPicker(
+                    options: PreviewScene.allCases,
+                    selection: $scene,
+                    title: { $0.rawValue }
+                )
 
                 Spacer()
 
@@ -89,12 +88,13 @@ struct MenuPreviewSheetView: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frostGlassCard(cornerRadius: 12)
+                .quickGlassCard(tier: .panel, cornerRadius: QuickRadii.panel, expandsWidth: true)
             }
             .scrollIndicators(.hidden)
         }
         .padding(20)
         .frame(width: 540, height: 520)
+        .background(tokens.canvas)
         .hideMacOSScrollBars(trigger: scene)
         .onAppear {
             compactPreviewOverride = settings.general.compactAllIntoSubmenu
@@ -103,22 +103,23 @@ struct MenuPreviewSheetView: View {
 
     private func previewRow(node: PreviewNode, depth: Int) -> AnyView {
         if node.isSeparator {
-            return AnyView(Divider().padding(.vertical, 4).padding(.leading, CGFloat(depth) * 18))
+            return AnyView(Rectangle().fill(tokens.divider).frame(height: 1).padding(.vertical, 4).padding(.leading, CGFloat(depth) * 18))
         }
         return AnyView(
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Image(systemName: node.symbol)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.cyan)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(tokens.accent)
                         .frame(width: 16)
                     Text(node.title)
                         .font(.callout)
+                        .foregroundStyle(tokens.text)
                     Spacer()
                     if !node.children.isEmpty {
                         Text("› (\(node.children.count))")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .font(.caption.monospaced().monospacedDigit())
+                            .foregroundStyle(tokens.secondaryText)
                     }
                 }
                 .padding(.vertical, 3)
@@ -132,7 +133,8 @@ struct MenuPreviewSheetView: View {
                     if node.children.count > 8 {
                         Text("… 另有 \(node.children.count - 8) 项")
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                            .foregroundStyle(tokens.tertiaryText)
                             .padding(.leading, CGFloat(depth + 1) * 18 + 32)
                     }
                 }
@@ -196,6 +198,11 @@ struct MenuPreviewSheetView: View {
                     children: settings.sendTo.destinations.map { PreviewNode(title: $0.displayName, symbol: "folder") }
                 ))
             }
+            if let qnAction = settings.toolbox.items.first(where: { $0.enabled && $0.kind == .quickNoteEditor }),
+               QuickNoteLinkageHelper.locateQuickNoteAppURL(customPath: qnAction.appPath) != nil {
+                nodes.append(PreviewNode(title: strings.quickNoteOpen, symbol: "square.and.pencil"))
+            }
+
             if let qzAction = settings.toolbox.items.first(where: { $0.enabled && $0.kind == .quickZipArchive }) {
                 let installed = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: qzAction.appPath) != nil
                 if !installed {

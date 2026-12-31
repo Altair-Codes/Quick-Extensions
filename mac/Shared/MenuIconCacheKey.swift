@@ -88,6 +88,7 @@ public struct MenuSymbolSpec: Hashable, Sendable {
     public static let quickZipExtract = MenuSymbolSpec("arrow.up.bin.fill", tintHex: "#34C759")
     public static let quickZipBrowse = MenuSymbolSpec("eye.fill", tintHex: "#0EA5E9")
     public static let quickZipDownload = MenuSymbolSpec("arrow.down.circle.fill", tintHex: "#FF9500")
+    public static let quickNoteOpen = MenuSymbolSpec("square.and.pencil", tintHex: "#007AFF")
     public static let toolboxGroup = MenuSymbolSpec("square.grid.2x2.fill", tintHex: "#AF52DE")
     public static let pasteCut = MenuSymbolSpec("doc.on.clipboard.fill", tintHex: "#FF9500")
     public static let openSettings = MenuSymbolSpec("gearshape.fill", tintHex: "#007AFF")
@@ -97,6 +98,7 @@ public struct MenuSymbolSpec: Hashable, Sendable {
     public static func forToolboxKind(_ kind: ToolboxActionKind) -> MenuSymbolSpec {
         switch kind {
         case .openApp: return MenuSymbolSpec("app.dashed", tintHex: "#007AFF")
+        case .quickNoteEditor: return .quickNoteOpen
         case .quickZipArchive: return .quickZipGroup
         case .copyPath: return MenuSymbolSpec("link", tintHex: "#30B0C7")
         case .copyFilename: return MenuSymbolSpec("doc.on.clipboard", tintHex: "#007AFF")
@@ -122,10 +124,11 @@ public struct MenuSymbolSpec: Hashable, Sendable {
             .newFileGroup, .moveToGroup, .copyToGroup, .favoritesGroup,
             .folderIconGroup, .resetFolderIcon, .convertImageGroup,
             .quickZipGroup, .quickZipCompress, .quickZipExtract, .quickZipBrowse, .quickZipDownload,
+            .quickNoteOpen,
             .toolboxGroup, .pasteCut, .openSettings, .infoDetail, .infoCopyField,
         ]
         let allKinds: [ToolboxActionKind] = [
-            .openApp, .quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo,
+            .openApp, .quickNoteEditor, .quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo,
             .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop,
             .sendAliasToDesktop, .setWallpaper, .printFile, .convertImage,
             .grantWritePermission, .toggleHidden, .permanentDelete,

@@ -287,6 +287,7 @@ public struct FolderIconSettings: Codable, Equatable, Sendable {
 
 public enum ToolboxActionKind: String, Codable, Equatable, Sendable {
     case openApp
+    case quickNoteEditor
     case quickZipArchive
     case copyPath
     case copyFilename
@@ -375,7 +376,7 @@ public struct ToolboxSettings: Codable, Equatable, Sendable {
 }
 
 public struct FrostClickSettings: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion: UInt32 = 5
+    public static let currentSchemaVersion: UInt32 = 6
 
     public var schemaVersion: UInt32
     public var revision: UInt64
@@ -565,6 +566,7 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
         }
 
         items.append(contentsOf: [
+            ToolboxActionItem(id: "tool.quicknote", kind: .quickNoteEditor, enabled: true, displayName: "用快捷笔记打开"),
             ToolboxActionItem(id: "tool.quickzip", kind: .quickZipArchive, enabled: true, displayName: "快捷压缩 / 解压"),
             ToolboxActionItem(id: "tool.copyPath", kind: .copyPath, enabled: true, displayName: "拷贝路径"),
             ToolboxActionItem(id: "tool.copyName", kind: .copyFilename, enabled: true, displayName: "拷贝文件（夹）名称"),
@@ -647,6 +649,18 @@ public struct FrostClickSettings: Codable, Equatable, Sendable {
                 )
                 let insertIdx = copy.toolbox.items.lastIndex(where: { $0.kind == .openApp }).map { $0 + 1 } ?? 0
                 copy.toolbox.items.insert(quickZipItem, at: min(insertIdx, copy.toolbox.items.count))
+            }
+        }
+        if schemaVersion < 6 {
+            if !copy.toolbox.items.contains(where: { $0.kind == .quickNoteEditor }) {
+                let quickNoteItem = ToolboxActionItem(
+                    id: "tool.quicknote",
+                    kind: .quickNoteEditor,
+                    enabled: true,
+                    displayName: "用快捷笔记打开"
+                )
+                let insertIdx = copy.toolbox.items.lastIndex(where: { $0.kind == .openApp }).map { $0 + 1 } ?? 0
+                copy.toolbox.items.insert(quickNoteItem, at: min(insertIdx, copy.toolbox.items.count))
             }
         }
         copy.schemaVersion = Self.currentSchemaVersion
@@ -739,6 +753,8 @@ public enum ExtensionCommandKind: String, Codable, Equatable, Sendable {
     case quickZipExtractToFolder
     case quickZipBrowse
     case quickZipInstallPrompt
+    case quickNoteOpen
+    case quickNoteInstallPrompt
     case openSettings
 }
 

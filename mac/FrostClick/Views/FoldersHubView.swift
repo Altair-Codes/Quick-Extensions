@@ -3,12 +3,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct FoldersHubView: View {
-    enum Tab: String, CaseIterable {
+    enum Tab: String, CaseIterable, Identifiable {
         case favorites = "常用目录"
         case sendTo = "发送文件到…"
+
+        var id: String { rawValue }
     }
 
     @Bindable var state: FrostClickAppState
+    @Environment(\.quickSuiteTokens) private var tokens
+
     @State private var activeTab: Tab = .favorites
     @State private var selectedID: String?
     @State private var editingID: String?
@@ -20,19 +24,17 @@ struct FoldersHubView: View {
             HStack(alignment: .center) {
                 Text("目录直达")
                     .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(tokens.text)
                     .lineLimit(1)
                     .fixedSize()
                 Spacer()
-                Picker("模式", selection: $activeTab) {
-                    ForEach(Tab.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .fixedSize()
+                QuickSpringSegmentedPicker(
+                    options: Tab.allCases,
+                    selection: $activeTab,
+                    title: { $0.rawValue }
+                )
             }
-            .padding(.top, 18)
+            .padding(.top, 10)
 
             if activeTab == .favorites {
                 favoritesSection
@@ -56,11 +58,11 @@ struct FoldersHubView: View {
                     Text("显示名称（双击编辑 / 拖动排序）").frame(width: 195, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.favorites.items) { $fav in
@@ -78,16 +80,17 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedFolders(providers, toFavorites: true)
                 }
             }
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+                RoundedRectangle(cornerRadius: QuickRadii.panel, style: .continuous)
+                    .strokeBorder(tokens.accent.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
             )
-            .frostGlassCard()
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
 
             HStack(spacing: 8) {
                 Button("添加目录…") {
@@ -148,7 +151,7 @@ struct FoldersHubView: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .padding(14)
-            .frostGlassCard(cornerRadius: 12)
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
         }
     }
 
@@ -163,11 +166,11 @@ struct FoldersHubView: View {
                     Text("显示名称（双击编辑 / 拖动排序）").frame(width: 195, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.sendTo.destinations) { $dest in
@@ -185,16 +188,17 @@ struct FoldersHubView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedFolders(providers, toFavorites: false)
                 }
             }
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+                RoundedRectangle(cornerRadius: QuickRadii.panel, style: .continuous)
+                    .strokeBorder(tokens.accent.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
             )
-            .frostGlassCard()
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
 
             HStack(spacing: 8) {
                 Button("添加目标…") {
@@ -248,7 +252,7 @@ struct FoldersHubView: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .padding(14)
-            .frostGlassCard(cornerRadius: 12)
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
         }
     }
 
@@ -262,7 +266,7 @@ struct FoldersHubView: View {
 
             Text(item.wrappedValue.path)
                 .font(.callout.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -299,6 +303,7 @@ struct FoldersHubView: View {
             }
         }
         .padding(.vertical, 3)
+        .listRowBackground(Color.clear)
         .tag(item.wrappedValue.id)
     }
 

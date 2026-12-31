@@ -2,6 +2,9 @@ import SwiftUI
 
 struct NewFileSettingsView: View {
     @Bindable var state: FrostClickAppState
+    @Environment(QuickSuiteThemeStore.self) private var themeStore
+    @Environment(\.quickSuiteTokens) private var tokens
+
     @State private var selectedID: String?
     @State private var editingID: String?
     @State private var editingName: String = ""
@@ -12,6 +15,7 @@ struct NewFileSettingsView: View {
             HStack(spacing: 10) {
                 Text("新建模板")
                     .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(tokens.text)
                 Spacer()
                 Button("新建文本模板…") {
                     sheetTemplate = NewFileTemplateItem(
@@ -31,7 +35,7 @@ struct NewFileSettingsView: View {
                 }
                 .buttonStyle(FrostPrimaryPillButtonStyle())
             }
-            .padding(.top, 18)
+            .padding(.top, 10)
 
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
@@ -43,11 +47,11 @@ struct NewFileSettingsView: View {
                     Text("置顶主菜单").frame(width: 72, alignment: .center)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.newFile.templates) { $tpl in
@@ -89,7 +93,7 @@ struct NewFileSettingsView: View {
 
                             Text(tpl.suffix.isEmpty ? "—" : tpl.suffix)
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(tokens.secondaryText)
                                 .frame(width: 66, alignment: .leading)
 
                             Toggle("", isOn: Binding(
@@ -102,6 +106,7 @@ struct NewFileSettingsView: View {
                             .frame(width: 72, alignment: .center)
                         }
                         .padding(.vertical, 3)
+                        .listRowBackground(Color.clear)
                         .tag(tpl.id)
                     }
                     .onMove { indices, newOffset in
@@ -110,9 +115,10 @@ struct NewFileSettingsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
             }
-            .frostGlassCard()
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
 
             HStack(spacing: 10) {
                 Button("上移") { moveSelected(offset: -1) }
@@ -166,13 +172,16 @@ struct NewFileSettingsView: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .padding(14)
-            .frostGlassCard(cornerRadius: 12)
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
         .sheet(item: $sheetTemplate) { draft in
-            TemplateEditorSheet(draft: draft) { saved in
-                state.upsertCustomTextTemplate(saved)
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                TemplateEditorSheet(draft: draft) { saved in
+                    state.upsertCustomTextTemplate(saved)
+                }
+                .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
             }
         }
     }
@@ -217,25 +226,27 @@ private struct TemplateEditorSheet: View {
     @State var draft: NewFileTemplateItem
     let onSave: (NewFileTemplateItem) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.quickSuiteTokens) private var tokens
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("编辑文本模板")
                 .font(.title3.weight(.bold))
+                .foregroundStyle(tokens.text)
 
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
                 GridRow {
-                    Text("菜单显示名").foregroundStyle(.secondary)
+                    Text("菜单显示名").foregroundStyle(tokens.secondaryText)
                     TextField("例如：Java / README", text: $draft.name)
                         .textFieldStyle(.roundedBorder)
                 }
                 GridRow {
-                    Text("默认文件名").foregroundStyle(.secondary)
+                    Text("默认文件名").foregroundStyle(tokens.secondaryText)
                     TextField("例如：Main 或 .gitignore", text: $draft.defaultStem)
                         .textFieldStyle(.roundedBorder)
                 }
                 GridRow {
-                    Text("扩展名后缀").foregroundStyle(.secondary)
+                    Text("扩展名后缀").foregroundStyle(tokens.secondaryText)
                     TextField("留空表示无后缀（如 Dockerfile）", text: $draft.suffix)
                         .textFieldStyle(.roundedBorder)
                 }
@@ -247,14 +258,18 @@ private struct TemplateEditorSheet: View {
 
             Text("初始文本内容")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
 
             TextEditor(text: $draft.body)
                 .font(.system(.callout, design: .monospaced))
+                .scrollContentBackground(.hidden)
                 .frame(height: 170)
                 .padding(6)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+                .background(tokens.surface, in: RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                        .strokeBorder(tokens.glassBorder, lineWidth: 1)
+                )
 
             HStack {
                 Spacer()
@@ -276,5 +291,6 @@ private struct TemplateEditorSheet: View {
         }
         .padding(20)
         .frame(width: 480)
+        .background(tokens.canvas)
     }
 }

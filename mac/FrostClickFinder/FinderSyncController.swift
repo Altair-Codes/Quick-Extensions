@@ -176,6 +176,7 @@ final class FinderSyncController: FIFinderSync {
         switch scene {
         case let .containerEmpty(container):
             appendOpenApps(to: &topItems, targetPaths: [container.path], containerPath: container.path, forFile: false, strings: strings)
+            appendQuickNoteItem(to: &topItems, targetPaths: [container.path], containerPath: container.path, strings: strings)
             appendNewFileItems(to: &topItems, containerPath: container.path, strings: strings)
             appendPasteCutIfAvailable(
                 to: &topItems,
@@ -197,6 +198,7 @@ final class FinderSyncController: FIFinderSync {
 
         case let .singleFolder(folder, parent):
             appendOpenApps(to: &topItems, targetPaths: [folder.path], containerPath: folder.path, forFile: false, strings: strings)
+            appendQuickNoteItem(to: &topItems, targetPaths: [folder.path], containerPath: parent.path, strings: strings)
             appendNewFileItems(to: &topItems, containerPath: folder.path, strings: strings)
             appendPasteCutIfAvailable(
                 to: &topItems,
@@ -226,6 +228,7 @@ final class FinderSyncController: FIFinderSync {
         case let .singleFile(file, parent):
             let isImage = isImageFile(file)
             appendOpenApps(to: &topItems, targetPaths: [file.path], containerPath: parent.path, forFile: true, strings: strings)
+            appendQuickNoteItem(to: &topItems, targetPaths: [file.path], containerPath: parent.path, strings: strings)
             appendNewFileItems(to: &topItems, containerPath: parent.path, strings: strings)
             appendPasteCutIfAvailable(
                 to: &topItems,
@@ -263,6 +266,7 @@ final class FinderSyncController: FIFinderSync {
         case let .multiSelect(items, allFolders, allImages):
             let paths = items.map(\.path)
             let parent = items.first?.deletingLastPathComponent().path
+            appendQuickNoteItem(to: &topItems, targetPaths: paths, containerPath: parent, strings: strings)
             appendSendToItems(to: &topItems, targetPaths: paths, strings: strings)
             appendQuickZipItems(to: &topItems, targetPaths: paths, containerPath: parent, strings: strings)
             appendFavorites(to: &topItems, strings: strings)
@@ -613,6 +617,37 @@ final class FinderSyncController: FIFinderSync {
         }
     }
 
+    private func appendQuickNoteItem(
+        to items: inout [NSMenuItem],
+        targetPaths: [String],
+        containerPath: String?,
+        strings: MenuStrings
+    ) {
+        guard !targetPaths.isEmpty,
+              let action = settings.toolbox.items.first(where: { $0.enabled && $0.kind == .quickNoteEditor }) else {
+            return
+        }
+
+        // 仅当检测到本机已安装 QuickNote.app 时才在 Finder 右键菜单展示，避免未安装时出现无效入口
+        guard QuickNoteLinkageHelper.locateQuickNoteAppURL(customPath: action.appPath) != nil else {
+            return
+        }
+
+        let trimmed = action.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = (trimmed.isEmpty || trimmed == "用快捷笔记打开") ? strings.quickNoteOpen : trimmed
+        let icon = settings.toolbox.showIcons ? iconLoader.symbolIcon(.quickNoteOpen, from: cachedMenuIconsDir) : nil
+        items.append(makeItem(
+            title: title,
+            icon: icon,
+            payload: CapturedCommandPayload(
+                commandKind: .quickNoteOpen,
+                payloadId: action.id,
+                targetPaths: targetPaths,
+                containerPath: containerPath
+            )
+        ))
+    }
+
     private func appendQuickZipItems(
         to items: inout [NSMenuItem],
         targetPaths: [String],
@@ -751,7 +786,11 @@ final class FinderSyncController: FIFinderSync {
     ) {
         let allowedSet = Set(kinds)
         let activeItems = settings.toolbox.items.filter { item in
-            guard item.enabled, item.kind != .openApp, item.kind != .convertImage, item.kind != .quickZipArchive else { return false }
+            guard item.enabled,
+                  item.kind != .openApp,
+                  item.kind != .convertImage,
+                  item.kind != .quickZipArchive,
+                  item.kind != .quickNoteEditor else { return false }
             guard allowedSet.contains(item.kind) else { return false }
             if item.kind == .setWallpaper && (!isImage || isMulti) { return false }
             if item.kind == .dissolveFolder && (!isDirectory || isMulti) { return false }
@@ -894,6 +933,7 @@ final class FinderSyncController: FIFinderSync {
     private func mapToolboxKind(_ kind: ToolboxActionKind) -> ExtensionCommandKind? {
         switch kind {
         case .openApp: return .openApp
+        case .quickNoteEditor: return nil
         case .quickZipArchive: return nil
         case .copyPath: return .copyPath
         case .copyFilename: return .copyFilename

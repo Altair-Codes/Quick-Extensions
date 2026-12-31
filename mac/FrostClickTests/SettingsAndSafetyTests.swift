@@ -475,4 +475,106 @@ final class SettingsAndSafetyTests: XCTestCase {
             allowWorkspaceLookup: false
         ))
     }
+
+    func testQuickNoteLinkageHelperDetectionAndSchemaMigration() throws {
+        // Nonexistent path with lookup disabled returns nil cleanly.
+        XCTAssertNil(QuickNoteLinkageHelper.locateQuickNoteAppURL(
+            customPath: "/nonexistent/QuickNote.app",
+            standardPaths: [],
+            allowWorkspaceLookup: false
+        ))
+
+        // Mock valid QuickNote.app bundle passes detection; mismatched bundle ID is rejected.
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frostclick-quicknote-test-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let validApp = tmpDir.appendingPathComponent("QuickNote.app", isDirectory: true)
+        let validContents = validApp.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: validContents, withIntermediateDirectories: true)
+        let validPlist: [String: Any] = [
+            "CFBundleIdentifier": FrostClickConstants.quickNoteBundleIdentifier,
+            "CFBundleShortVersionString": "0.1.8",
+        ]
+        try PropertyListSerialization.data(fromPropertyList: validPlist, format: .xml, options: 0)
+            .write(to: validContents.appendingPathComponent("Info.plist"))
+
+        let found = QuickNoteLinkageHelper.locateQuickNoteAppURL(
+            customPath: nil,
+            standardPaths: [validApp.path],
+            allowWorkspaceLookup: false
+        )
+        XCTAssertEqual(found?.path, validApp.path)
+
+        let fakeApp = tmpDir.appendingPathComponent("FakeNote.app", isDirectory: true)
+        let fakeContents = fakeApp.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: fakeContents, withIntermediateDirectories: true)
+        let fakePlist: [String: Any] = ["CFBundleIdentifier": "com.other.fake"]
+        try PropertyListSerialization.data(fromPropertyList: fakePlist, format: .xml, options: 0)
+            .write(to: fakeContents.appendingPathComponent("Info.plist"))
+
+        XCTAssertNil(QuickNoteLinkageHelper.locateQuickNoteAppURL(
+            customPath: fakeApp.path,
+            standardPaths: [],
+            allowWorkspaceLookup: false
+        ))
+
+        // Schema v5 -> v6 migration injects tool.quicknote without overwriting user customizations.
+        var legacy = FrostClickSettings()
+        legacy.schemaVersion = 5
+        legacy.toolbox.items.removeAll { $0.kind == .quickNoteEditor }
+        let migrated = legacy.migratedToCurrentSchema()
+        XCTAssertEqual(migrated.schemaVersion, FrostClickSettings.currentSchemaVersion)
+        XCTAssertTrue(migrated.toolbox.items.contains(where: { $0.kind == .quickNoteEditor }))
+    }
+
+    @MainActor
+    func testQuickSuiteThemePresetsContrastAndPersistence() throws {
+        // Verify all 4 natural palettes match the exact design system tokens and meet strong readability contrast.
+        XCTAssertEqual(QuickThemePresetID.allCases.map(\.rawValue), [
+            "classic",
+            "paper-basalt",
+            "moss-pine",
+            "glacier-tide",
+        ])
+
+        for preset in QuickThemePresetID.allCases {
+            for set in [preset.palette.light, preset.palette.dark] {
+                let textCanvas = set.textRGB.contrastRatio(with: set.canvasRGB)
+                let textSurface = set.textRGB.contrastRatio(with: set.surfaceRGB)
+                let onAccent = set.onAccentRGB.contrastRatio(with: set.accentRGB)
+                XCTAssertGreaterThanOrEqual(textCanvas, 7.0, "AAA text/canvas failed for \(preset.rawValue)")
+                XCTAssertGreaterThanOrEqual(textSurface, 7.0, "AAA text/surface failed for \(preset.rawValue)")
+                XCTAssertGreaterThanOrEqual(onAccent, 3.8, "Accent foreground contrast too low for \(preset.rawValue)")
+            }
+        }
+
+        // Verify persistence and day/night/system toggle transitions in an isolated UserDefaults suite.
+        let suiteName = "com.altair.quickextensions.tests.theme.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = QuickSuiteThemeStore(defaults: defaults)
+        XCTAssertEqual(store.mode, .system)
+        XCTAssertEqual(store.presetID, .classic)
+        XCTAssertNil(store.preferredColorScheme)
+        XCTAssertEqual(store.resolvedColorScheme(systemColorScheme: .dark), .dark)
+
+        // Single-click toggle from .system (currently dark) switches explicitly to .light.
+        XCTAssertEqual(store.toggleDayNight(systemColorScheme: .dark), .light)
+        XCTAssertEqual(store.preferredColorScheme, .light)
+        XCTAssertEqual(store.toggleDayNight(systemColorScheme: .dark), .dark)
+        XCTAssertEqual(store.preferredColorScheme, .dark)
+
+        store.presetID = .mossPine
+        let reloaded = QuickSuiteThemeStore(defaults: defaults)
+        XCTAssertEqual(reloaded.mode, .dark)
+        XCTAssertEqual(reloaded.presetID, .mossPine)
+
+        // Right-click restore returns to .system.
+        reloaded.resetToSystem()
+        XCTAssertEqual(reloaded.mode, .system)
+        XCTAssertNil(reloaded.preferredColorScheme)
+        XCTAssertEqual(reloaded.resolvedColorScheme(systemColorScheme: .light), .light)
+    }
 }

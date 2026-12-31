@@ -56,6 +56,7 @@
 		FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000330000000000000001 /* FileInfoWindowView.swift */; };
 		FC1000350000000000000001 /* QuickActionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000360000000000000001 /* QuickActionSheetView.swift */; };
 		FC1000360000000000000001 /* MenuPreviewSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000370000000000000001 /* MenuPreviewSheetView.swift */; };
+		FC1000380000000000000001 /* QuickSuiteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000390000000000000001 /* QuickSuiteTheme.swift */; };
 
 		FC1000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC2000160000000000000001 /* Assets.xcassets */; };
 		FC1000170000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FC2000170000000000000001 /* InfoPlist.strings */; };
@@ -87,6 +88,7 @@
 		FC1200160000000000000001 /* MenuIconCacheBaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000350000000000000001 /* MenuIconCacheBaker.swift */; };
 		FC1200170000000000000001 /* ExtensionMenuIconLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2100060000000000000001 /* ExtensionMenuIconLoader.swift */; };
 		FC1200180000000000000001 /* MenuActionPayloadRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000380000000000000001 /* MenuActionPayloadRegistry.swift */; };
+		FC1200190000000000000001 /* QuickSuiteTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2000390000000000000001 /* QuickSuiteTheme.swift */; };
 		FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200010000000000000001 /* FrostClickFFITests.swift */; };
 		FC1200080000000000000001 /* FixtureParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200020000000000000001 /* FixtureParityTests.swift */; };
 		FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2200030000000000000001 /* HandoffAndCreateTextTests.swift */; };
@@ -162,6 +164,7 @@
 		FC2000330000000000000001 /* FileInfoWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInfoWindowView.swift; sourceTree = "<group>"; };
 		FC2000360000000000000001 /* QuickActionSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionSheetView.swift; sourceTree = "<group>"; };
 		FC2000370000000000000001 /* MenuPreviewSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuPreviewSheetView.swift; sourceTree = "<group>"; };
+		FC2000390000000000000001 /* QuickSuiteTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSuiteTheme.swift; sourceTree = "<group>"; };
 
 		FC2000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC2000170000000000000002 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -306,6 +309,7 @@
 				FC2000330000000000000001 /* FileInfoWindowView.swift */,
 				FC2000360000000000000001 /* QuickActionSheetView.swift */,
 				FC2000370000000000000001 /* MenuPreviewSheetView.swift */,
+				FC2000390000000000000001 /* QuickSuiteTheme.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -547,6 +551,7 @@
 				FC1000320000000000000001 /* FileInfoWindowView.swift in Sources */,
 				FC1000350000000000000001 /* QuickActionSheetView.swift in Sources */,
 				FC1000360000000000000001 /* MenuPreviewSheetView.swift in Sources */,
+				FC1000380000000000000001 /* QuickSuiteTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -584,6 +589,7 @@
 				FC1200160000000000000001 /* MenuIconCacheBaker.swift in Sources */,
 				FC1200170000000000000001 /* ExtensionMenuIconLoader.swift in Sources */,
 				FC1200180000000000000001 /* MenuActionPayloadRegistry.swift in Sources */,
+				FC1200190000000000000001 /* QuickSuiteTheme.swift in Sources */,
 				FC1200070000000000000001 /* FrostClickFFITests.swift in Sources */,
 				FC1200080000000000000001 /* FixtureParityTests.swift in Sources */,
 				FC1200090000000000000001 /* HandoffAndCreateTextTests.swift in Sources */,

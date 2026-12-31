@@ -3,7 +3,11 @@ import SwiftUI
 struct MenuBarPanelView: View {
     @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
+
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.quickSuiteTokens) private var tokens
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     @State private var searchQuery: String = ""
 
     private struct ManualShortcut: Identifiable {
@@ -44,13 +48,15 @@ struct MenuBarPanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: "cursorarrow.click.2")
-                    .foregroundStyle(.cyan)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(tokens.accent)
                 Text("快捷扩展 · QuickExtensions")
                     .font(.headline)
+                    .foregroundStyle(tokens.text)
                 Spacer()
                 Text("v\(updateManager.currentVersion)")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.caption.monospaced().monospacedDigit())
+                    .foregroundStyle(tokens.secondaryText)
             }
 
             TextField("搜索常用目录或快捷动作…", text: $searchQuery)
@@ -65,36 +71,41 @@ struct MenuBarPanelView: View {
                 } label: {
                     Label("发现新版本 v\(manifest.version)，点击应用内更新", systemImage: "arrow.down.circle.fill")
                         .font(.caption)
+                        .monospacedDigit()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(FrostPrimaryPillButtonStyle())
             }
 
             if state.settings.favorites.enabled, !filteredFavorites.isEmpty {
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
                 Text("常用目录")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(tokens.secondaryText)
                 ForEach(filteredFavorites) { fav in
                     Button {
                         state.openFavoriteInFinder(fav)
                     } label: {
                         HStack {
                             Image(systemName: "folder.fill")
-                                .foregroundStyle(.cyan)
+                                .foregroundStyle(tokens.accent)
                             Text(fav.displayName)
+                                .foregroundStyle(tokens.text)
                             Spacer()
                         }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .contentShape(RoundedRectangle(cornerRadius: QuickRadii.small, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
 
             if !filteredManualShortcuts.isEmpty {
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
                 Text("快捷手选执行")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(tokens.secondaryText)
 
                 ForEach(filteredManualShortcuts) { shortcut in
                     Button(shortcut.title) {
@@ -104,16 +115,18 @@ struct MenuBarPanelView: View {
                             extraParam: shortcut.extraParam
                         )
                     }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
                 }
             }
 
-            Divider()
+            Rectangle().fill(tokens.divider).frame(height: 1)
 
             HStack {
                 Button("设置…") {
                     openWindow(id: "settings-main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
                 Button("检查更新") {
                     state.selectedSection = .settings
                     openWindow(id: "settings-main")
@@ -122,13 +135,30 @@ struct MenuBarPanelView: View {
                         await updateManager.checkForUpdates(silent: false)
                     }
                 }
+                .buttonStyle(FrostSecondaryPillButtonStyle())
                 Spacer()
                 Button("退出") {
                     NSApp.terminate(nil)
                 }
+                .buttonStyle(.borderless)
+                .foregroundStyle(tokens.secondaryText)
             }
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: 308)
+        .background {
+            if reduceTransparency {
+                tokens.elevatedSurface
+            } else {
+                tokens.canvas.opacity(0.86)
+                    .overlay(
+                        LinearGradient(
+                            colors: tokens.glassSheenColors,
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+        }
     }
 }

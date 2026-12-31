@@ -4,6 +4,7 @@ import SwiftUI
 struct QuickActionSheetView: View {
     @Bindable var state: FrostClickAppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.quickSuiteTokens) private var tokens
 
     @State private var showingMoveDestPicker = false
 
@@ -26,13 +27,14 @@ struct QuickActionSheetView: View {
             HStack {
                 Image(systemName: "bolt.circle.fill")
                     .font(.title2)
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(tokens.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("快捷扩展快捷动作（系统服务 / 手选执行）")
                         .font(.headline)
+                        .foregroundStyle(tokens.text)
                     Text("适用于 iCloud、OneDrive、桌面或任意受限目录的直达处理。")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(tokens.secondaryText)
                 }
                 Spacer()
                 Button("选择目标…") {
@@ -91,6 +93,14 @@ struct QuickActionSheetView: View {
                         }
                     }
 
+                    if state.quickNoteInstalled {
+                        sectionCard(title: "快捷笔记（QuickNote 联动）", icon: "square.and.pencil") {
+                            FlowWrapGrid(columns: 3) {
+                                quickToolButton("用快捷笔记打开", systemImage: "square.and.pencil", kind: .quickNoteOpen)
+                            }
+                        }
+                    }
+
                     sectionCard(title: "快捷压缩（QuickZip 联动）", icon: "archivebox.fill") {
                         FlowWrapGrid(columns: 3) {
                             quickToolButton("压缩到此文件夹", systemImage: "doc.zipper", kind: .quickZipCompressHere)
@@ -113,11 +123,11 @@ struct QuickActionSheetView: View {
                         }
 
                         if !state.settings.sendTo.destinations.isEmpty {
-                            Divider().padding(.vertical, 4)
+                            Rectangle().fill(tokens.divider).frame(height: 1).padding(.vertical, 4)
                             HStack(spacing: 8) {
                                 Text("快速复制到：")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(tokens.secondaryText)
                                 ForEach(state.settings.sendTo.destinations.prefix(4)) { dest in
                                     let home = SharedContainerStore.realUserHomeURL()
                                     let resolved = dest.resolvedURL(homeDirectory: home).path
@@ -139,11 +149,12 @@ struct QuickActionSheetView: View {
                 if let err = state.lastErrorMessage {
                     Label(err, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(tokens.statusDangerFg)
                 } else {
                     Text(state.lastStatusMessage)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .foregroundStyle(tokens.secondaryText)
                 }
                 Spacer()
                 Button("关闭") {
@@ -154,6 +165,7 @@ struct QuickActionSheetView: View {
         }
         .padding(18)
         .frame(minWidth: 620, minHeight: 480)
+        .background(tokens.canvas)
         .hideMacOSScrollBars(trigger: state.serviceReceivedURLs.count)
     }
 
@@ -162,13 +174,14 @@ struct QuickActionSheetView: View {
             HStack {
                 Text("当前已选目标（\(targets.count) 项）")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .foregroundStyle(tokens.secondaryText)
                 Spacer()
             }
             if targets.isEmpty {
                 Text("暂未接收到文件目标，可点击右上角「选择目标…」或从 Finder「服务 → 用快捷扩展打开…」触发。")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
             } else {
                 ForEach(targets.prefix(4), id: \.path) { url in
                     HStack(spacing: 8) {
@@ -179,7 +192,7 @@ struct QuickActionSheetView: View {
                             .font(.callout.weight(.medium))
                         Text(url.path)
                             .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(tokens.secondaryText)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -187,12 +200,13 @@ struct QuickActionSheetView: View {
                 if targets.count > 4 {
                     Text("另有 \(targets.count - 4) 个已选项目…")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .foregroundStyle(tokens.secondaryText)
                 }
             }
         }
         .padding(12)
-        .frostGlassCard(cornerRadius: 12)
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private func sectionCard<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
@@ -202,7 +216,7 @@ struct QuickActionSheetView: View {
             content()
         }
         .padding(14)
-        .frostGlassCard(cornerRadius: 12)
+        .frostGlassCard(cornerRadius: QuickRadii.panel)
     }
 
     private func quickToolButton(_ title: String, systemImage: String, kind: ExtensionCommandKind) -> some View {

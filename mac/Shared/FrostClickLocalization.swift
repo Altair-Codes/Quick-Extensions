@@ -21,6 +21,7 @@ public struct MenuStrings: Sendable {
     public let quickZipExtractToFolder: String
     public let quickZipBrowse: String
     public let quickZipNotInstalled: String
+    public let quickNoteOpen: String
     public let toolboxGroup: String
     public let openSettings: String
     public let infoNamePrefix: String
@@ -93,6 +94,7 @@ public enum FrostClickLocalization {
                 quickZipExtractToFolder: "Extract to Other Folder…",
                 quickZipBrowse: "Browse in QuickZip",
                 quickZipNotInstalled: "QuickZip (Not Installed · Download…)",
+                quickNoteOpen: "Open in QuickNote",
                 toolboxGroup: "File Toolbox",
                 openSettings: "Open QuickExtensions Settings…",
                 infoNamePrefix: "Name: ",
@@ -131,6 +133,7 @@ public enum FrostClickLocalization {
                 quickZipExtractToFolder: "解压到其他文件夹…",
                 quickZipBrowse: "在快捷压缩中浏览",
                 quickZipNotInstalled: "快捷压缩（未安装 · 点击获取）",
+                quickNoteOpen: "用快捷笔记打开",
                 toolboxGroup: "文件（夹）工具箱",
                 openSettings: "打开快捷扩展设置…",
                 infoNamePrefix: "名称：",

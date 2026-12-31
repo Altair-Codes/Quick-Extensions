@@ -5,33 +5,49 @@ struct FrostClickApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var appState = FrostClickAppState()
     @State private var updateManager = AppUpdateManager()
+    @State private var themeStore = QuickSuiteThemeStore()
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
         Window("快捷扩展 · QuickExtensions", id: "settings-main") {
-            MainSettingsView(state: appState, updateManager: updateManager)
-                .frame(width: 1080, height: 720)
-                .background(FixedWindowSizeEnforcer(size: CGSize(width: 1080, height: 720)))
-                .onAppear {
-                    wireDelegates()
-                    updateManager.triggerStartupCheckIfNeeded()
-                    if appDelegate.shouldSuppressInitialMainWindow {
-                        appDelegate.hideAutoOpenedMainWindowIfNeeded()
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                MainSettingsView(state: appState, updateManager: updateManager)
+                    .frame(width: 1080, height: 720)
+                    .background(
+                        FixedWindowSizeEnforcer(
+                            size: CGSize(width: 1080, height: 720),
+                            transparentTitleBar48pt: true,
+                            appearance: themeStore.nsAppearance
+                        )
+                    )
+                    .onAppear {
+                        wireDelegates()
+                        updateManager.triggerStartupCheckIfNeeded()
+                        if appDelegate.shouldSuppressInitialMainWindow {
+                            appDelegate.hideAutoOpenedMainWindowIfNeeded()
+                        }
                     }
-                }
+            }
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1080, height: 720)
         .windowResizability(.contentSize)
         .handlesExternalEvents(matching: Set<String>())
 
         Window("文件信息 · QuickExtensions", id: "file-info") {
-            FileInfoWindowView(items: appState.fileInfoItems)
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                FileInfoWindowView(items: appState.fileInfoItems)
+                    .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
+            }
         }
         .defaultSize(width: 520, height: 400)
         .handlesExternalEvents(matching: Set<String>())
 
         Window("快捷动作 · QuickExtensions", id: "quick-actions") {
-            QuickActionSheetView(state: appState)
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                QuickActionSheetView(state: appState)
+                    .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
+            }
         }
         .defaultSize(width: 640, height: 500)
         .handlesExternalEvents(matching: Set<String>())
@@ -45,11 +61,13 @@ struct FrostClickApp: App {
                 }
             }
         )) {
-            MenuBarPanelView(state: appState, updateManager: updateManager)
-                .onAppear {
-                    wireDelegates()
-                    updateManager.triggerStartupCheckIfNeeded()
-                }
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                MenuBarPanelView(state: appState, updateManager: updateManager)
+                    .onAppear {
+                        wireDelegates()
+                        updateManager.triggerStartupCheckIfNeeded()
+                    }
+            }
         }
         .menuBarExtraStyle(.window)
         .commands {

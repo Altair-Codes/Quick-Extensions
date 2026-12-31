@@ -29,6 +29,8 @@ final class ActionExecutionEngine {
     var onStatusUpdate: ((String, Bool) -> Void)?
     var onQuickZipAppPathUpdated: ((String) -> Void)?
     var onDisableQuickZipLinkage: (() -> Void)?
+    var onQuickNoteAppPathUpdated: ((String) -> Void)?
+    var onDisableQuickNoteLinkage: (() -> Void)?
 
     init(store: SharedContainerStore) {
         self.store = store
@@ -133,6 +135,10 @@ final class ActionExecutionEngine {
             handleQuickZipAction("browseArchive", targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
         case .quickZipInstallPrompt:
             presentQuickZipInstallGuide()
+        case .quickNoteOpen:
+            handleQuickNoteOpen(targetPaths: command.targetPaths, containerPath: command.containerPath, settings: settings)
+        case .quickNoteInstallPrompt:
+            presentQuickNoteInstallGuide()
         case .openSettings:
             onOpenSettings?()
         }
@@ -658,6 +664,99 @@ final class ActionExecutionEngine {
         case .alertThirdButtonReturn:
             onDisableQuickZipLinkage?()
             notify("已关闭快捷压缩右键联动，可随时在「右键动作」重新开启。", isError: false)
+        default:
+            break
+        }
+    }
+
+    // MARK: - QuickNote Linkage
+
+    private func handleQuickNoteOpen(
+        targetPaths: [String],
+        containerPath: String?,
+        settings: FrostClickSettings
+    ) {
+        let customPath = settings.toolbox.items.first(where: { $0.kind == .quickNoteEditor })?.appPath
+        guard let quickNoteAppURL = QuickNoteLinkageHelper.locateQuickNoteAppURL(customPath: customPath) else {
+            presentQuickNoteInstallGuide()
+            return
+        }
+
+        let rawPaths = targetPaths.isEmpty ? (containerPath.map { [$0] } ?? []) : targetPaths
+        let urls = rawPaths.map { URL(fileURLWithPath: $0) }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+
+        if urls.isEmpty {
+            NSWorkspace.shared.openApplication(at: quickNoteAppURL, configuration: config) { [weak self] _, err in
+                DispatchQueue.main.async {
+                    if let err {
+                        self?.notify("打开快捷笔记失败：\(err.localizedDescription)", isError: true)
+                    } else {
+                        self?.notify("已打开「快捷笔记」。", isError: false)
+                    }
+                }
+            }
+            return
+        }
+
+        NSWorkspace.shared.open(urls, withApplicationAt: quickNoteAppURL, configuration: config) { [weak self] _, err in
+            DispatchQueue.main.async {
+                if let err {
+                    self?.notify("用快捷笔记打开失败：\(err.localizedDescription)", isError: true)
+                } else {
+                    self?.notify("已使用「快捷笔记」打开 \(urls.count) 个项目。", isError: false)
+                }
+            }
+        }
+    }
+
+    func presentQuickNoteInstallGuide() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "尚未安装「快捷笔记 (QuickNote)」"
+        alert.informativeText = """
+        右键快速打开文本、代码或项目文件夹功能由配套开源应用「快捷笔记 (QuickNote)」提供：
+
+        • 极简液态玻璃双模式文本与代码编辑器，支持多栏对照与离线 Markdown 预览
+        • 支持与快捷扩展双向同步常用保存目录
+        • 纯本地离线运行，安装后自动启用双向联动
+
+        官方下载页：\(FrostClickConstants.quickNoteReleasesURL)
+        """
+        alert.addButton(withTitle: "前往下载 QuickNote…")
+        alert.addButton(withTitle: "手动定位 QuickNote.app…")
+        alert.addButton(withTitle: "暂不启用此联动")
+        alert.addButton(withTitle: "取消")
+
+        let response = alert.runModal()
+        switch response {
+        case .alertFirstButtonReturn:
+            if let url = URL(string: FrostClickConstants.quickNoteReleasesURL) {
+                NSWorkspace.shared.open(url)
+            }
+            notify("已打开快捷笔记官方下载页，安装后即可在右键菜单直接使用。", isError: false)
+        case .alertSecondButtonReturn:
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = false
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.prompt = "选择 QuickNote.app"
+            if panel.runModal() == .OK, let appURL = panel.url {
+                let bundleId = Bundle(url: appURL)?.bundleIdentifier
+                if bundleId == FrostClickConstants.quickNoteBundleIdentifier {
+                    onQuickNoteAppPathUpdated?(appURL.path)
+                    notify("已关联快捷笔记：\(appURL.path)", isError: false)
+                } else {
+                    notify("所选应用并非快捷笔记（Bundle ID 应为 \(FrostClickConstants.quickNoteBundleIdentifier)）。", isError: true)
+                }
+            }
+        case .alertThirdButtonReturn:
+            onDisableQuickNoteLinkage?()
+            notify("已关闭快捷笔记右键联动，可随时在「右键动作」重新开启。", isError: false)
         default:
             break
         }

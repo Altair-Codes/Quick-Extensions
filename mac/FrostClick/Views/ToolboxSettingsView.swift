@@ -2,14 +2,19 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ToolboxSettingsView: View {
-    enum FilterTab: String, CaseIterable {
+    enum FilterTab: String, CaseIterable, Identifiable {
         case all = "全部"
         case apps = "进入 App"
         case fileOps = "文件工具"
         case system = "图片与权限"
+
+        var id: String { rawValue }
     }
 
     @Bindable var state: FrostClickAppState
+    @Environment(QuickSuiteThemeStore.self) private var themeStore
+    @Environment(\.quickSuiteTokens) private var tokens
+
     @State private var activeFilter: FilterTab = .all
     @State private var searchQuery: String = ""
     @State private var selectedID: String?
@@ -24,6 +29,7 @@ struct ToolboxSettingsView: View {
             HStack(alignment: .center, spacing: 10) {
                 Text("右键动作")
                     .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(tokens.text)
                     .lineLimit(1)
                     .fixedSize()
                 Spacer()
@@ -37,19 +43,16 @@ struct ToolboxSettingsView: View {
 
                 TextField("搜索动作 (⌘F)…", text: $searchQuery)
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 180)
+                    .frame(width: 168)
                     .focused($isSearchFocused)
 
-                Picker("分类", selection: $activeFilter) {
-                    ForEach(FilterTab.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .fixedSize()
+                QuickSpringSegmentedPicker(
+                    options: FilterTab.allCases,
+                    selection: $activeFilter,
+                    title: { $0.rawValue }
+                )
             }
-            .padding(.top, 18)
+            .padding(.top, 10)
 
             // Hidden ⌘F trigger for keyboard search focus
             Button("") {
@@ -67,11 +70,11 @@ struct ToolboxSettingsView: View {
                     Text("选项 / 状态").frame(width: 235, alignment: .leading)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tokens.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
-                Divider()
+                Rectangle().fill(tokens.divider).frame(height: 1)
 
                 List(selection: $selectedID) {
                     ForEach($state.settings.toolbox.items) { $item in
@@ -80,7 +83,7 @@ struct ToolboxSettingsView: View {
                                 if searchQuery.isEmpty && activeFilter == .all {
                                     Image(systemName: "line.3.horizontal")
                                         .font(.caption)
-                                        .foregroundStyle(.tertiary)
+                                        .foregroundStyle(tokens.tertiaryText)
                                         .help("按住拖动调整右键菜单顺序")
                                 }
 
@@ -124,6 +127,7 @@ struct ToolboxSettingsView: View {
                                     .frame(width: 235, alignment: .leading)
                             }
                             .padding(.vertical, 3)
+                            .listRowBackground(Color.clear)
                             .tag(item.id)
                         }
                     }
@@ -134,16 +138,17 @@ struct ToolboxSettingsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedApps(providers)
                 }
             }
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
+                RoundedRectangle(cornerRadius: QuickRadii.panel, style: .continuous)
+                    .strokeBorder(tokens.accent.opacity(isDropTargeted ? 0.65 : 0), lineWidth: 2)
             )
-            .frostGlassCard()
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
 
             HStack(spacing: 8) {
                 Button("添加应用 (.app)…") {
@@ -217,12 +222,15 @@ struct ToolboxSettingsView: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .padding(14)
-            .frostGlassCard(cornerRadius: 12)
+            .frostGlassCard(cornerRadius: QuickRadii.panel)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
         .sheet(isPresented: $showingMenuPreview) {
-            MenuPreviewSheetView(settings: state.settings)
+            QuickSuiteThemedRoot(themeStore: themeStore) {
+                MenuPreviewSheetView(settings: state.settings)
+                    .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
+            }
         }
     }
 
@@ -237,9 +245,9 @@ struct ToolboxSettingsView: View {
         case .all:
             return true
         case .apps:
-            return item.kind == .openApp
+            return item.kind == .openApp || item.kind == .quickNoteEditor
         case .fileOps:
-            return [.quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo, .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop].contains(item.kind)
+            return [.quickNoteEditor, .quickZipArchive, .copyPath, .copyFilename, .addFavorite, .fileInfo, .newFolderWithSelection, .cutFiles, .dissolveFolder, .airDrop, .sendAliasToDesktop].contains(item.kind)
         case .system:
             return [.setWallpaper, .printFile, .convertImage, .grantWritePermission, .toggleHidden, .permanentDelete].contains(item.kind)
         }
@@ -321,6 +329,29 @@ struct ToolboxSettingsView: View {
                 Text("直接彻底删除").tag("direct")
             }
             .labelsHidden()
+        case .quickNoteEditor:
+            HStack(spacing: 6) {
+                if state.quickNoteInstalled {
+                    StatusPill(text: "已联动 QuickNote", tone: .green)
+                    Button("打开") {
+                        state.openQuickNoteApp()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .controlSize(.small)
+                } else {
+                    StatusPill(text: "未安装（右键不显示）", tone: .orange)
+                    Button("前往下载…") {
+                        state.openQuickNoteDownloadPage()
+                    }
+                    .buttonStyle(FrostPrimaryPillButtonStyle())
+                    .controlSize(.small)
+                    Button("定位…") {
+                        state.locateQuickNoteAppInteractively()
+                    }
+                    .buttonStyle(FrostSecondaryPillButtonStyle())
+                    .controlSize(.small)
+                }
+            }
         case .quickZipArchive:
             HStack(spacing: 6) {
                 if state.quickZipInstalled {
@@ -353,7 +384,7 @@ struct ToolboxSettingsView: View {
                 }
                 Text(path)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tokens.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }

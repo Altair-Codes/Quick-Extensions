@@ -48,6 +48,8 @@ final class FrostClickAppState {
     var extensionEnabled: Bool?
     var quickZipInstalled: Bool = false
     var quickZipAppPath: String?
+    var quickNoteInstalled: Bool = false
+    var quickNoteAppPath: String?
     var containerResolution: SharedContainerResolution = .unavailable(reason: "未检测")
     var rustVersionText: String = "读取中…"
     var memoryFootprintMB: Double = 0
@@ -126,6 +128,12 @@ final class FrostClickAppState {
         executor.onDisableQuickZipLinkage = { [weak self] in
             self?.setQuickZipLinkageEnabled(false)
         }
+        executor.onQuickNoteAppPathUpdated = { [weak self] appPath in
+            self?.updateQuickNoteCustomAppPath(appPath)
+        }
+        executor.onDisableQuickNoteLinkage = { [weak self] in
+            self?.setQuickNoteLinkageEnabled(false)
+        }
         executor.onStatusUpdate = { [weak self] msg, isErr in
             if isErr {
                 self?.lastErrorMessage = msg
@@ -167,6 +175,11 @@ final class FrostClickAppState {
         let detected = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: customPath)
         quickZipInstalled = (detected != nil)
         quickZipAppPath = detected?.path
+
+        let noteCustomPath = settings.toolbox.items.first(where: { $0.kind == .quickNoteEditor })?.appPath
+        let detectedNote = QuickNoteLinkageHelper.locateQuickNoteAppURL(customPath: noteCustomPath)
+        quickNoteInstalled = (detectedNote != nil)
+        quickNoteAppPath = detectedNote?.path
         sampleMemoryFootprint()
     }
 
@@ -222,6 +235,63 @@ final class FrostClickAppState {
 
     func setQuickZipLinkageEnabled(_ enabled: Bool) {
         if let idx = settings.toolbox.items.firstIndex(where: { $0.kind == .quickZipArchive }) {
+            settings.toolbox.items[idx].enabled = enabled
+            persistSettings()
+        }
+    }
+
+    func openQuickNoteDownloadPage() {
+        if let url = URL(string: FrostClickConstants.quickNoteReleasesURL) {
+            NSWorkspace.shared.open(url)
+        }
+        lastStatusMessage = "已打开快捷笔记官方下载页。"
+    }
+
+    func openQuickNoteApp() {
+        let customPath = settings.toolbox.items.first(where: { $0.kind == .quickNoteEditor })?.appPath
+        guard let appURL = QuickNoteLinkageHelper.locateQuickNoteAppURL(customPath: customPath) else {
+            executor.presentQuickNoteInstallGuide()
+            return
+        }
+        NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, err in
+            Task { @MainActor in
+                if let err {
+                    self?.lastErrorMessage = "打开快捷笔记失败：\(err.localizedDescription)"
+                } else {
+                    self?.lastStatusMessage = "已打开「快捷笔记」。"
+                }
+            }
+        }
+    }
+
+    func locateQuickNoteAppInteractively() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "定位 QuickNote.app"
+        guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        guard Bundle(url: appURL)?.bundleIdentifier == FrostClickConstants.quickNoteBundleIdentifier else {
+            lastErrorMessage = "所选应用并非快捷笔记（Bundle ID 应为 \(FrostClickConstants.quickNoteBundleIdentifier)）。"
+            return
+        }
+        updateQuickNoteCustomAppPath(appURL.path)
+    }
+
+    func updateQuickNoteCustomAppPath(_ appPath: String) {
+        if let idx = settings.toolbox.items.firstIndex(where: { $0.kind == .quickNoteEditor }) {
+            settings.toolbox.items[idx].appPath = appPath
+            settings.toolbox.items[idx].enabled = true
+        }
+        persistSettings()
+        refreshIntegrationStatus(forceContainerProbe: false)
+        lastStatusMessage = "已关联快捷笔记：\(appPath)"
+    }
+
+    func setQuickNoteLinkageEnabled(_ enabled: Bool) {
+        if let idx = settings.toolbox.items.firstIndex(where: { $0.kind == .quickNoteEditor }) {
             settings.toolbox.items[idx].enabled = enabled
             persistSettings()
         }

@@ -16,7 +16,7 @@
 | App Group Identifier | `group.com.altair.quickextensions`（配置 Apple Team 时在 `mac/Config/Local.xcconfig` 启用） |
 | URL Scheme | `quickextensions://handoff` |
 | 仓库地址 | <https://github.com/Altair-Codes/Quick-Extensions> |
-| 当前版本 / Build | `0.7.0` / Build `19`（见 `mac/Config/Base.xcconfig`） |
+| 当前版本 / Build | `0.8.0` / Build `21`（见 `mac/Config/Base.xcconfig`） |
 | 支持平台与架构 | macOS 14.0+ Universal 2（`arm64` + `x86_64`） |
 | 开源协议 | MIT License |
 | 本地配置目录 | `~/Library/Application Support/QuickExtensions/`（自动无损迁移旧版 `Quick-Extensions/`、`FrostClick/`） |
@@ -44,8 +44,8 @@
 | `crates/frostclick-ffi` | C ABI 静态库与头文件（`CFrostClickFFI`）：panic 边界捕获、受限 JSON 交换与安全内存释放 |
 | `mac/Shared/` | Swift 共享 DTO、配置模型与 Schema 迁移（v5 → v6）、`FrostClickConstants.swift`（含 `QuickZipLinkageHelper` / `QuickNoteLinkageHelper`）、`UpdateModels.swift`、`MenuIconCacheKey.swift`、`FrostClickLocalization.swift` |
 | `mac/FrostClick/App/` | `FrostClickApp.swift`、`AppDelegate.swift`、`FrostClickAppState.swift` |
-| `mac/FrostClick/Services/` | `ActionExecutionEngine.swift`、`AppUpdateManager.swift`、`MenuIconCacheBaker.swift`、`OfficeTemplateFactory.swift`、`FolderIconService.swift`、`ScopeBookmarkManager.swift`、`SystemServiceProvider.swift` |
-| `mac/FrostClick/Views/` | 12 个 SwiftUI 视图文件（见第 5 节清单） |
+| `mac/FrostClick/Services/` | `ActionExecutionEngine.swift`、`AppUpdateManager.swift`、`HealthDiagnosticsEngine.swift`、`MenuIconCacheBaker.swift`、`OfficeTemplateFactory.swift`、`FolderIconService.swift`、`ScopeBookmarkManager.swift`、`SystemServiceProvider.swift` |
+| `mac/FrostClick/Views/` | 14 个 SwiftUI 视图与主题文件（含单源生成的 `GeneratedQuickSuiteTokens.swift`、`QuickSuiteTheme.swift`、`GlassSurfaceModifier.swift` 及业务视图） |
 | `mac/FrostClickFinder/` | App Sandbox Finder Sync 扩展：`FinderSyncController.swift`、`ExtensionMenuIconLoader.swift` |
 
 ---
@@ -63,30 +63,30 @@
 
 ### 5.1 窗口与视图清单
 
-- **主控制台窗口（`settings-main`）**：固定 `1080 × 720`（`FixedWindowSizeEnforcer` + `.windowResizability(.contentSize)`），左侧 `184pt` 导航栏 + 右侧 Bento 内容区，6 大分区（支持 `⌘1`–`⌘6`、`⌘,`）：
-  1. `overview`（概览）→ `OverviewDashboardView.swift`
-  2. `actions`（右键动作）→ `ToolboxSettingsView.swift`
-  3. `templates`（新建模板）→ `NewFileSettingsView.swift`
-  4. `folders`（目录直达）→ `FoldersHubView.swift`
-  5. `icons`（图标工坊）→ `FolderIconSettingsView.swift`
-  6. `settings`（设置）→ `GeneralSettingsView.swift`
+- **主控制台窗口（`settings-main`）**：默认 `1080 × 720`，支持自由缩放（`minWidth: 960, minHeight: 640`，由 `MainWindowConfigurator` + `.windowResizability(.contentMinSize)` 维护 48pt 透明 overlay 顶栏与红绿灯 `centerY = 24pt` 同轴对齐），左侧 `184pt` 悬浮液态玻璃侧栏 + 右侧全高内容区（滚动内容自然穿过透明顶栏下方，恢复系统原生滚动指示器），6 大分区（支持 `⌘1`–`⌘6`、`⌘,`）：
+  1. `overview`（概览）→ `OverviewDashboardView.swift`（顶部健康自检状态条与可展开 4 维诊断/一键修复面板 + 按使用频次分层的快捷入口区，正常态收起为紧凑一行且零多余 Pill）
+  2. `actions`（右键动作）→ `ToolboxSettingsView.swift`（支持幽灵行/插入线拖拽排序、`.app` 拖入、右键菜单收纳/展开切换）
+  3. `templates`（新建模板）→ `NewFileSettingsView.swift`（默认主列表仅展示已启用模板、已停用项折叠收纳至「更多模板」并支持 `⌘F` 全量搜索，保留拖拽排序与悬停正文预览）
+  4. `folders`（目录直达）→ `FoldersHubView.swift`（支持常用目录与发送目标拖拽排序与拖入文件夹）
+  5. `icons`（图标工坊）→ `FolderIconSettingsView.swift`（18 款内置 + 自定义 512×512 图标网格，悬停 `1.06` 弹簧微反馈）
+  6. `settings`（设置）→ `GeneralSettingsView.swift`（4 组自然色板 2×2 真实迷你窗口缩略图 + 圆形扩散主题切换 + Dock/菜单栏/开机启动/权限统一收口）
 - **辅助窗口与弹层**：
   - `file-info`（`520 × 400`）→ `FileInfoWindowView.swift`
   - `quick-actions`（`640 × 500`）→ `QuickActionSheetView.swift`
   - 菜单预览 Sheet → `MenuPreviewSheetView.swift`
   - 顶部菜单栏弹窗 → `MenuBarPanelView.swift`
-- **样式基础**：`MainSettingsView.swift`、`GlassSurfaceModifier.swift`
+- **样式与单源 Token 基础**：`design-tokens/design-tokens.json`、`scripts/generate_design_tokens.py`、`GeneratedQuickSuiteTokens.swift`、`QuickSuiteTheme.swift`、`GlassSurfaceModifier.swift`、`MainSettingsView.swift`
 
-### 5.2 对照 [QUICK_SUITE_UI_DESIGN_SYSTEM.md](QUICK_SUITE_UI_DESIGN_SYSTEM.md) 的现状与升级清单
+### 5.2 对照 [QUICK_SUITE_UI_DESIGN_SYSTEM.md](QUICK_SUITE_UI_DESIGN_SYSTEM.md) v2.0 的落地现状
 
-| 规范维度 | 当前现状 | 对齐目标与落位文件 |
+| 规范维度 | 当前已落地实现（v0.8.0 · UI v2.1 + 健康自检一键修复） | 落位文件 |
 | --- | --- | --- |
-| `48pt` 红绿灯同轴顶栏 | 当前为默认系统标题栏，未统一 `48pt` 透明顶栏与胶囊操作组 | `FrostClickApp.swift` + `MainSettingsView.swift`：启用透明全高顶栏（`centerY = 24pt`），右侧放置液态玻璃胶囊（含太阳/月亮日夜快捷切换与菜单预览按钮） |
-| 应用内多层液态玻璃 + 同心圆角 | `FrostGlassCardModifier` 为纯白/深灰底 + `16pt` 圆角，仅 `StatusPill` 在 macOS 26+ 使用 `.glassEffect` | `GlassSurfaceModifier.swift`：升级为 `14pt/12pt/8pt` 同心 `.continuous` 圆角 + 顶部 1px 斜向高光与暗边玻璃材质（严格适配 `accessibilityReduceTransparency`） |
-| 白日 / 跟随系统 / 夜晚 + 4 组 AAA 自然色板 | 仅被动跟随系统 `colorScheme`，无应用内双模式切换与自然色板 | 新增 `QuickSuiteThemeStore`（持久化 `classic` / `paper-basalt` / `moss-pine` / `glacier-tide` 与三态模式），在 `GeneralSettingsView.swift` 增加 2×2 双预览卡片与三态弹簧分段器 |
-| 弹簧分段胶囊与按钮微缩反馈 | 侧栏与按钮为静态填充态，缺少弹簧过渡与 `0.96` 按压回弹 | `MainSettingsView.swift` + `GlassSurfaceModifier.swift`：侧栏选态与页内切换使用 `matchedGeometryEffect` + `.spring(duration: 0.35, bounce: 0.14)`；胶囊按钮增加 `scaleEffect(isPressed ? 0.96 : 1.0)` |
-| 底部居中灵动岛 Toast & 数字等宽 | 现有 `toastBanner` 为普通 Capsule + `easeInOut(0.15)` | 升级为灵动岛胶囊过渡（`.spring(duration: 0.42, bounce: 0.22)`，尊重 `accessibilityReduceMotion`）；版本号、内存监控与计数统一 `.monospacedDigit()` |
-| 左下角醒目设置齿轮入口 | 当前侧栏底栏仅展示扩展状态与版本号，设置项混在导航末尾 | 侧栏最左下角固定醒目 `gearshape` 按钮（悬停轻旋，检测到更新时右上角亮起强调色提示点），右侧并排展示扩展状态与等宽版本号 |
+| 单一事实源 Token 与对比度门禁 | 全量消费 `QuickDesignTokens`（`#066698`/`#4DC4F0` 家族青蓝、白日 `#F5F5F7` 画布、夜晚两档层级 `#121418`/`#1C1F26`/`#252932` 与侧栏 `#1D2129`、随色板派生语义色、`11/13/15` 三档字号、`14/12/8/6/999` 同心圆角、`snappy/gentle/bouncy` 三档弹簧）；`generate_design_tokens.py --check` 240 项 WCAG 全绿 | `design-tokens/design-tokens.json`、`GeneratedQuickSuiteTokens.swift`、`QuickSuiteTheme.swift` |
+| 三档玻璃 + 1pt 折射高光环 | `capsule / sidebar / popover` 三档玻璃明确分级，明确 `1pt` 内描边、全周可见玻璃高光环（`rimHighlight`）与顶部 `+30%` 折射高光，`contentCard` 升级为 `.regularMaterial` + 克制 elevated tint；macOS 26+ 将 `.glassEffect` + `glassEffectID` 推广至顶栏胶囊组、悬浮侧栏壳体与底部灵动岛，macOS 14–15 平滑降级至原生 material，完整适配 `accessibilityReduceTransparency` | `GlassSurfaceModifier.swift`、`MainSettingsView.swift`、`MenuPreviewSheetView.swift`、`MenuBarPanelView.swift` |
+| 健康自检与一键修复（4 维） | 顶部健康状态条：4 项全正常时收起为紧凑一行（绿点 + 内存 + 查看详情/重新检测），存在任一异常时保持降噪柔底（危险色 `6%` 柔底无红框/无红 Pill）并可展开 4 项诊断清单（Finder 扩展、共享容器与图标缓存、安全书签与常用/发送目录、QuickNote/QuickZip 伴生联动），支持单条精准修复与一键修复全部及即时内联结果反馈 | `HealthDiagnosticsEngine.swift`、`ScopeBookmarkManager.swift`、`FrostClickAppState.swift`、`OverviewDashboardView.swift` |
+| Overlay 48pt 顶栏、环境光晕与自由缩放 | 顶栏采用 overlay 叠于滚动内容上方（内容留顶安全距滚动穿过玻璃），去除顶栏与正文重复大标题；底层叠加双色相色板光晕（`ambientPrimary 11–13%` + `ambientSecondary 8–10%`）；主窗支持 `min 960×640` / 默认 `1080×720` 自由缩放并保持红绿灯 `centerY = 24pt` 齐平；恢复系统原生滚动指示器 | `FrostClickApp.swift`、`GlassSurfaceModifier.swift`、`MainSettingsView.swift` |
+| 统一选中态、降噪概览与折叠模板列表 | 侧栏与列表选中态统一为「强调色 `12%` 底 + 强调色文字 + 左侧 `3pt` 竖条」；概览卡片右上角计数降级为 `13pt` 正文加粗 + `.monospacedDigit()`；新建模板默认仅显示已启用项，停用项折叠进「更多模板（N）」并保留 `⌘F` 全量搜索 | `MainSettingsView.swift`、`OverviewDashboardView.swift`、`NewFileSettingsView.swift`、`FoldersHubView.swift`、`ToolboxSettingsView.swift` |
+| 真实迷你界面色板预览与细节交互打磨 | 设置页 4 组自然色板 2×2 渲染真实迷你窗口缩略图（选中卡 `2pt` 强调色描边 + 右上角放大 `24pt` 对勾角标 + 未选中卡降对比）与圆形扩散过渡；列表拖拽排序支持幽灵行与 `2pt` 强调色插入线；模板行悬停弹出正文/元信息预览 Popover；图标工坊悬停 `1.06` 弹簧缩放；底部灵动岛支持弹性宽度、错误 `4pt × 2` 轻抖及多消息排队合并 | `GeneralSettingsView.swift`、`NewFileSettingsView.swift`、`ToolboxSettingsView.swift`、`FoldersHubView.swift`、`FolderIconSettingsView.swift`、`MainSettingsView.swift` |
 
 ---
 
@@ -115,5 +115,5 @@ cargo test --workspace --locked
 xcodebuild -project mac/FrostClick.xcodeproj -scheme FrostClick -destination 'platform=macOS' test
 
 # 本地打包 Universal DMG + ZIP + SHA256SUMS + update-manifest.json
-./scripts/package-macos.sh --version 0.7.0 --build 19 --notes "更新说明"
+./scripts/package-macos.sh --version 0.8.0 --build 21 --notes "更新说明"
 ```

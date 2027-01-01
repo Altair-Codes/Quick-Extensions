@@ -12,10 +12,11 @@ struct FrostClickApp: App {
         Window("快捷扩展 · QuickExtensions", id: "settings-main") {
             QuickSuiteThemedRoot(themeStore: themeStore) {
                 MainSettingsView(state: appState, updateManager: updateManager)
-                    .frame(width: 1080, height: 720)
+                    .frame(minWidth: 960, minHeight: 640)
                     .background(
-                        FixedWindowSizeEnforcer(
-                            size: CGSize(width: 1080, height: 720),
+                        MainWindowConfigurator(
+                            defaultSize: CGSize(width: 1080, height: 720),
+                            minSize: CGSize(width: 960, height: 640),
                             transparentTitleBar48pt: true,
                             appearance: themeStore.nsAppearance
                         )
@@ -31,7 +32,7 @@ struct FrostClickApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1080, height: 720)
-        .windowResizability(.contentSize)
+        .windowResizability(.contentMinSize)
         .handlesExternalEvents(matching: Set<String>())
 
         Window("文件信息 · QuickExtensions", id: "file-info") {

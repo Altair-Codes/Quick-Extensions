@@ -1,5 +1,13 @@
 import SwiftUI
 
+private struct DynamicIslandToastItem: Equatable, Identifiable {
+    let id = UUID()
+    let key: String
+    let text: String
+    let isError: Bool
+    var count: Int = 1
+}
+
 struct MainSettingsView: View {
     @Bindable var state: FrostClickAppState
     @Bindable var updateManager: AppUpdateManager
@@ -11,59 +19,64 @@ struct MainSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Namespace private var sidebarNavNS
+    @Namespace private var glassNS
+
     @State private var showingTopBarPreview = false
     @State private var isGearHovered = false
-    @State private var localToastText: String?
-    @State private var localToastTask: Task<Void, Never>?
+    @State private var hoveredSection: SettingsSection?
+
+    // Dynamic Island toast queue & shake state
+    @State private var currentToast: DynamicIslandToastItem?
+    @State private var pendingToasts: [DynamicIslandToastItem] = []
+    @State private var toastDismissTask: Task<Void, Never>?
+    @State private var errorShakeCount: CGFloat = 0
 
     private var primaryNavSections: [SettingsSection] {
         SettingsSection.allCases.filter { $0 != .settings }
     }
 
-    private var activeToast: (id: String, text: String, isError: Bool, isEphemeral: Bool)? {
-        if let err = state.lastErrorMessage {
-            return ("err:\(err)", err, true, false)
-        }
-        if let local = localToastText {
-            return ("local:\(local)", local, false, true)
-        }
-        if state.lastStatusMessage != "已就绪" {
-            return ("status:\(state.lastStatusMessage)", state.lastStatusMessage, false, false)
-        }
-        return nil
-    }
-
     var body: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                topBar
+        ZStack(alignment: .top) {
+            windowCanvasBackground
 
-                HStack(spacing: 0) {
+            HStack(spacing: 0) {
+                QuickGlassEffectContainer(spacing: 10) {
                     floatingSidebar
-
-                    detailView
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .hideMacOSScrollBars(trigger: state.selectedSection)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
 
-            if let toast = activeToast {
-                dynamicIslandToast(text: toast.text, isError: toast.isError, isEphemeral: toast.isEphemeral)
-                    .id(toast.id)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.92, anchor: .bottom).combined(with: .opacity)
-                    )
+                detailView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            overlayTopBar
+        }
+        .overlay(alignment: .bottom) {
+            QuickGlassEffectContainer(spacing: 8) {
+                if let toast = currentToast {
+                    dynamicIslandToast(toast: toast, queuedCount: pendingToasts.count)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.90, anchor: .bottom).combined(with: .opacity)
+                        )
+                }
+            }
+            .animation(QuickDesignTokens.Springs.bouncy.animation(reduceMotion: reduceMotion), value: currentToast?.id)
+            .animation(QuickDesignTokens.Springs.bouncy.animation(reduceMotion: reduceMotion), value: currentToast?.count)
+            .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: pendingToasts.count)
         }
         .ignoresSafeArea(.container, edges: .top)
-        .animation(
-            reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.22),
-            value: activeToast?.id
-        )
-        .background(windowCanvasBackground)
+        .onChange(of: state.lastErrorMessage) { _, newValue in
+            if let err = newValue, !err.isEmpty {
+                enqueueToast(text: err, isError: true)
+            }
+        }
+        .onChange(of: state.lastStatusMessage) { _, newValue in
+            if !newValue.isEmpty && newValue != "已就绪" {
+                enqueueToast(text: newValue, isError: false)
+            }
+        }
         .sheet(isPresented: $showingTopBarPreview) {
             QuickSuiteThemedRoot(themeStore: themeStore) {
                 MenuPreviewSheetView(state: state)
@@ -78,67 +91,96 @@ struct MainSettingsView: View {
             if !reduceTransparency {
                 RadialGradient(
                     colors: [
-                        tokens.accent.opacity(tokens.isDark ? 0.11 : 0.065),
+                        tokens.ambientPrimary.opacity(tokens.ambientOpacityPrimary),
                         .clear
                     ],
                     center: .topLeading,
-                    startRadius: 20,
-                    endRadius: 560
+                    startRadius: 24,
+                    endRadius: 620
                 )
-                LinearGradient(
+                RadialGradient(
                     colors: [
-                        tokens.surface.opacity(tokens.isDark ? 0.36 : 0.42),
+                        tokens.ambientSecondary.opacity(tokens.ambientOpacitySecondary),
                         .clear
                     ],
-                    startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.34)
+                    center: .bottomTrailing,
+                    startRadius: 30,
+                    endRadius: 560
+                )
+                RadialGradient(
+                    colors: [
+                        tokens.ambientSecondary.opacity(tokens.ambientOpacitySecondary * 0.72),
+                        .clear
+                    ],
+                    center: .topTrailing,
+                    startRadius: 12,
+                    endRadius: 340
                 )
             }
         }
         .ignoresSafeArea()
     }
 
-    /// 48pt full-height transparent titlebar coaxial with macOS traffic lights (centerY = 24pt).
-    private var topBar: some View {
+    /// 48pt overlay titlebar coaxial with macOS traffic lights (`centerY = 24pt`).
+    /// Content scrolls smoothly underneath this translucent overlay so liquid glass refracts live content.
+    private var overlayTopBar: some View {
         ZStack {
-            WindowDragHandle()
-
-            // Centered current section capsule
-            HStack(spacing: 6) {
-                Image(systemName: state.selectedSection.systemImage)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(tokens.accent)
-                Text(state.selectedSection.title)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(tokens.text)
-                    .lineLimit(1)
+            if !reduceTransparency {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .overlay(
+                        LinearGradient(
+                            colors: [
+                                tokens.titlebarSurface.opacity(tokens.isDark ? 0.56 : 0.62),
+                                tokens.titlebarSurface.opacity(0.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0.0),
+                                .init(color: .black.opacity(0.86), location: 0.68),
+                                .init(color: .clear, location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: 54)
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .quickGlassCapsule()
-            .allowsHitTesting(false)
+
+            WindowDragHandle()
+                .frame(height: QuickDesignTokens.Geometry.titlebarHeight)
 
             HStack(spacing: 12) {
-                // Left safe margin for macOS traffic lights (x = 16..76) coaxial at centerY = 24pt
+                // Brand identity cleanly after traffic light safe margin (x = 16..74, centerY = 24pt).
+                // Intentionally omits the active section title so there is no duplicate header above page content.
                 HStack(spacing: 6) {
                     Image(systemName: "cursorarrow.click.2")
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundStyle(tokens.accent)
                     Text("快捷扩展")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(tokens.text.opacity(0.90))
+                        .font(.system(size: QuickDesignTokens.Typography.body, weight: .semibold))
+                        .foregroundStyle(tokens.text.opacity(0.88))
                         .lineLimit(1)
                 }
-                .padding(.leading, 88)
+                .padding(.leading, QuickDesignTokens.Geometry.trafficLightSafeLeading + 10)
                 .allowsHitTesting(false)
 
                 Spacer(minLength: 16)
 
-                topBarRightCapsule
-                    .padding(.trailing, 14)
+                QuickGlassEffectContainer(spacing: 8) {
+                    topBarRightCapsule
+                }
+                .padding(.trailing, 14)
             }
+            .frame(height: QuickDesignTokens.Geometry.titlebarHeight)
         }
-        .frame(height: 48)
+        .frame(height: QuickDesignTokens.Geometry.titlebarHeight, alignment: .top)
         .frame(maxWidth: .infinity)
     }
 
@@ -148,8 +190,8 @@ struct MainSettingsView: View {
 
         return HStack(spacing: 2) {
             Button {
-                let next = themeStore.toggleDayNight(systemColorScheme: colorScheme)
-                showLocalToast(next == .dark ? "已切换至夜晚模式" : "已切换至白日模式")
+                let next = themeStore.toggleDayNight(systemColorScheme: colorScheme, origin: .topTrailing)
+                enqueueToast(text: next == .dark ? "已切换至夜晚模式" : "已切换至白日模式", isError: false)
             } label: {
                 Image(systemName: isCurrentlyDark ? "moon.fill" : "sun.max.fill")
                     .font(.system(size: 13.5, weight: .medium))
@@ -160,18 +202,18 @@ struct MainSettingsView: View {
                     )
                     .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             }
-            .buttonStyle(QuickTopBarIconButtonStyle(size: 28))
+            .buttonStyle(QuickTopBarIconButtonStyle())
             .overlay {
                 RightClickActionOverlay {
-                    themeStore.resetToSystem()
-                    showLocalToast("已恢复跟随系统外观")
+                    themeStore.resetToSystem(origin: .topTrailing)
+                    enqueueToast(text: "已恢复跟随系统外观", isError: false)
                 }
             }
             .help("单击切换白日/夜晚 · 右键恢复跟随系统 \(modeBadge)")
             .accessibilityLabel("切换白日或夜晚模式，当前\(themeStore.mode.title)")
             .accessibilityAction(named: "恢复跟随系统") {
-                themeStore.resetToSystem()
-                showLocalToast("已恢复跟随系统外观")
+                themeStore.resetToSystem(origin: .topTrailing)
+                enqueueToast(text: "已恢复跟随系统外观", isError: false)
             }
 
             Button {
@@ -180,13 +222,13 @@ struct MainSettingsView: View {
                 Image(systemName: "eye")
                     .font(.system(size: 13.5, weight: .medium))
             }
-            .buttonStyle(QuickTopBarIconButtonStyle(size: 28))
+            .buttonStyle(QuickTopBarIconButtonStyle())
             .help("实时预览 Finder 右键菜单")
             .accessibilityLabel("预览右键菜单")
         }
         .padding(2)
-        .frame(height: 32)
-        .quickGlassCapsule()
+        .frame(height: QuickDesignTokens.Geometry.capsuleHeight)
+        .quickGlassCapsule(interactive: true, glassID: "topbar-actions", glassNamespace: glassNS)
     }
 
     private var floatingSidebar: some View {
@@ -205,14 +247,22 @@ struct MainSettingsView: View {
         }
         .frame(width: 184)
         .frame(maxHeight: .infinity)
-        .quickGlassCard(tier: .shell, cornerRadius: QuickRadii.shell, expandsWidth: false)
-        .padding(.leading, 8)
-        .padding(.bottom, 8)
-        .padding(.top, 2)
+        .quickGlassCard(
+            tier: .sidebar,
+            cornerRadius: QuickRadii.shell,
+            expandsWidth: false,
+            glassID: "sidebar-shell",
+            glassNamespace: glassNS
+        )
+        .padding(.leading, QuickDesignTokens.Geometry.sidebarInset)
+        .padding(.bottom, QuickDesignTokens.Geometry.sidebarInset)
+        .padding(.top, QuickDesignTokens.Geometry.titlebarHeight + 4)
     }
 
     private func sidebarRow(_ section: SettingsSection) -> some View {
         let isSelected = state.selectedSection == section
+        let isHovered = hoveredSection == section
+
         return Button {
             selectSection(section)
         } label: {
@@ -220,39 +270,48 @@ struct MainSettingsView: View {
                 Image(systemName: section.systemImage)
                     .font(.system(size: 13.5, weight: .medium))
                     .frame(width: 18, alignment: .center)
-                    .foregroundStyle(isSelected ? tokens.onAccent : tokens.secondaryText)
+                    .foregroundStyle(isSelected ? tokens.selectionFg : (isHovered ? tokens.text : tokens.secondaryText))
                 Text(section.title)
-                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: QuickDesignTokens.Typography.body, weight: isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                    .foregroundStyle(isSelected ? tokens.onAccent : tokens.text.opacity(0.90))
+                    .foregroundStyle(isSelected ? tokens.selectionFg : (isHovered ? tokens.text : tokens.text.opacity(0.88)))
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
-                        .fill(tokens.accent)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(tokens.isDark ? 0.24 : 0.34), .clear],
-                                        startPoint: .top,
-                                        endPoint: .center
-                                    ),
-                                    lineWidth: 1
-                                )
-                        )
-                        .shadow(color: tokens.accent.opacity(tokens.isDark ? 0.30 : 0.22), radius: 6, y: 2)
-                        .matchedGeometryEffect(id: "sidebar-active-pill", in: sidebarNavNS)
+                        .fill(tokens.selectionBg)
+                        .matchedGeometryEffect(id: "sidebar-active-bg", in: sidebarNavNS)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                        .fill(tokens.subtleControlBg)
+                }
+            }
+            .overlay(alignment: .leading) {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: QuickDesignTokens.Selection.indicatorCornerRadius, style: .continuous)
+                        .fill(tokens.selectionIndicator)
+                        .frame(width: QuickDesignTokens.Selection.indicatorWidth)
+                        .padding(.vertical, QuickDesignTokens.Selection.indicatorVerticalInset)
+                        .matchedGeometryEffect(id: "sidebar-active-bar", in: sidebarNavNS)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hovering in
+            if hovering {
+                hoveredSection = section
+            } else if hoveredSection == section {
+                hoveredSection = nil
+            }
+        }
+        .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -276,11 +335,11 @@ struct MainSettingsView: View {
                     ZStack(alignment: .topTrailing) {
                         Image(systemName: isSettingsActive ? "gearshape.fill" : "gearshape")
                             .font(.system(size: 15.5, weight: .medium))
-                            .foregroundStyle(isSettingsActive ? tokens.accent : tokens.text)
+                            .foregroundStyle(isSettingsActive ? tokens.selectionFg : tokens.text)
                             .opacity(isSettingsActive || isGearHovered ? 1.0 : 0.78)
                             .rotationEffect(.degrees(isGearHovered && !reduceMotion ? 35 : 0))
                             .animation(
-                                reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.14),
+                                QuickDesignTokens.Springs.gentle.animation(reduceMotion: reduceMotion),
                                 value: isGearHovered
                             )
                             .frame(width: 28, height: 28)
@@ -298,7 +357,7 @@ struct MainSettingsView: View {
                     .background(
                         Circle().fill(
                             isSettingsActive
-                                ? tokens.accentSoftBg
+                                ? tokens.selectionBg
                                 : (isGearHovered ? tokens.subtleControlBg : Color.clear)
                         )
                     )
@@ -315,7 +374,7 @@ struct MainSettingsView: View {
                     .frame(width: 6.5, height: 6.5)
 
                 Text(state.extensionEnabled == true ? "已启用" : "未启用")
-                    .font(.caption.weight(.medium))
+                    .font(QuickDesignTokens.Typography.captionFont)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(tokens.secondaryText)
@@ -323,7 +382,8 @@ struct MainSettingsView: View {
                 Spacer(minLength: 2)
 
                 Text("v\(updateManager.currentVersion)")
-                    .font(.caption.monospaced().monospacedDigit())
+                    .font(QuickDesignTokens.Typography.monoFont)
+                    .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(tokens.tertiaryText)
@@ -337,7 +397,7 @@ struct MainSettingsView: View {
         if reduceMotion {
             state.selectedSection = section
         } else {
-            withAnimation(.spring(duration: 0.35, bounce: 0.14)) {
+            withAnimation(QuickDesignTokens.Springs.gentle.animation) {
                 state.selectedSection = section
             }
         }
@@ -361,38 +421,154 @@ struct MainSettingsView: View {
         }
     }
 
-    private func showLocalToast(_ message: String) {
-        localToastTask?.cancel()
-        localToastText = message
-        localToastTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(1800))
-            if !Task.isCancelled && localToastText == message {
-                localToastText = nil
+    // MARK: - Dynamic Island Queue & Coalescing
+
+    private func enqueueToast(text: String, isError: Bool) {
+        let key = "\(isError ? "err" : "ok"):\(text)"
+
+        // Coalesce identical consecutive toast currently displayed.
+        if var active = currentToast, active.key == key {
+            active.count += 1
+            currentToast = active
+            if isError {
+                triggerErrorShake()
+            }
+            scheduleAutoAdvance(for: active)
+            return
+        }
+
+        // Coalesce identical toast already waiting at the tail of the queue.
+        if let lastIndex = pendingToasts.indices.last, pendingToasts[lastIndex].key == key {
+            pendingToasts[lastIndex].count += 1
+            return
+        }
+
+        let item = DynamicIslandToastItem(key: key, text: text, isError: isError)
+
+        // Errors preempt non-error status messages immediately with shake feedback.
+        if isError {
+            if let existing = currentToast, !existing.isError {
+                pendingToasts.insert(existing, at: 0)
+            }
+            presentToast(item)
+            return
+        }
+
+        if currentToast == nil {
+            presentToast(item)
+        } else {
+            pendingToasts.append(item)
+        }
+    }
+
+    private func presentToast(_ item: DynamicIslandToastItem) {
+        if reduceMotion {
+            currentToast = item
+        } else {
+            withAnimation(QuickDesignTokens.Springs.bouncy.animation) {
+                currentToast = item
+            }
+        }
+        if item.isError {
+            triggerErrorShake()
+        }
+        scheduleAutoAdvance(for: item)
+    }
+
+    private func scheduleAutoAdvance(for item: DynamicIslandToastItem) {
+        toastDismissTask?.cancel()
+        let holdMilliseconds = item.isError ? 4200 : (pendingToasts.isEmpty ? 2400 : 1700)
+        toastDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(holdMilliseconds))
+            guard !Task.isCancelled else { return }
+            advanceOrDismissToast(currentID: item.id)
+        }
+    }
+
+    private func advanceOrDismissToast(currentID: UUID) {
+        guard currentToast?.id == currentID else { return }
+        if !pendingToasts.isEmpty {
+            let next = pendingToasts.removeFirst()
+            presentToast(next)
+        } else {
+            if reduceMotion {
+                currentToast = nil
+            } else {
+                withAnimation(QuickDesignTokens.Springs.snappy.animation) {
+                    currentToast = nil
+                }
+            }
+            if state.lastErrorMessage == nil {
+                state.lastStatusMessage = "已就绪"
             }
         }
     }
 
-    private func dynamicIslandToast(text: String, isError: Bool, isEphemeral: Bool) -> some View {
-        let shape = Capsule()
-        return HStack(spacing: 8) {
-            Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(isError ? tokens.statusDangerFg : tokens.statusSuccessFg)
+    private func dismissCurrentToast() {
+        toastDismissTask?.cancel()
+        if currentToast?.isError == true {
+            state.lastErrorMessage = nil
+        }
+        if !pendingToasts.isEmpty {
+            let next = pendingToasts.removeFirst()
+            presentToast(next)
+        } else {
+            if reduceMotion {
+                currentToast = nil
+            } else {
+                withAnimation(QuickDesignTokens.Springs.snappy.animation) {
+                    currentToast = nil
+                }
+            }
+            state.lastStatusMessage = "已就绪"
+        }
+    }
 
-            Text(text)
-                .font(.caption.weight(.medium))
+    private func triggerErrorShake() {
+        guard !reduceMotion else { return }
+        withAnimation(.linear(duration: 0.30)) {
+            errorShakeCount += 1
+        }
+    }
+
+    private func dynamicIslandToast(toast: DynamicIslandToastItem, queuedCount: Int) -> some View {
+        let shape = Capsule()
+        let content = HStack(spacing: 8) {
+            Image(systemName: toast.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(toast.isError ? tokens.statusDangerFg : tokens.statusSuccessFg)
+                .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+
+            Text(toast.text)
+                .font(QuickDesignTokens.Typography.captionFont)
                 .monospacedDigit()
                 .foregroundStyle(tokens.toastText)
                 .lineLimit(1)
 
+            if toast.count > 1 {
+                Text("×\(toast.count)")
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .foregroundStyle(tokens.toastText.opacity(0.82))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1.5)
+                    .background(Color.white.opacity(0.14), in: Capsule())
+            }
+
+            if queuedCount > 0 {
+                Text("+\(queuedCount)")
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .foregroundStyle(tokens.accent)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1.5)
+                    .background(tokens.accent.opacity(0.20), in: Capsule())
+            }
+
             Button {
-                if isEphemeral {
-                    localToastTask?.cancel()
-                    localToastText = nil
-                } else {
-                    state.lastErrorMessage = nil
-                    state.lastStatusMessage = "已就绪"
-                }
+                dismissCurrentToast()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .semibold))
@@ -404,27 +580,63 @@ struct MainSettingsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background {
+        .fixedSize(horizontal: true, vertical: false)
+
+        return Group {
             if reduceTransparency {
-                shape.fill(tokens.toastBg.opacity(1.0))
+                content
+                    .background(tokens.toastSolidBg, in: shape)
+                    .overlay(shape.strokeBorder(tokens.toastBorder, lineWidth: QuickDesignTokens.Glass.capsule.innerBorderWidth))
             } else {
+                let borderWidth = QuickDesignTokens.Glass.capsule.innerBorderWidth
+                #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    content
+                        .glassEffect(.regular.tint(tokens.toastBg), in: shape)
+                        .glassEffectID("dynamic-island", in: glassNS)
+                        .overlay(
+                            shape
+                                .inset(by: borderWidth)
+                                .strokeBorder(
+                                    LinearGradient(
+                                        colors: [tokens.toastHighlight, .clear],
+                                        startPoint: .topLeading,
+                                        endPoint: .center
+                                    ),
+                                    lineWidth: borderWidth
+                                )
+                        )
+                        .overlay(shape.strokeBorder(tokens.toastBorder, lineWidth: borderWidth))
+                } else {
+                    legacyDynamicIsland(content, shape: shape)
+                }
+                #else
+                legacyDynamicIsland(content, shape: shape)
+                #endif
+            }
+        }
+        .shadow(color: Color.black.opacity(tokens.isDark ? 0.45 : 0.22), radius: 14, x: 0, y: 6)
+        .modifier(HorizontalShakeEffect(animatableData: toast.isError ? errorShakeCount : 0))
+        .padding(.bottom, 14)
+    }
+
+    private func legacyDynamicIsland<V: View>(_ content: V, shape: Capsule) -> some View {
+        content
+            .background {
                 shape
                     .fill(.ultraThinMaterial)
                     .overlay(shape.fill(tokens.toastBg))
             }
-        }
-        .overlay(shape.strokeBorder(tokens.toastBorder, lineWidth: 1))
-        .overlay(
-            shape.strokeBorder(
-                LinearGradient(
-                    colors: [tokens.toastHighlight, .clear],
-                    startPoint: .top,
-                    endPoint: .center
-                ),
-                lineWidth: 1
+            .overlay(shape.strokeBorder(tokens.toastBorder, lineWidth: 1))
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [tokens.toastHighlight, .clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    ),
+                    lineWidth: 1
+                )
             )
-        )
-        .shadow(color: Color.black.opacity(tokens.isDark ? 0.45 : 0.22), radius: 14, x: 0, y: 6)
-        .padding(.bottom, 14)
     }
 }

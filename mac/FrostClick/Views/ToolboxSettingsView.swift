@@ -1,5 +1,11 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+
+private struct ToolboxDropTarget: Equatable {
+    let itemID: String
+    let insertAfter: Bool
+}
 
 struct ToolboxSettingsView: View {
     enum FilterTab: String, CaseIterable, Identifiable {
@@ -14,6 +20,7 @@ struct ToolboxSettingsView: View {
     @Bindable var state: FrostClickAppState
     @Environment(QuickSuiteThemeStore.self) private var themeStore
     @Environment(\.quickSuiteTokens) private var tokens
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var activeFilter: FilterTab = .all
     @State private var searchQuery: String = ""
@@ -22,13 +29,20 @@ struct ToolboxSettingsView: View {
     @State private var editingName: String = ""
     @State private var showingMenuPreview = false
     @State private var isDropTargeted = false
+    @State private var draggingID: String?
+    @State private var dropTarget: ToolboxDropTarget?
+    @State private var hoveredID: String?
     @FocusState private var isSearchFocused: Bool
+
+    private var canReorder: Bool {
+        searchQuery.isEmpty && activeFilter == .all
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 10) {
                 Text("右键动作")
-                    .font(.largeTitle.weight(.bold))
+                    .font(QuickDesignTokens.Typography.pageTitleFont)
                     .foregroundStyle(tokens.text)
                     .lineLimit(1)
                     .fixedSize()
@@ -43,7 +57,7 @@ struct ToolboxSettingsView: View {
 
                 TextField("搜索动作 (⌘F)…", text: $searchQuery)
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 168)
+                    .frame(width: 164)
                     .focused($isSearchFocused)
 
                 QuickSpringSegmentedPicker(
@@ -52,7 +66,7 @@ struct ToolboxSettingsView: View {
                     title: { $0.rawValue }
                 )
             }
-            .padding(.top, 10)
+            .padding(.top, QuickDesignTokens.Geometry.titlebarHeight + 10)
 
             // Hidden ⌘F trigger for keyboard search focus
             Button("") {
@@ -63,85 +77,76 @@ struct ToolboxSettingsView: View {
 
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
+                    if canReorder {
+                        Color.clear.frame(width: 14, height: 1)
+                    }
                     Text("启用").frame(width: 48, alignment: .leading)
-                    Text("图标").frame(width: 32, alignment: .leading)
+                    Text("图标").frame(width: 30, alignment: .leading)
                     Text("名称（双击改名 · 支持拖入 .app）")
                     Spacer()
-                    Text("选项 / 状态").frame(width: 235, alignment: .leading)
+                    Text("选项 / 状态").frame(width: 245, alignment: .leading)
                 }
-                .font(.caption.weight(.semibold))
+                .font(QuickDesignTokens.Typography.captionFont)
                 .foregroundStyle(tokens.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
 
                 Rectangle().fill(tokens.divider).frame(height: 1)
 
-                List(selection: $selectedID) {
-                    ForEach($state.settings.toolbox.items) { $item in
-                        if matchesFilter(item) {
-                            HStack(spacing: 12) {
-                                if searchQuery.isEmpty && activeFilter == .all {
-                                    Image(systemName: "line.3.horizontal")
-                                        .font(.caption)
-                                        .foregroundStyle(tokens.tertiaryText)
-                                        .help("按住拖动调整右键菜单顺序")
-                                }
+                ScrollView(.vertical) {
+                    LazyVStack(spacing: 2) {
+                        ForEach($state.settings.toolbox.items) { $item in
+                            if matchesFilter(item) {
+                                let itemID = item.id
+                                let isDragging = draggingID == itemID
+                                let showTopLine = canReorder && dropTarget?.itemID == itemID && dropTarget?.insertAfter == false
+                                let showBottomLine = canReorder && dropTarget?.itemID == itemID && dropTarget?.insertAfter == true
 
-                                Toggle("", isOn: Binding(
-                                    get: { item.enabled },
-                                    set: { item.enabled = $0; state.persistSettings() }
-                                ))
-                                .labelsHidden()
-                                .toggleStyle(.switch)
-                                .controlSize(.small)
-                                .frame(width: 48, alignment: .leading)
-                                .accessibilityLabel("启用 \(item.displayName)")
+                                VStack(spacing: 0) {
+                                    if showTopLine {
+                                        ReorderInsertionLine()
+                                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
+                                    }
 
-                                Image(nsImage: FolderIconRenderer.menuIcon(forToolbox: item, size: 20))
-                                    .resizable()
-                                    .frame(width: 20, height: 20)
-                                    .frame(width: 32, alignment: .leading)
-
-                                if editingID == item.id {
-                                    TextField("动作名称", text: $editingName, onCommit: {
-                                        let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                        if !trimmed.isEmpty {
-                                            item.displayName = trimmed
-                                            state.persistSettings()
+                                    toolboxRow(item: $item, isDragging: isDragging)
+                                        .onDrag {
+                                            guard canReorder else { return NSItemProvider() }
+                                            draggingID = itemID
+                                            return NSItemProvider(object: "quickext-tool:\(itemID)" as NSString)
                                         }
-                                        editingID = nil
-                                    })
-                                    .textFieldStyle(.roundedBorder)
-                                    .onExitCommand { editingID = nil }
-                                } else {
-                                    Text(item.displayName)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture(count: 2) {
-                                            editingName = item.displayName
-                                            editingID = item.id
-                                        }
-                                }
+                                        .onDrop(
+                                            of: [.text],
+                                            delegate: ToolboxReorderDropDelegate(
+                                                targetID: itemID,
+                                                canReorder: canReorder,
+                                                items: $state.settings.toolbox.items,
+                                                draggingID: $draggingID,
+                                                dropTarget: $dropTarget,
+                                                reduceMotion: reduceMotion,
+                                                onCommit: { state.persistSettings() }
+                                            )
+                                        )
 
-                                optionControl(for: $item)
-                                    .frame(width: 235, alignment: .leading)
+                                    if showBottomLine {
+                                        ReorderInsertionLine()
+                                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
+                                    }
+                                }
+                                .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: dropTarget)
                             }
-                            .padding(.vertical, 3)
-                            .listRowBackground(Color.clear)
-                            .tag(item.id)
                         }
                     }
-                    .onMove { indices, newOffset in
-                        guard searchQuery.isEmpty && activeFilter == .all else { return }
-                        state.settings.toolbox.items.move(fromOffsets: indices, toOffset: newOffset)
-                        state.persistSettings()
-                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 6)
                 }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                     handleDroppedApps(providers)
+                }
+                .onHover { _ in
+                    if draggingID != nil && NSEvent.pressedMouseButtons == 0 {
+                        draggingID = nil
+                        dropTarget = nil
+                    }
                 }
             }
             .overlay(
@@ -201,10 +206,10 @@ struct ToolboxSettingsView: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("右键菜单显示方式")
-                            .font(.subheadline.weight(.medium))
+                            .font(QuickDesignTokens.Typography.bodyMediumFont)
                             .foregroundStyle(tokens.text)
                         Text(state.settings.general.menuDisplayStyle.summaryText)
-                            .font(.caption)
+                            .font(QuickDesignTokens.Typography.captionFont)
                             .foregroundStyle(tokens.secondaryText)
                             .lineLimit(1)
                     }
@@ -247,6 +252,7 @@ struct ToolboxSettingsView: View {
                         set: { state.settings.toolbox.mergeQuickZipSubmenu = $0; state.persistSettings() }
                     ))
                 }
+                .font(QuickDesignTokens.Typography.bodyFont)
                 .toggleStyle(.switch)
                 .controlSize(.small)
             }
@@ -261,6 +267,108 @@ struct ToolboxSettingsView: View {
                     .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
             }
         }
+    }
+
+    private func toolboxRow(item: Binding<ToolboxActionItem>, isDragging: Bool) -> some View {
+        let itemID = item.wrappedValue.id
+        let isSelected = selectedID == itemID
+        let isHovered = hoveredID == itemID
+
+        return HStack(spacing: 12) {
+            if canReorder {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isHovered || isSelected ? tokens.secondaryText : tokens.tertiaryText)
+                    .frame(width: 14)
+                    .help("按住拖动调整右键菜单顺序")
+            }
+
+            Toggle("", isOn: Binding(
+                get: { item.wrappedValue.enabled },
+                set: { item.wrappedValue.enabled = $0; state.persistSettings() }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .frame(width: 48, alignment: .leading)
+            .accessibilityLabel("启用 \(item.wrappedValue.displayName)")
+
+            Image(nsImage: FolderIconRenderer.menuIcon(forToolbox: item.wrappedValue, size: 20))
+                .resizable()
+                .frame(width: 20, height: 20)
+                .frame(width: 30, alignment: .leading)
+
+            if editingID == itemID {
+                TextField("动作名称", text: $editingName, onCommit: {
+                    let trimmed = editingName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty {
+                        item.wrappedValue.displayName = trimmed
+                        state.persistSettings()
+                    }
+                    editingID = nil
+                })
+                .textFieldStyle(.roundedBorder)
+                .onExitCommand { editingID = nil }
+            } else {
+                Text(item.wrappedValue.displayName)
+                    .font(.system(size: QuickDesignTokens.Typography.body, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? tokens.selectionFg : tokens.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) {
+                        editingName = item.wrappedValue.displayName
+                        editingID = itemID
+                    }
+                    .onTapGesture(count: 1) {
+                        selectedID = itemID
+                    }
+            }
+
+            optionControl(for: item)
+                .frame(width: 245, alignment: .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background {
+            if isDragging {
+                RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                    .fill(tokens.selectionBg.opacity(0.6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                            .strokeBorder(
+                                tokens.accent.opacity(0.5),
+                                style: StrokeStyle(lineWidth: 1, dash: [4, 3])
+                            )
+                    )
+            } else if isSelected {
+                RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                    .fill(tokens.selectionBg)
+            } else if isHovered {
+                RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous)
+                    .fill(tokens.subtleControlBg)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isSelected && !isDragging {
+                RoundedRectangle(cornerRadius: QuickDesignTokens.Selection.indicatorCornerRadius, style: .continuous)
+                    .fill(tokens.selectionIndicator)
+                    .frame(width: QuickDesignTokens.Selection.indicatorWidth)
+                    .padding(.vertical, QuickDesignTokens.Selection.indicatorVerticalInset)
+            }
+        }
+        .opacity(isDragging ? 0.42 : 1.0)
+        .scaleEffect(isDragging && !reduceMotion ? 0.99 : 1.0)
+        .contentShape(RoundedRectangle(cornerRadius: QuickRadii.item, style: .continuous))
+        .onTapGesture { selectedID = itemID }
+        .onHover { hovering in
+            if hovering {
+                hoveredID = itemID
+            } else if hoveredID == itemID {
+                hoveredID = nil
+            }
+        }
+        .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: isDragging)
+        .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
     }
 
     private func matchesFilter(_ item: ToolboxActionItem) -> Bool {
@@ -296,7 +404,7 @@ struct ToolboxSettingsView: View {
     }
 
     private func canMoveSelected(offset: Int) -> Bool {
-        guard searchQuery.isEmpty && activeFilter == .all,
+        guard canReorder,
               let selectedID,
               let idx = state.settings.toolbox.items.firstIndex(where: { $0.id == selectedID }) else {
             return false
@@ -306,14 +414,20 @@ struct ToolboxSettingsView: View {
     }
 
     private func moveSelected(offset: Int) {
-        guard searchQuery.isEmpty && activeFilter == .all,
+        guard canReorder,
               let selectedID,
               let idx = state.settings.toolbox.items.firstIndex(where: { $0.id == selectedID }) else {
             return
         }
         let target = idx + offset
         guard target >= 0 && target < state.settings.toolbox.items.count else { return }
-        state.settings.toolbox.items.swapAt(idx, target)
+        if reduceMotion {
+            state.settings.toolbox.items.swapAt(idx, target)
+        } else {
+            withAnimation(QuickDesignTokens.Springs.snappy.animation) {
+                state.settings.toolbox.items.swapAt(idx, target)
+            }
+        }
         state.persistSettings()
     }
 
@@ -359,17 +473,22 @@ struct ToolboxSettingsView: View {
             }
             .labelsHidden()
         case .quickNoteEditor:
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if state.quickNoteInstalled {
-                    StatusPill(text: "已联动 QuickNote", tone: .green)
+                    HStack(spacing: 5) {
+                        Circle().fill(tokens.statusSuccessFg).frame(width: 6, height: 6)
+                        Text("已联动 QuickNote")
+                            .font(QuickDesignTokens.Typography.captionFont)
+                            .foregroundStyle(tokens.secondaryText)
+                    }
                     Button("打开") {
                         state.openQuickNoteApp()
                     }
                     .buttonStyle(FrostSecondaryPillButtonStyle())
                     .controlSize(.small)
                 } else {
-                    StatusPill(text: "未安装（右键不显示）", tone: .orange)
-                    Button("前往下载…") {
+                    StatusPill(text: "未安装", tone: .orange)
+                    Button("下载…") {
                         state.openQuickNoteDownloadPage()
                     }
                     .buttonStyle(FrostPrimaryPillButtonStyle())
@@ -382,9 +501,14 @@ struct ToolboxSettingsView: View {
                 }
             }
         case .quickZipArchive:
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if state.quickZipInstalled {
-                    StatusPill(text: "已联动 QuickZip", tone: .green)
+                    HStack(spacing: 5) {
+                        Circle().fill(tokens.statusSuccessFg).frame(width: 6, height: 6)
+                        Text("已联动 QuickZip")
+                            .font(QuickDesignTokens.Typography.captionFont)
+                            .foregroundStyle(tokens.secondaryText)
+                    }
                     Button("打开") {
                         state.openQuickZipApp()
                     }
@@ -392,7 +516,7 @@ struct ToolboxSettingsView: View {
                     .controlSize(.small)
                 } else {
                     StatusPill(text: "未安装", tone: .orange)
-                    Button("前往下载…") {
+                    Button("下载…") {
                         state.openQuickZipDownloadPage()
                     }
                     .buttonStyle(FrostPrimaryPillButtonStyle())
@@ -412,13 +536,87 @@ struct ToolboxSettingsView: View {
                     StatusPill(text: "未安装", tone: .orange)
                 }
                 Text(path)
-                    .font(.caption)
+                    .font(QuickDesignTokens.Typography.captionFont)
                     .foregroundStyle(tokens.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
         default:
             EmptyView()
+        }
+    }
+}
+
+private struct ToolboxReorderDropDelegate: DropDelegate {
+    let targetID: String
+    let canReorder: Bool
+    @Binding var items: [ToolboxActionItem]
+    @Binding var draggingID: String?
+    @Binding var dropTarget: ToolboxDropTarget?
+    let reduceMotion: Bool
+    let onCommit: () -> Void
+
+    func dropEntered(info: DropInfo) {
+        updateTarget(info: info)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard canReorder, draggingID != nil else { return DropProposal(operation: .cancel) }
+        updateTarget(info: info)
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        if dropTarget?.itemID == targetID {
+            dropTarget = nil
+        }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        defer {
+            draggingID = nil
+            dropTarget = nil
+        }
+        guard canReorder,
+              let draggedID = draggingID,
+              draggedID != targetID,
+              let fromIdx = items.firstIndex(where: { $0.id == draggedID }),
+              let targetIdx = items.firstIndex(where: { $0.id == targetID }) else {
+            return false
+        }
+        let insertAfter = info.location.y > 19
+        var destination = insertAfter ? targetIdx + 1 : targetIdx
+        if fromIdx < destination {
+            destination -= 1
+        }
+        guard destination != fromIdx, destination >= 0, destination <= items.count else {
+            return true
+        }
+        let applyMove = {
+            let moved = items.remove(at: fromIdx)
+            items.insert(moved, at: min(destination, items.count))
+        }
+        if reduceMotion {
+            applyMove()
+        } else {
+            withAnimation(QuickDesignTokens.Springs.snappy.animation) {
+                applyMove()
+            }
+        }
+        onCommit()
+        return true
+    }
+
+    private func updateTarget(info: DropInfo) {
+        guard canReorder, let draggedID = draggingID, draggedID != targetID else {
+            if dropTarget?.itemID == targetID {
+                dropTarget = nil
+            }
+            return
+        }
+        let next = ToolboxDropTarget(itemID: targetID, insertAfter: info.location.y > 19)
+        if dropTarget != next {
+            dropTarget = next
         }
     }
 }

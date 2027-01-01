@@ -2,17 +2,27 @@ import AppKit
 import SwiftUI
 
 enum QuickRadii {
-    static let shell: CGFloat = 14
-    static let panel: CGFloat = 12
-    static let item: CGFloat = 8
-    static let small: CGFloat = 6
+    static let shell: CGFloat = QuickDesignTokens.Radii.shell
+    static let panel: CGFloat = QuickDesignTokens.Radii.panel
+    static let item: CGFloat = QuickDesignTokens.Radii.item
+    static let small: CGFloat = QuickDesignTokens.Radii.sm
+    static let pill: CGFloat = QuickDesignTokens.Radii.pill
 }
 
 enum QuickGlassTier {
-    case shell
-    case panel
     case capsule
+    case sidebar
+    case popover
     case contentCard
+
+    var tokenTier: QuickDesignTokens.GlassTier? {
+        switch self {
+        case .capsule: return .capsule
+        case .sidebar: return .sidebar
+        case .popover: return .popover
+        case .contentCard: return nil
+        }
+    }
 }
 
 enum FrostPillTone {
@@ -41,8 +51,19 @@ enum FrostPillTone {
         case .red: return tokens.statusDangerBg
         }
     }
+
+    func border(in tokens: QuickThemeTokens) -> Color {
+        switch self {
+        case .ice: return tokens.statusInfoBorder
+        case .green: return tokens.statusSuccessBorder
+        case .orange: return tokens.statusWarningBorder
+        case .neutral: return tokens.borderHairline
+        case .red: return tokens.statusDangerBorder
+        }
+    }
 }
 
+/// Exception-only status badge (v2.0 contract: avoid for normal states or plain counts).
 struct StatusPill: View {
     let text: String
     var tone: FrostPillTone = .ice
@@ -53,34 +74,64 @@ struct StatusPill: View {
 
     var body: some View {
         let label = Text(text)
-            .font(.caption.weight(.medium))
+            .font(QuickDesignTokens.Typography.captionFont)
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(tone.foreground(in: tokens))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3.5)
 
         if useLiquidGlass, !reduceTransparency {
             #if compiler(>=6.2)
             if #available(macOS 26.0, *) {
                 label
-                    .background(tone.background(in: tokens), in: Capsule())
-                    .glassEffect(.regular, in: Capsule())
+                    .glassEffect(.regular.tint(tone.background(in: tokens)), in: Capsule())
             } else {
-                label.background(tone.background(in: tokens), in: Capsule())
+                label
+                    .background(tone.background(in: tokens), in: Capsule())
+                    .overlay(Capsule().strokeBorder(tone.border(in: tokens), lineWidth: 0.75))
             }
             #else
-            label.background(tone.background(in: tokens), in: Capsule())
+            label
+                .background(tone.background(in: tokens), in: Capsule())
+                .overlay(Capsule().strokeBorder(tone.border(in: tokens), lineWidth: 0.75))
             #endif
         } else {
-            label.background(tone.background(in: tokens), in: Capsule())
+            label
+                .background(tone.background(in: tokens), in: Capsule())
+                .overlay(Capsule().strokeBorder(tone.border(in: tokens), lineWidth: 0.75))
         }
     }
 }
 
-/// Multi-layer macOS 26 Liquid Glass surface with concentric continuous corners,
-/// 1px diagonal top highlight, crisp outer hairline border, and full accessibility fallbacks.
+/// Wraps macOS 26 `GlassEffectContainer` when available and transparency is enabled;
+/// transparently renders its children on macOS 14–15 or under Reduce Transparency.
+struct QuickGlassEffectContainer<Content: View>: View {
+    var spacing: CGFloat = 10
+    @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), !reduceTransparency {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+        #else
+        content()
+        #endif
+    }
+}
+
+/// Multi-tier Liquid Glass & Material surface driven by `QuickDesignTokens`.
+/// - `.capsule` / `.sidebar` / `.popover`: true macOS 26 `.glassEffect` (+ optional `glassEffectID` morphing)
+///   with smooth fallback to `.ultraThinMaterial` / `.thinMaterial` / `.regularMaterial` on macOS 14–15.
+/// - `.contentCard`: crisp `.regularMaterial` + restrained elevated tint (no muddy gray sheen),
+///   cleanly contrasting against `#F5F5F7` light canvas and two-step dark surfaces.
 struct QuickGlassCardModifier: ViewModifier {
     @Environment(\.quickSuiteTokens) private var tokens
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -89,90 +140,181 @@ struct QuickGlassCardModifier: ViewModifier {
     let tier: QuickGlassTier
     let cornerRadius: CGFloat
     let expandsWidth: Bool
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let borderColor = contrast == .increased ? tokens.glassBorderHighContrast : tokens.glassBorder
-        let shadowOpacityMultiplier: Double = {
-            switch tier {
-            case .shell: return 1.0
-            case .panel: return 0.72
-            case .capsule: return 0.75
-            case .contentCard: return 0.48
-            }
-        }()
-
-        content
+        let sizedContent = content
             .frame(maxWidth: expandsWidth ? .infinity : nil, alignment: .topLeading)
-            .background {
-                if reduceTransparency {
-                    shape.fill(tier == .contentCard ? tokens.cardFill.opacity(1.0) : tokens.elevatedSurface)
-                } else {
-                    switch tier {
-                    case .contentCard:
-                        shape
-                            .fill(tokens.cardFill)
+
+        if let tokenTier = tier.tokenTier {
+            let spec = tokens.glassSpec(for: tokenTier)
+            let borderWidth = spec.innerBorderWidth
+            let borderColor = tokens.palette.borderBaseRGB.color(
+                opacity: spec.borderOpacity(
+                    isDark: tokens.isDark,
+                    highContrast: contrast == .increased,
+                    reducedTransparency: reduceTransparency
+                )
+            )
+            let highlightOpacity = spec.topHighlightOpacity(
+                isDark: tokens.isDark,
+                reducedTransparency: reduceTransparency
+            )
+            let rimOpacity = spec.rimHighlightOpacity(
+                isDark: tokens.isDark,
+                reducedTransparency: reduceTransparency
+            )
+            let shadowColor = Color.black.opacity(spec.shadowOpacity(isDark: tokens.isDark))
+
+            if reduceTransparency {
+                sizedContent
+                    .background(spec.reducedTransparencyFill(palette: tokens.palette), in: shape)
+                    .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+                    .shadow(color: shadowColor.opacity(0.65), radius: spec.shadowRadius, x: 0, y: spec.shadowY)
+            } else {
+                #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    let glassTintOpacity = tokenTier == .popover
+                        ? (tokens.isDark ? 0.44 : 0.46)
+                        : (tokenTier == .sidebar ? (tokens.isDark ? 0.34 : 0.28) : (tokens.isDark ? 0.20 : 0.16))
+                    let glassTint = tokens.palette.tintColor(for: spec.tintRole, opacity: glassTintOpacity)
+                    let baseGlass: Glass = spec.macOS26Interactive
+                        ? .regular.tint(glassTint).interactive()
+                        : .regular.tint(glassTint)
+
+                    applyGlassIDIfPresent(
+                        sizedContent
+                            .glassEffect(baseGlass, in: shape)
                             .overlay(
-                                shape.fill(
-                                    LinearGradient(
-                                        colors: tokens.glassSheenColors.map { $0.opacity(0.45) },
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
+                                shape
+                                    .inset(by: borderWidth)
+                                    .strokeBorder(Color.white.opacity(rimOpacity), lineWidth: borderWidth)
                             )
-                    case .shell, .panel, .capsule:
-                        shape
-                            .fill(tokens.isDark ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.regularMaterial))
-                            .overlay(shape.fill(tintFillForTier))
                             .overlay(
-                                shape.fill(
-                                    LinearGradient(
-                                        colors: tokens.glassSheenColors,
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
+                                shape
+                                    .inset(by: borderWidth)
+                                    .strokeBorder(
+                                        LinearGradient(
+                                            colors: [Color.white.opacity(highlightOpacity), .clear],
+                                            startPoint: .topLeading,
+                                            endPoint: .center
+                                        ),
+                                        lineWidth: borderWidth
                                     )
-                                )
+                            )
+                            .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+                            .shadow(color: shadowColor.opacity(0.86), radius: spec.shadowRadius, x: 0, y: spec.shadowY)
+                    )
+                } else {
+                    legacyMaterialSurface(
+                        sizedContent,
+                        shape: shape,
+                        spec: spec,
+                        borderColor: borderColor,
+                        rimOpacity: rimOpacity,
+                        highlightOpacity: highlightOpacity,
+                        shadowColor: shadowColor
+                    )
+                }
+                #else
+                legacyMaterialSurface(
+                    sizedContent,
+                    shape: shape,
+                    spec: spec,
+                    borderColor: borderColor,
+                    rimOpacity: rimOpacity,
+                    highlightOpacity: highlightOpacity,
+                    shadowColor: shadowColor
+                )
+                #endif
+            }
+        } else {
+            // .contentCard: genuine .regularMaterial layered with restrained elevated tint
+            // (crisp #FFFFFF elevated over #F5F5F7 light canvas, and stepped #252932 over #121418 dark canvas).
+            let cardBorder = contrast == .increased
+                ? tokens.glassBorderHighContrast
+                : tokens.borderHairline
+
+            sizedContent
+                .background {
+                    if reduceTransparency {
+                        shape.fill(tokens.elevatedSurface)
+                    } else {
+                        shape
+                            .fill(.regularMaterial)
+                            .overlay(
+                                shape.fill(tokens.elevatedSurface.opacity(tokens.isDark ? 0.84 : 0.90))
                             )
                     }
                 }
-            }
-            .overlay(
-                shape.strokeBorder(borderColor, lineWidth: 1)
-            )
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(
-                                reduceTransparency
-                                    ? 0
-                                    : (tokens.isDark ? 0.18 : 0.85) * (tier == .contentCard ? 0.65 : 1.0)
-                            ),
-                            .clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .center
-                    ),
-                    lineWidth: 1
+                .overlay(shape.strokeBorder(cardBorder, lineWidth: 1))
+                .shadow(
+                    color: Color.black.opacity(tokens.isDark ? 0.24 : 0.055),
+                    radius: tokens.isDark ? 10 : 7,
+                    x: 0,
+                    y: tokens.isDark ? 4 : 2
                 )
-            )
-            .shadow(
-                color: tokens.glassShadow.opacity(shadowOpacityMultiplier),
-                radius: tier == .shell ? 12 : (tier == .contentCard ? 8 : 10),
-                x: 0,
-                y: tier == .shell ? 5 : (tier == .contentCard ? 3 : 4)
-            )
-    }
-
-    private var tintFillForTier: Color {
-        switch tier {
-        case .shell: return tokens.glassBg.opacity(tokens.isDark ? 0.55 : 0.52)
-        case .panel: return tokens.glassElevatedBg.opacity(tokens.isDark ? 0.58 : 0.54)
-        case .capsule: return tokens.glassCapsuleBg.opacity(tokens.isDark ? 0.56 : 0.52)
-        case .contentCard: return tokens.cardFill
         }
     }
+
+    @ViewBuilder
+    private func legacyMaterialSurface<V: View>(
+        _ view: V,
+        shape: RoundedRectangle,
+        spec: QuickDesignTokens.GlassTierSpec,
+        borderColor: Color,
+        rimOpacity: Double,
+        highlightOpacity: Double,
+        shadowColor: Color
+    ) -> some View {
+        let borderWidth = spec.innerBorderWidth
+        view
+            .background {
+                shape
+                    .fill(spec.material(isDark: tokens.isDark))
+                    .overlay(
+                        shape.fill(
+                            tokens.palette.tintColor(
+                                for: spec.tintRole,
+                                opacity: spec.tintOpacity(isDark: tokens.isDark)
+                            )
+                        )
+                    )
+            }
+            .overlay(
+                shape
+                    .inset(by: borderWidth)
+                    .strokeBorder(Color.white.opacity(rimOpacity), lineWidth: borderWidth)
+            )
+            .overlay(
+                shape
+                    .inset(by: borderWidth)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(highlightOpacity), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        ),
+                        lineWidth: borderWidth
+                    )
+            )
+            .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+            .shadow(color: shadowColor, radius: spec.shadowRadius, x: 0, y: spec.shadowY)
+    }
+
+    #if compiler(>=6.2)
+    @available(macOS 26.0, *)
+    @ViewBuilder
+    private func applyGlassIDIfPresent<V: View>(_ view: V) -> some View {
+        if let glassID, let glassNamespace {
+            view.glassEffectID(glassID, in: glassNamespace)
+        } else {
+            view
+        }
+    }
+    #endif
 }
 
 struct QuickGlassCapsuleModifier: ViewModifier {
@@ -181,54 +323,154 @@ struct QuickGlassCapsuleModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var elevated: Bool = false
+    var interactive: Bool = true
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
 
     func body(content: Content) -> some View {
         let shape = Capsule()
-        let borderColor = contrast == .increased ? tokens.glassBorderHighContrast : tokens.glassBorder
+        let spec = tokens.glassSpec(for: elevated ? .popover : .capsule)
+        let borderWidth = spec.innerBorderWidth
+        let borderColor = tokens.palette.borderBaseRGB.color(
+            opacity: spec.borderOpacity(
+                isDark: tokens.isDark,
+                highContrast: contrast == .increased,
+                reducedTransparency: reduceTransparency
+            )
+        )
+        let highlightOpacity = spec.topHighlightOpacity(
+            isDark: tokens.isDark,
+            reducedTransparency: reduceTransparency
+        )
+        let rimOpacity = spec.rimHighlightOpacity(
+            isDark: tokens.isDark,
+            reducedTransparency: reduceTransparency
+        )
+        let shadowColor = Color.black.opacity(spec.shadowOpacity(isDark: tokens.isDark))
 
-        content
-            .background {
-                if reduceTransparency {
-                    shape.fill(elevated ? tokens.elevatedSurface : tokens.surface)
-                } else {
-                    shape
-                        .fill(tokens.isDark ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.regularMaterial))
-                        .overlay(shape.fill((elevated ? tokens.glassElevatedBg : tokens.glassCapsuleBg).opacity(0.62)))
+        if reduceTransparency {
+            content
+                .background(spec.reducedTransparencyFill(palette: tokens.palette), in: shape)
+                .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+                .shadow(color: shadowColor.opacity(0.6), radius: spec.shadowRadius, x: 0, y: spec.shadowY)
+        } else {
+            #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                let tintOpacity = elevated
+                    ? (tokens.isDark ? 0.36 : 0.34)
+                    : (tokens.isDark ? 0.22 : 0.18)
+                let tintColor = tokens.palette.tintColor(for: spec.tintRole, opacity: tintOpacity)
+                let glass: Glass = interactive
+                    ? .regular.tint(tintColor).interactive()
+                    : .regular.tint(tintColor)
+
+                applyGlassIDIfPresent(
+                    content
+                        .glassEffect(glass, in: shape)
                         .overlay(
-                            shape.fill(
-                                LinearGradient(
-                                    colors: tokens.glassSheenColors,
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
+                            shape
+                                .inset(by: borderWidth)
+                                .strokeBorder(Color.white.opacity(rimOpacity), lineWidth: borderWidth)
+                        )
+                        .overlay(
+                            shape
+                                .inset(by: borderWidth)
+                                .strokeBorder(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(highlightOpacity), .clear],
+                                        startPoint: .topLeading,
+                                        endPoint: .center
+                                    ),
+                                    lineWidth: borderWidth
                                 )
+                        )
+                        .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+                        .shadow(color: shadowColor.opacity(0.84), radius: spec.shadowRadius, x: 0, y: spec.shadowY)
+                )
+            } else {
+                legacyCapsule(
+                    content,
+                    shape: shape,
+                    spec: spec,
+                    borderColor: borderColor,
+                    rimOpacity: rimOpacity,
+                    highlightOpacity: highlightOpacity,
+                    shadowColor: shadowColor
+                )
+            }
+            #else
+            legacyCapsule(
+                content,
+                shape: shape,
+                spec: spec,
+                borderColor: borderColor,
+                rimOpacity: rimOpacity,
+                highlightOpacity: highlightOpacity,
+                shadowColor: shadowColor
+            )
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private func legacyCapsule<V: View>(
+        _ view: V,
+        shape: Capsule,
+        spec: QuickDesignTokens.GlassTierSpec,
+        borderColor: Color,
+        rimOpacity: Double,
+        highlightOpacity: Double,
+        shadowColor: Color
+    ) -> some View {
+        let borderWidth = spec.innerBorderWidth
+        view
+            .background {
+                shape
+                    .fill(spec.material(isDark: tokens.isDark))
+                    .overlay(
+                        shape.fill(
+                            tokens.palette.tintColor(
+                                for: spec.tintRole,
+                                opacity: spec.tintOpacity(isDark: tokens.isDark)
                             )
                         )
-                }
+                    )
             }
-            .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
             .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(reduceTransparency ? 0 : (tokens.isDark ? 0.18 : 0.86)),
-                            .clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .center
-                    ),
-                    lineWidth: 1
-                )
+                shape
+                    .inset(by: borderWidth)
+                    .strokeBorder(Color.white.opacity(rimOpacity), lineWidth: borderWidth)
             )
-            .shadow(
-                color: tokens.glassShadow.opacity(elevated ? 0.95 : 0.72),
-                radius: elevated ? 10 : 7,
-                x: 0,
-                y: elevated ? 4 : 2
+            .overlay(
+                shape
+                    .inset(by: borderWidth)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(highlightOpacity), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        ),
+                        lineWidth: borderWidth
+                    )
             )
+            .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
+            .shadow(color: shadowColor, radius: spec.shadowRadius, x: 0, y: spec.shadowY)
     }
+
+    #if compiler(>=6.2)
+    @available(macOS 26.0, *)
+    @ViewBuilder
+    private func applyGlassIDIfPresent<V: View>(_ view: V) -> some View {
+        if let glassID, let glassNamespace {
+            view.glassEffectID(glassID, in: glassNamespace)
+        } else {
+            view
+        }
+    }
+    #endif
 }
 
-/// Kept as the primary card modifier alias across existing views, now powered by multi-layer glass tokens.
+/// Primary elevated content card modifier powered by `QuickDesignTokens`.
 struct FrostGlassCardModifier: ViewModifier {
     let cornerRadius: CGFloat
 
@@ -239,35 +481,99 @@ struct FrostGlassCardModifier: ViewModifier {
     }
 }
 
+/// Subtle hover elevation micro-interaction for clickable overview/entry cards.
+struct QuickCardHoverLiftModifier: ViewModifier {
+    @Environment(\.quickSuiteTokens) private var tokens
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+    var cornerRadius: CGFloat = QuickRadii.panel
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .overlay(
+                shape.strokeBorder(
+                    isHovered ? tokens.accent.opacity(tokens.isDark ? 0.36 : 0.28) : Color.clear,
+                    lineWidth: 1
+                )
+            )
+            .offset(y: isHovered && !reduceMotion ? -2 : 0)
+            .shadow(
+                color: isHovered ? tokens.accent.opacity(tokens.isDark ? 0.14 : 0.08) : .clear,
+                radius: isHovered ? 12 : 0,
+                x: 0,
+                y: isHovered ? 4 : 0
+            )
+            .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
+            .onHover { isHovered = $0 }
+    }
+}
+
+/// Horizontal shake effect for error feedback (default `4pt × 2` from `QuickDesignTokens.Motion`).
+struct HorizontalShakeEffect: GeometryEffect {
+    var amplitude: CGFloat = QuickDesignTokens.Motion.errorShakeOffset
+    var shakesPerUnit: Int = QuickDesignTokens.Motion.errorShakeCount
+    var animatableData: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let translation = amplitude * sin(animatableData * .pi * 2 * CGFloat(shakesPerUnit))
+        return ProjectionTransform(CGAffineTransform(translationX: translation, y: 0))
+    }
+}
+
+/// Crisp 2pt accent insertion indicator line with leading dot for drag-and-drop list reordering.
+struct ReorderInsertionLine: View {
+    @Environment(\.quickSuiteTokens) private var tokens
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle()
+                .fill(tokens.accent)
+                .frame(width: 6, height: 6)
+            Rectangle()
+                .fill(tokens.accent)
+                .frame(height: 2)
+        }
+        .padding(.horizontal, 8)
+        .allowsHitTesting(false)
+    }
+}
+
 struct FrostPrimaryPillButtonStyle: ButtonStyle {
     @Environment(\.quickSuiteTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let bgColor: Color = {
+            if !isEnabled { return tokens.accent.opacity(0.45) }
+            if configuration.isPressed { return tokens.accentHover }
+            return isHovered ? tokens.accentHover : tokens.accent
+        }()
+
         configuration.label
-            .font(.callout.weight(.medium))
+            .font(QuickDesignTokens.Typography.bodyMediumFont)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(tokens.onAccent.opacity(isEnabled ? 1.0 : 0.65))
             .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .background(
-                tokens.accent.opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1.0) : 0.45),
-                in: Capsule()
-            )
+            .frame(minHeight: 30)
+            .background(bgColor, in: Capsule())
             .overlay(
                 Capsule().strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(tokens.isDark ? 0.24 : 0.34), .clear],
+                        colors: [Color.white.opacity(tokens.isDark ? 0.22 : 0.30), .clear],
                         startPoint: .top,
                         endPoint: .center
                     ),
                     lineWidth: 1
                 )
             )
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1.0)
-            .animation(reduceMotion ? nil : .spring(duration: 0.18, bounce: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? QuickDesignTokens.Motion.pressScale : 1.0)
+            .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
+            .onHover { isHovered = $0 }
     }
 }
 
@@ -276,28 +582,33 @@ struct FrostSecondaryPillButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let bgColor: Color = {
+            if !isEnabled { return tokens.subtleControlBg.opacity(0.6) }
+            if configuration.isPressed { return tokens.subtleControlPressedBg }
+            return isHovered ? tokens.subtleControlPressedBg.opacity(0.85) : tokens.subtleControlBg
+        }()
+
         configuration.label
-            .font(.callout.weight(.medium))
+            .font(QuickDesignTokens.Typography.bodyMediumFont)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(tokens.text.opacity(isEnabled ? 1.0 : 0.45))
             .padding(.horizontal, 13)
-            .padding(.vertical, 6)
-            .background(
-                (configuration.isPressed ? tokens.subtleControlPressedBg : tokens.subtleControlBg)
-                    .opacity(isEnabled ? 1.0 : 0.6),
-                in: Capsule()
-            )
+            .frame(minHeight: 30)
+            .background(bgColor, in: Capsule())
             .overlay(
                 Capsule().strokeBorder(
-                    contrast == .increased ? tokens.glassBorderHighContrast : tokens.glassBorder,
+                    contrast == .increased ? tokens.glassBorderHighContrast : tokens.borderControl,
                     lineWidth: 1
                 )
             )
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1.0)
-            .animation(reduceMotion ? nil : .spring(duration: 0.18, bounce: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? QuickDesignTokens.Motion.pressScale : 1.0)
+            .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
+            .onHover { isHovered = $0 }
     }
 }
 
@@ -305,7 +616,7 @@ struct QuickTopBarIconButtonStyle: ButtonStyle {
     @Environment(\.quickSuiteTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
-    var size: CGFloat = 28
+    var size: CGFloat = QuickDesignTokens.Geometry.capsuleButtonSize
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -320,8 +631,8 @@ struct QuickTopBarIconButtonStyle: ButtonStyle {
                 )
             )
             .contentShape(Circle())
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1.0)
-            .animation(reduceMotion ? nil : .spring(duration: 0.18, bounce: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? QuickDesignTokens.Motion.pressScale : 1.0)
+            .animation(QuickDesignTokens.Springs.snappy.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
             .onHover { isHovered = $0 }
     }
@@ -349,7 +660,7 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
                         if reduceMotion {
                             selection = option
                         } else {
-                            withAnimation(.spring(duration: 0.35, bounce: 0.14)) {
+                            withAnimation(QuickDesignTokens.Springs.gentle.animation) {
                                 selection = option
                             }
                         }
@@ -361,13 +672,13 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
                                 .font(.system(size: 12, weight: .medium))
                         }
                         Text(title(option))
-                            .font(.callout.weight(isSelected ? .semibold : .medium))
+                            .font(.system(size: QuickDesignTokens.Typography.body, weight: isSelected ? .semibold : .medium))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundStyle(isSelected ? tokens.text : tokens.secondaryText)
                     .padding(.horizontal, expands ? 8 : 11)
-                    .frame(height: 28)
+                    .frame(height: QuickDesignTokens.Geometry.capsuleButtonSize)
                     .frame(maxWidth: expands ? .infinity : nil)
                     .background {
                         if isSelected {
@@ -375,7 +686,7 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
                                 .fill(thumbFill)
                                 .overlay(
                                     Capsule().strokeBorder(
-                                        contrast == .increased ? tokens.glassBorderHighContrast : tokens.glassBorder,
+                                        contrast == .increased ? tokens.glassBorderHighContrast : tokens.borderHairline,
                                         lineWidth: 1
                                     )
                                 )
@@ -383,7 +694,7 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
                                     Capsule().strokeBorder(
                                         LinearGradient(
                                             colors: [
-                                                Color.white.opacity(reduceTransparency ? 0 : (tokens.isDark ? 0.22 : 0.90)),
+                                                Color.white.opacity(reduceTransparency ? 0 : (tokens.isDark ? 0.20 : 0.88)),
                                                 .clear
                                             ],
                                             startPoint: .top,
@@ -392,7 +703,7 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
                                         lineWidth: 1
                                     )
                                 )
-                                .shadow(color: tokens.glassShadow.opacity(0.65), radius: 5, x: 0, y: 2)
+                                .shadow(color: Color.black.opacity(tokens.isDark ? 0.28 : 0.08), radius: 4, x: 0, y: 1.5)
                                 .matchedGeometryEffect(id: "spring-segment-thumb", in: thumbNS)
                         }
                     }
@@ -403,25 +714,25 @@ struct QuickSpringSegmentedPicker<Option: Hashable & Identifiable>: View {
             }
         }
         .padding(2)
-        .frame(height: 32)
+        .frame(height: QuickDesignTokens.Geometry.formControlHeight)
         .background(
             reduceTransparency ? tokens.surface : tokens.subtleControlBg,
             in: Capsule()
         )
         .overlay(
             Capsule().strokeBorder(
-                contrast == .increased ? tokens.glassBorderHighContrast : tokens.glassBorder,
+                contrast == .increased ? tokens.glassBorderHighContrast : tokens.borderHairline,
                 lineWidth: 1
             )
         )
-        .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.14), value: selection)
+        .animation(QuickDesignTokens.Springs.gentle.animation(reduceMotion: reduceMotion), value: selection)
     }
 
     private var thumbFill: Color {
         if tokens.isDark {
-            return reduceTransparency ? tokens.elevatedSurface : Color.white.opacity(0.14)
+            return reduceTransparency ? tokens.elevatedSurface : tokens.elevatedSurface.opacity(0.92)
         }
-        return Color.white.opacity(reduceTransparency ? 1.0 : 0.94)
+        return tokens.elevatedSurface.opacity(reduceTransparency ? 1.0 : 0.96)
     }
 }
 
@@ -431,15 +742,41 @@ extension View {
     }
 
     func quickGlassCard(
-        tier: QuickGlassTier = .shell,
+        tier: QuickGlassTier = .sidebar,
         cornerRadius: CGFloat = QuickRadii.shell,
-        expandsWidth: Bool = false
+        expandsWidth: Bool = false,
+        glassID: String? = nil,
+        glassNamespace: Namespace.ID? = nil
     ) -> some View {
-        modifier(QuickGlassCardModifier(tier: tier, cornerRadius: cornerRadius, expandsWidth: expandsWidth))
+        modifier(
+            QuickGlassCardModifier(
+                tier: tier,
+                cornerRadius: cornerRadius,
+                expandsWidth: expandsWidth,
+                glassID: glassID,
+                glassNamespace: glassNamespace
+            )
+        )
     }
 
-    func quickGlassCapsule(elevated: Bool = false) -> some View {
-        modifier(QuickGlassCapsuleModifier(elevated: elevated))
+    func quickGlassCapsule(
+        elevated: Bool = false,
+        interactive: Bool = true,
+        glassID: String? = nil,
+        glassNamespace: Namespace.ID? = nil
+    ) -> some View {
+        modifier(
+            QuickGlassCapsuleModifier(
+                elevated: elevated,
+                interactive: interactive,
+                glassID: glassID,
+                glassNamespace: glassNamespace
+            )
+        )
+    }
+
+    func quickCardHoverLift(cornerRadius: CGFloat = QuickRadii.panel) -> some View {
+        modifier(QuickCardHoverLiftModifier(cornerRadius: cornerRadius))
     }
 }
 
@@ -492,10 +829,12 @@ struct RightClickActionOverlay: NSViewRepresentable {
     }
 }
 
-/// 锁定所属 NSWindow 的内容尺寸，禁止拖拽缩放与绿色全屏放大，同时可选配置 48pt 透明顶栏与红绿灯同轴对齐。
-struct FixedWindowSizeEnforcer: NSViewRepresentable {
-    let size: CGSize
-    var transparentTitleBar48pt: Bool = false
+/// Configures the main NSWindow for free resizing (`minSize` 960×640, default 1080×720)
+/// while keeping the 48pt transparent titlebar and coaxial traffic light alignment (`centerY = 24pt`).
+struct MainWindowConfigurator: NSViewRepresentable {
+    let defaultSize: CGSize
+    let minSize: CGSize
+    var transparentTitleBar48pt: Bool = true
     var appearance: NSAppearance?
 
     final class Coordinator {
@@ -527,7 +866,8 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
     }
 
     private func scheduleApplyIfNeeded(for view: NSView, coordinator: Coordinator) {
-        let desiredSize = size
+        let desiredDefault = defaultSize
+        let desiredMin = minSize
         let wantsTitleBar = transparentTitleBar48pt
         let desiredAppearance = appearance
 
@@ -543,17 +883,6 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
                 coordinator.configuredWindowID = windowID
                 coordinator.observedWindow = window
 
-                let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
-                let targetSize: CGSize
-                if let visibleFrame {
-                    targetSize = CGSize(
-                        width: min(desiredSize.width, max(640, visibleFrame.width - 24)),
-                        height: min(desiredSize.height, max(520, visibleFrame.height - 24))
-                    )
-                } else {
-                    targetSize = desiredSize
-                }
-
                 if wantsTitleBar {
                     window.styleMask.insert(.fullSizeContentView)
                     window.titlebarAppearsTransparent = true
@@ -561,34 +890,53 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
                     window.isMovableByWindowBackground = false
                 }
 
-                window.styleMask.remove(.resizable)
-                window.standardWindowButton(.zoomButton)?.isEnabled = false
-                window.collectionBehavior.remove(.fullScreenPrimary)
-                window.collectionBehavior.insert(.fullScreenNone)
+                // Allow smooth free resizing and native zoom/fullscreen while enforcing comfortable minimums.
+                window.styleMask.insert(.resizable)
+                window.standardWindowButton(.zoomButton)?.isEnabled = true
+                window.collectionBehavior.remove(.fullScreenNone)
+
+                let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+                let effectiveMin: CGSize = {
+                    if let visibleFrame {
+                        return CGSize(
+                            width: min(desiredMin.width, max(640, visibleFrame.width - 24)),
+                            height: min(desiredMin.height, max(520, visibleFrame.height - 24))
+                        )
+                    }
+                    return desiredMin
+                }()
+                let effectiveDefault: CGSize = {
+                    if let visibleFrame {
+                        return CGSize(
+                            width: min(desiredDefault.width, max(effectiveMin.width, visibleFrame.width - 24)),
+                            height: min(desiredDefault.height, max(effectiveMin.height, visibleFrame.height - 24))
+                        )
+                    }
+                    return desiredDefault
+                }()
+
+                let minFrameSize = window.frameRect(forContentRect: CGRect(origin: .zero, size: effectiveMin)).size
+                window.minSize = minFrameSize
+                window.maxSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
 
                 let currentFrame = window.frame
-                let targetFrameSize = window.frameRect(forContentRect: CGRect(origin: .zero, size: targetSize)).size
-                window.minSize = targetFrameSize
-                window.maxSize = targetFrameSize
-
-                if abs(currentFrame.width - targetFrameSize.width) > 1
-                    || abs(currentFrame.height - targetFrameSize.height) > 1 {
+                let defaultFrameSize = window.frameRect(forContentRect: CGRect(origin: .zero, size: effectiveDefault)).size
+                if currentFrame.width < minFrameSize.width - 1 || currentFrame.height < minFrameSize.height - 1 {
                     let topLeftY = currentFrame.maxY
-                    var nextOrigin = CGPoint(x: currentFrame.minX, y: topLeftY - targetFrameSize.height)
+                    var nextOrigin = CGPoint(x: currentFrame.minX, y: topLeftY - defaultFrameSize.height)
                     if let visibleFrame {
                         let outOfBounds = nextOrigin.x < visibleFrame.minX
-                            || nextOrigin.x + targetFrameSize.width > visibleFrame.maxX
+                            || nextOrigin.x + defaultFrameSize.width > visibleFrame.maxX
                             || nextOrigin.y < visibleFrame.minY
                             || topLeftY > visibleFrame.maxY
                         if outOfBounds {
                             nextOrigin = CGPoint(
-                                x: visibleFrame.midX - targetFrameSize.width / 2,
-                                y: visibleFrame.midY - targetFrameSize.height / 2
+                                x: visibleFrame.midX - defaultFrameSize.width / 2,
+                                y: visibleFrame.midY - defaultFrameSize.height / 2
                             )
                         }
                     }
-                    let nextFrame = CGRect(origin: nextOrigin, size: targetFrameSize)
-                    window.setFrame(nextFrame, display: true, animate: false)
+                    window.setFrame(CGRect(origin: nextOrigin, size: defaultFrameSize), display: true, animate: false)
                 }
 
                 if wantsTitleBar {
@@ -618,6 +966,7 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
             NSWindow.didBecomeKeyNotification,
             NSWindow.didResignKeyNotification,
             NSWindow.didDeminiaturizeNotification,
+            NSWindow.didExitFullScreenNotification,
         ]
         for name in names {
             let token = center.addObserver(forName: name, object: window, queue: .main) { [weak window] _ in
@@ -655,9 +1004,10 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
         }
     }
 
-    /// 将系统红绿灯垂直中轴精准对齐至顶栏 48pt 的 centerY = 24pt，左侧留出 16pt 安全边距。
+    /// Aligns macOS traffic lights coaxially to `centerY = 24pt` inside the `48pt` transparent titlebar.
     static func alignTrafficLights(in window: NSWindow, coordinator: Coordinator) {
         guard !coordinator.isAdjustingButtons,
+              !window.styleMask.contains(.fullScreen),
               let closeButton = window.standardWindowButton(.closeButton),
               let miniButton = window.standardWindowButton(.miniaturizeButton),
               let zoomButton = window.standardWindowButton(.zoomButton),
@@ -668,8 +1018,8 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
         coordinator.isAdjustingButtons = true
         defer { coordinator.isAdjustingButtons = false }
 
-        let targetTopBarHeight: CGFloat = 48.0
-        let targetCenterYFromTop: CGFloat = 24.0
+        let targetTopBarHeight = QuickDesignTokens.Geometry.titlebarHeight
+        let targetCenterYFromTop = QuickDesignTokens.Geometry.trafficLightCenterY
         let targetStartX: CGFloat = 16.0
 
         if let containerView = titlebarView.superview,
@@ -739,54 +1089,5 @@ struct WindowAppearanceSync: NSViewRepresentable {
                 window.appearance = desired
             }
         }
-    }
-}
-
-/// 隐藏所属窗口视图树中的所有 macOS NSScrollView 滚动条轨道，同时保持滚轮与触控板滚动可用。
-struct ScrollBarHider<Trigger: Equatable>: NSViewRepresentable {
-    let trigger: Trigger
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView(frame: .zero)
-        scheduleHide(for: view)
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        scheduleHide(for: nsView)
-    }
-
-    private func scheduleHide(for view: NSView) {
-        DispatchQueue.main.async {
-            hideScrollBars(in: view.window?.contentView)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            hideScrollBars(in: view.window?.contentView)
-        }
-    }
-
-    private func hideScrollBars(in root: NSView?) {
-        guard let root else { return }
-        var stack: [NSView] = [root]
-        while let current = stack.popLast() {
-            if let scrollView = current as? NSScrollView {
-                if scrollView.hasVerticalScroller {
-                    scrollView.hasVerticalScroller = false
-                }
-                if scrollView.hasHorizontalScroller {
-                    scrollView.hasHorizontalScroller = false
-                }
-                if !scrollView.autohidesScrollers {
-                    scrollView.autohidesScrollers = true
-                }
-            }
-            stack.append(contentsOf: current.subviews)
-        }
-    }
-}
-
-extension View {
-    func hideMacOSScrollBars<T: Equatable>(trigger: T) -> some View {
-        background(ScrollBarHider(trigger: trigger))
     }
 }

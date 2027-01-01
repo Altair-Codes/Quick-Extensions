@@ -85,7 +85,7 @@ struct MenuPreviewSheetView: View {
                 )
             }
 
-            ScrollView(.vertical, showsIndicators: false) {
+            ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 4) {
                     let nodes = buildPreviewNodes()
                     if settings.general.compactAllIntoSubmenu {
@@ -102,14 +102,12 @@ struct MenuPreviewSheetView: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .quickGlassCard(tier: .panel, cornerRadius: QuickRadii.panel, expandsWidth: true)
+                .quickGlassCard(tier: .popover, cornerRadius: QuickRadii.panel, expandsWidth: true)
             }
-            .scrollIndicators(.hidden)
         }
         .padding(20)
         .frame(width: 560, height: 520)
         .background(tokens.canvas)
-        .hideMacOSScrollBars(trigger: scene)
     }
 
     private func previewRow(node: PreviewNode, depth: Int) -> AnyView {

@@ -147,15 +147,16 @@ struct MenuBarPanelView: View {
         .padding(14)
         .frame(width: 308)
         .background {
+            let spec = tokens.glassSpec(for: .popover)
             if reduceTransparency {
-                tokens.elevatedSurface
+                spec.reducedTransparencyFill(palette: tokens.palette)
             } else {
-                tokens.canvas.opacity(0.86)
+                Rectangle()
+                    .fill(spec.material(isDark: tokens.isDark))
                     .overlay(
-                        LinearGradient(
-                            colors: tokens.glassSheenColors,
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                        tokens.palette.tintColor(
+                            for: spec.tintRole,
+                            opacity: spec.tintOpacity(isDark: tokens.isDark)
                         )
                     )
             }

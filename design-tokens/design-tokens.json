@@ -1,0 +1,723 @@
+{
+  "$schema": "https://quick-suite.local/schemas/design-tokens-v2.json",
+  "version": "2.1.0",
+  "family": "Quick Suite",
+  "defaultPreset": "classic",
+  "palettes": [
+    {
+      "id": "classic",
+      "name": "经典极简",
+      "englishName": "Classic Minimal",
+      "description": "克制白日柔灰纸面与两档分层炭灰夜晚，配 Quick 家族专属青蓝",
+      "light": {
+        "canvas": "#F5F5F7",
+        "surface": "#EAECEF",
+        "elevated": "#FFFFFF",
+        "sidebar": "#ECEEF2",
+        "titlebar": "#F1F3F6",
+        "statusbar": "#F0F2F5",
+        "control": "#FFFFFF",
+        "accent": "#066698",
+        "accentHover": "#05537C",
+        "onAccent": "#FFFFFF",
+        "text": "#1D1D1F",
+        "textSecondary": "#525864",
+        "muted": "#616875",
+        "borderBase": "#0F172A",
+        "ambientPrimary": "#066698",
+        "ambientSecondary": "#2F8FA3",
+        "ambientOpacityPrimary": 0.11,
+        "ambientOpacitySecondary": 0.08,
+        "island": {
+          "bg": "#171A21",
+          "bgOpacity": 0.9,
+          "text": "#F5F7FA"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#15663E",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "warning": {
+            "fg": "#8A4F04",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "danger": {
+            "fg": "#B82531",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "info": {
+            "fg": "#066698",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          }
+        }
+      },
+      "dark": {
+        "canvas": "#121418",
+        "surface": "#1C1F26",
+        "elevated": "#252932",
+        "sidebar": "#1D2129",
+        "titlebar": "#1A1E26",
+        "statusbar": "#161920",
+        "control": "#252932",
+        "accent": "#4DC4F0",
+        "accentHover": "#6DD0F5",
+        "onAccent": "#07141D",
+        "text": "#E8ECF2",
+        "textSecondary": "#A1A9B8",
+        "muted": "#8790A1",
+        "borderBase": "#FFFFFF",
+        "ambientPrimary": "#4DC4F0",
+        "ambientSecondary": "#2B7A9E",
+        "ambientOpacityPrimary": 0.13,
+        "ambientOpacitySecondary": 0.1,
+        "island": {
+          "bg": "#1A1E26",
+          "bgOpacity": 0.92,
+          "text": "#F2F5FA"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#58D69B",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "warning": {
+            "fg": "#F3B958",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "danger": {
+            "fg": "#FC8B94",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "info": {
+            "fg": "#4DC4F0",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          }
+        }
+      }
+    },
+    {
+      "id": "paper-basalt",
+      "name": "暖纸玄武",
+      "englishName": "Paper & Basalt",
+      "description": "护眼暖白桦木纸面与温润玄武深夜，适合长文阅读与沉浸写作",
+      "light": {
+        "canvas": "#FAF8F2",
+        "surface": "#EFEADC",
+        "elevated": "#FFFDF8",
+        "sidebar": "#F3EFE4",
+        "titlebar": "#F6F2E8",
+        "statusbar": "#F4EFE4",
+        "control": "#FFFDF8",
+        "accent": "#7A5D0F",
+        "accentHover": "#634B0B",
+        "onAccent": "#FFFFFF",
+        "text": "#23211B",
+        "textSecondary": "#575245",
+        "muted": "#6B6455",
+        "borderBase": "#23211B",
+        "ambientPrimary": "#8E6B18",
+        "ambientSecondary": "#B07B4B",
+        "ambientOpacityPrimary": 0.11,
+        "ambientOpacitySecondary": 0.08,
+        "island": {
+          "bg": "#1D1B17",
+          "bgOpacity": 0.9,
+          "text": "#FBF8F1"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#386332",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "warning": {
+            "fg": "#8E4B11",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "danger": {
+            "fg": "#A63229",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "info": {
+            "fg": "#285F73",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          }
+        }
+      },
+      "dark": {
+        "canvas": "#121417",
+        "surface": "#1B1F24",
+        "elevated": "#242930",
+        "sidebar": "#171A1F",
+        "titlebar": "#16191E",
+        "statusbar": "#15181C",
+        "control": "#242930",
+        "accent": "#F0915A",
+        "accentHover": "#F5A576",
+        "onAccent": "#1A120D",
+        "text": "#E8EAED",
+        "textSecondary": "#A5AAB2",
+        "muted": "#8A909A",
+        "borderBase": "#E8EAED",
+        "ambientPrimary": "#F0915A",
+        "ambientSecondary": "#9E6A4E",
+        "ambientOpacityPrimary": 0.13,
+        "ambientOpacitySecondary": 0.09,
+        "island": {
+          "bg": "#1C1F24",
+          "bgOpacity": 0.92,
+          "text": "#F5F2EC"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#82CE8E",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "warning": {
+            "fg": "#EEBC6F",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "danger": {
+            "fg": "#F5948B",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "info": {
+            "fg": "#80C0DC",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          }
+        }
+      }
+    },
+    {
+      "id": "moss-pine",
+      "name": "青苔松夜",
+      "englishName": "Moss & Pine",
+      "description": "季风青苔笔记绿与松林静谧深夜，适合日常记录与代码开发",
+      "light": {
+        "canvas": "#F3F6EE",
+        "surface": "#E4EBDA",
+        "elevated": "#FAFDF7",
+        "sidebar": "#EAF0E2",
+        "titlebar": "#EDF2E6",
+        "statusbar": "#EBF0E3",
+        "control": "#FAFDF7",
+        "accent": "#34672B",
+        "accentHover": "#285221",
+        "onAccent": "#FFFFFF",
+        "text": "#1C2B1A",
+        "textSecondary": "#485C45",
+        "muted": "#5A6E57",
+        "borderBase": "#1C2B1A",
+        "ambientPrimary": "#34672B",
+        "ambientSecondary": "#3E7A66",
+        "ambientOpacityPrimary": 0.11,
+        "ambientOpacitySecondary": 0.08,
+        "island": {
+          "bg": "#152118",
+          "bgOpacity": 0.9,
+          "text": "#F2F8F3"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#266134",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "warning": {
+            "fg": "#83510C",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "danger": {
+            "fg": "#A82E38",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "info": {
+            "fg": "#1E606B",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          }
+        }
+      },
+      "dark": {
+        "canvas": "#0C1411",
+        "surface": "#15221D",
+        "elevated": "#1F302A",
+        "sidebar": "#111C18",
+        "titlebar": "#101A16",
+        "statusbar": "#0F1915",
+        "control": "#1F302A",
+        "accent": "#5FC79A",
+        "accentHover": "#77D4AC",
+        "onAccent": "#081711",
+        "text": "#E3EEE8",
+        "textSecondary": "#9BB3A7",
+        "muted": "#809A8D",
+        "borderBase": "#E3EEE8",
+        "ambientPrimary": "#5FC79A",
+        "ambientSecondary": "#2D7A6E",
+        "ambientOpacityPrimary": 0.13,
+        "ambientOpacitySecondary": 0.1,
+        "island": {
+          "bg": "#15221D",
+          "bgOpacity": 0.92,
+          "text": "#EDF7F2"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#65CCA0",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "warning": {
+            "fg": "#EEBE66",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "danger": {
+            "fg": "#F78E96",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "info": {
+            "fg": "#70C9D5",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          }
+        }
+      }
+    },
+    {
+      "id": "glacier-tide",
+      "name": "冰岩深潮",
+      "englishName": "Glacier & Tide",
+      "description": "清透冰岩浅蓝与深海暗潮蓝调，冷静克制的专注工具台",
+      "light": {
+        "canvas": "#F2F6F9",
+        "surface": "#E1EAF0",
+        "elevated": "#FAFDFF",
+        "sidebar": "#E8F0F5",
+        "titlebar": "#ECF3F7",
+        "statusbar": "#E9F1F6",
+        "control": "#FAFDFF",
+        "accent": "#1A6580",
+        "accentHover": "#135066",
+        "onAccent": "#FFFFFF",
+        "text": "#142A36",
+        "textSecondary": "#435D6C",
+        "muted": "#506978",
+        "borderBase": "#142A36",
+        "ambientPrimary": "#1A6580",
+        "ambientSecondary": "#367F88",
+        "ambientOpacityPrimary": 0.11,
+        "ambientOpacitySecondary": 0.08,
+        "island": {
+          "bg": "#11202B",
+          "bgOpacity": 0.9,
+          "text": "#F0F7FC"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#186650",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "warning": {
+            "fg": "#894F09",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "danger": {
+            "fg": "#B0283D",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          },
+          "info": {
+            "fg": "#1A6580",
+            "bgOpacity": 0.12,
+            "borderOpacity": 0.24
+          }
+        }
+      },
+      "dark": {
+        "canvas": "#0A141E",
+        "surface": "#132232",
+        "elevated": "#1D3146",
+        "sidebar": "#0F1C2A",
+        "titlebar": "#0E1A27",
+        "statusbar": "#0D1824",
+        "control": "#1D3146",
+        "accent": "#5BC0E3",
+        "accentHover": "#78CEEB",
+        "onAccent": "#07141E",
+        "text": "#E2EDF4",
+        "textSecondary": "#98B2C5",
+        "muted": "#7E9AB0",
+        "borderBase": "#E2EDF4",
+        "ambientPrimary": "#5BC0E3",
+        "ambientSecondary": "#2A6B8F",
+        "ambientOpacityPrimary": 0.13,
+        "ambientOpacitySecondary": 0.1,
+        "island": {
+          "bg": "#122130",
+          "bgOpacity": 0.92,
+          "text": "#EDF5FB"
+        },
+        "semantic": {
+          "success": {
+            "fg": "#5FD2AF",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "warning": {
+            "fg": "#F2C268",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "danger": {
+            "fg": "#FA909E",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          },
+          "info": {
+            "fg": "#5BC0E3",
+            "bgOpacity": 0.14,
+            "borderOpacity": 0.28
+          }
+        }
+      }
+    }
+  ],
+  "glass": {
+    "tierOrder": ["capsule", "sidebar", "popover"],
+    "tiers": {
+      "capsule": {
+        "role": "顶栏操作胶囊、居中标题胶囊、分段胶囊外框（最透）",
+        "css": {
+          "blurPx": 18,
+          "saturatePercent": 180,
+          "innerBorderWidth": 1,
+          "light": {
+            "tintRole": "elevated",
+            "tintOpacity": 0.62,
+            "borderOpacity": 0.13,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 1,
+            "rimHighlightOpacity": 0.56,
+            "sheenTopOpacity": 0.68,
+            "sheenMidOpacity": 0.13,
+            "sheenBottomDarkOpacity": 0.025,
+            "shadow": "0 2px 10px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.045)"
+          },
+          "dark": {
+            "tintRole": "elevated",
+            "tintOpacity": 0.6,
+            "borderOpacity": 0.156,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 0.28,
+            "rimHighlightOpacity": 0.17,
+            "sheenTopOpacity": 0.16,
+            "sheenMidOpacity": 0.04,
+            "sheenBottomDarkOpacity": 0.14,
+            "shadow": "0 3px 12px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24)"
+          },
+          "reducedTransparency": {
+            "lightBgRole": "elevated",
+            "darkBgRole": "elevated",
+            "borderOpacityLight": 0.18,
+            "borderOpacityDark": 0.2
+          }
+        },
+        "swiftui": {
+          "materialLight": "ultraThinMaterial",
+          "materialDark": "ultraThinMaterial",
+          "innerBorderWidth": 1,
+          "tintRole": "elevated",
+          "tintOpacityLight": 0.42,
+          "tintOpacityDark": 0.44,
+          "borderOpacityLight": 0.13,
+          "borderOpacityDark": 0.156,
+          "highContrastBorderOpacity": 0.35,
+          "topHighlightOpacityLight": 1,
+          "topHighlightOpacityDark": 0.28,
+          "rimHighlightOpacityLight": 0.56,
+          "rimHighlightOpacityDark": 0.17,
+          "shadowRadius": 8,
+          "shadowY": 3,
+          "shadowOpacityLight": 0.07,
+          "shadowOpacityDark": 0.28,
+          "macOS26GlassEffect": "regular.interactive",
+          "macOS26Interactive": true,
+          "reducedTransparency": {
+            "lightBgRole": "elevated",
+            "darkBgRole": "elevated",
+            "borderOpacityLight": 0.18,
+            "borderOpacityDark": 0.2
+          }
+        }
+      },
+      "sidebar": {
+        "role": "悬浮毛玻璃侧栏壳体、工作台大面板背景（次之）",
+        "css": {
+          "blurPx": 26,
+          "saturatePercent": 185,
+          "innerBorderWidth": 1,
+          "light": {
+            "tintRole": "sidebar",
+            "tintOpacity": 0.74,
+            "borderOpacity": 0.137,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 1,
+            "rimHighlightOpacity": 0.52,
+            "sheenTopOpacity": 0.62,
+            "sheenMidOpacity": 0.11,
+            "sheenBottomDarkOpacity": 0.03,
+            "shadow": "0 12px 32px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(15, 23, 42, 0.05)"
+          },
+          "dark": {
+            "tintRole": "sidebar",
+            "tintOpacity": 0.74,
+            "borderOpacity": 0.15,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 0.24,
+            "rimHighlightOpacity": 0.15,
+            "sheenTopOpacity": 0.12,
+            "sheenMidOpacity": 0.03,
+            "sheenBottomDarkOpacity": 0.15,
+            "shadow": "0 16px 40px rgba(0, 0, 0, 0.44), 0 3px 10px rgba(0, 0, 0, 0.26)"
+          },
+          "reducedTransparency": {
+            "lightBgRole": "sidebar",
+            "darkBgRole": "sidebar",
+            "borderOpacityLight": 0.16,
+            "borderOpacityDark": 0.18
+          }
+        },
+        "swiftui": {
+          "materialLight": "thinMaterial",
+          "materialDark": "thinMaterial",
+          "innerBorderWidth": 1,
+          "tintRole": "sidebar",
+          "tintOpacityLight": 0.56,
+          "tintOpacityDark": 0.58,
+          "borderOpacityLight": 0.137,
+          "borderOpacityDark": 0.15,
+          "highContrastBorderOpacity": 0.35,
+          "topHighlightOpacityLight": 1,
+          "topHighlightOpacityDark": 0.24,
+          "rimHighlightOpacityLight": 0.52,
+          "rimHighlightOpacityDark": 0.15,
+          "shadowRadius": 12,
+          "shadowY": 5,
+          "shadowOpacityLight": 0.08,
+          "shadowOpacityDark": 0.32,
+          "macOS26GlassEffect": "regular",
+          "macOS26Interactive": false,
+          "reducedTransparency": {
+            "lightBgRole": "sidebar",
+            "darkBgRole": "sidebar",
+            "borderOpacityLight": 0.16,
+            "borderOpacityDark": 0.18
+          }
+        }
+      },
+      "popover": {
+        "role": "弹出菜单、Popover、命令面板、Sheet 模态玻璃层（最实）",
+        "css": {
+          "blurPx": 34,
+          "saturatePercent": 195,
+          "innerBorderWidth": 1,
+          "light": {
+            "tintRole": "elevated",
+            "tintOpacity": 0.88,
+            "borderOpacity": 0.12,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 0.92,
+            "rimHighlightOpacity": 0.42,
+            "sheenTopOpacity": 0.42,
+            "sheenMidOpacity": 0.06,
+            "sheenBottomDarkOpacity": 0.02,
+            "shadow": "0 16px 40px rgba(15, 23, 42, 0.14), 0 3px 10px rgba(15, 23, 42, 0.06)"
+          },
+          "dark": {
+            "tintRole": "elevated",
+            "tintOpacity": 0.88,
+            "borderOpacity": 0.14,
+            "highContrastBorderOpacity": 0.35,
+            "highlightOpacity": 0.22,
+            "rimHighlightOpacity": 0.12,
+            "sheenTopOpacity": 0.08,
+            "sheenMidOpacity": 0.02,
+            "sheenBottomDarkOpacity": 0.16,
+            "shadow": "0 20px 52px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.32)"
+          },
+          "reducedTransparency": {
+            "lightBgRole": "elevated",
+            "darkBgRole": "elevated",
+            "borderOpacityLight": 0.2,
+            "borderOpacityDark": 0.24
+          }
+        },
+        "swiftui": {
+          "materialLight": "regularMaterial",
+          "materialDark": "regularMaterial",
+          "innerBorderWidth": 1,
+          "tintRole": "elevated",
+          "tintOpacityLight": 0.76,
+          "tintOpacityDark": 0.78,
+          "borderOpacityLight": 0.12,
+          "borderOpacityDark": 0.14,
+          "highContrastBorderOpacity": 0.35,
+          "topHighlightOpacityLight": 0.9,
+          "topHighlightOpacityDark": 0.22,
+          "rimHighlightOpacityLight": 0.42,
+          "rimHighlightOpacityDark": 0.12,
+          "shadowRadius": 18,
+          "shadowY": 8,
+          "shadowOpacityLight": 0.12,
+          "shadowOpacityDark": 0.44,
+          "macOS26GlassEffect": "regular",
+          "macOS26Interactive": false,
+          "reducedTransparency": {
+            "lightBgRole": "elevated",
+            "darkBgRole": "elevated",
+            "borderOpacityLight": 0.2,
+            "borderOpacityDark": 0.24
+          }
+        }
+      }
+    }
+  },
+  "typography": {
+    "tiers": {
+      "caption": {
+        "size": 11,
+        "lineHeight": 1.35,
+        "weight": 500
+      },
+      "body": {
+        "size": 13,
+        "lineHeight": 1.5,
+        "weight": 400
+      },
+      "title": {
+        "size": 15,
+        "lineHeight": 1.35,
+        "weight": 600
+      }
+    },
+    "pageTitle": {
+      "size": 20,
+      "lineHeight": 1.2,
+      "weight": 600
+    },
+    "mono": {
+      "size": 12,
+      "lineHeight": 1.5,
+      "weight": 400
+    },
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600
+    },
+    "tabularNumerals": true
+  },
+  "radii": {
+    "shell": 14,
+    "panel": 12,
+    "item": 8,
+    "sm": 6,
+    "pill": 999
+  },
+  "geometry": {
+    "titlebarHeight": 48,
+    "trafficLightCenterY": 24,
+    "trafficLightSafeLeading": 74,
+    "capsuleHeight": 32,
+    "capsuleButtonSize": 28,
+    "statusbarHeight": 28,
+    "sidebarWidth": 224,
+    "sidebarInset": 8,
+    "formLabelWidth": 96,
+    "formControlHeight": 32
+  },
+  "springs": {
+    "snappy": {
+      "usage": "按钮按压回弹、悬停微反馈、开关切换、校验轻抖恢复",
+      "swiftui": {
+        "duration": 0.22,
+        "bounce": 0.1
+      },
+      "web": {
+        "stiffness": 815.67,
+        "damping": 51.41,
+        "mass": 1
+      }
+    },
+    "gentle": {
+      "usage": "分段胶囊滑块、侧栏选中态滑动、悬浮侧栏进出、标签 FLIP、树折叠展开",
+      "swiftui": {
+        "duration": 0.35,
+        "bounce": 0.14
+      },
+      "web": {
+        "stiffness": 322.27,
+        "damping": 30.88,
+        "mass": 1
+      }
+    },
+    "bouncy": {
+      "usage": "灵动岛形态伸展、成功对勾弹性弹出、拖放区悬停回弹、图标工坊放大",
+      "swiftui": {
+        "duration": 0.42,
+        "bounce": 0.22
+      },
+      "web": {
+        "stiffness": 223.8,
+        "damping": 23.34,
+        "mass": 1
+      }
+    }
+  },
+  "motion": {
+    "easeAppleOut": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "openMs": 180,
+    "closeMs": 125,
+    "pressScale": 0.96,
+    "errorShakePx": 4,
+    "errorShakeCount": 2
+  },
+  "selection": {
+    "backgroundOpacity": 0.12,
+    "accentText": true,
+    "indicatorWidth": 3,
+    "indicatorRadius": 2,
+    "indicatorVerticalInset": 6,
+    "fullRowSolidFillForbidden": true
+  },
+  "badge": {
+    "exceptionsOnly": true,
+    "forbiddenForNormalState": true,
+    "forbiddenForCounts": true,
+    "countStyle": "monospaced-plain-text",
+    "allowedKinds": ["warning", "danger", "update-dot"]
+  }
+}

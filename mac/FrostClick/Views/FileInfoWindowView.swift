@@ -6,7 +6,7 @@ struct FileInfoWindowView: View {
     @Environment(\.quickSuiteTokens) private var tokens
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
+        ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 14) {
                 if items.isEmpty {
                     Text("暂无文件信息")
@@ -120,9 +120,7 @@ struct FileInfoWindowView: View {
             }
             .padding(16)
         }
-        .scrollIndicators(.hidden)
         .frame(minWidth: 480, minHeight: 340)
         .background(tokens.canvas)
-        .hideMacOSScrollBars(trigger: items.count)
     }
 }

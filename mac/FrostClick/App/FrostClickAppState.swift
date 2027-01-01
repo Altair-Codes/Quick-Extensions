@@ -59,9 +59,16 @@ final class FrostClickAppState {
     var lastErrorMessage: String?
     var fileInfoItems: [FileInfoItemDetails] = []
     var serviceReceivedURLs: [URL] = []
+    var healthReport: HealthDiagnosticsReport = HealthDiagnosticsReport(items: [])
+    var healthFeedbackByKind: [HealthCheckKind: String] = [:]
+    var isRunningHealthRepair: Bool = false
 
     @ObservationIgnored
     let store: SharedContainerStore
+    @ObservationIgnored
+    let bookmarkManager: ScopeBookmarkManager
+    @ObservationIgnored
+    private let diagnosticsEngine: HealthDiagnosticsEngine
     @ObservationIgnored
     private let queue: RequestHandoffQueue
     @ObservationIgnored
@@ -86,6 +93,9 @@ final class FrostClickAppState {
         let migrated = (rawLoaded ?? .defaultSettings()).migratedToCurrentSchema()
         let didMigrate = (rawLoaded != nil && rawLoaded != migrated)
         self.store = store
+        let bookmarkManager = ScopeBookmarkManager()
+        self.bookmarkManager = bookmarkManager
+        self.diagnosticsEngine = HealthDiagnosticsEngine(store: store, bookmarkManager: bookmarkManager)
         self.queue = RequestHandoffQueue(store: store)
         self.executor = ActionExecutionEngine(store: store)
         self.settings = migrated
@@ -94,12 +104,12 @@ final class FrostClickAppState {
 
         loadRustVersion()
         sampleMemoryFootprint()
+        refreshHealthDiagnostics(forceContainerProbe: false)
 
         // Run container initialization, icon cache baking, stale file cleanup, and pending handoff asynchronously
         // so launch never blocks the main thread.
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.refreshIntegrationStatus(forceContainerProbe: false)
             if didMigrate || !FileManager.default.fileExists(atPath: (try? self.store.settingsFileURL().path) ?? "") {
                 self.persistSettings(bumpRevision: false)
             } else {
@@ -109,7 +119,7 @@ final class FrostClickAppState {
             _ = self.queue.sweepExpiredRequests()
             self.startRequestsDirectoryWatcher()
             self.consumePendingQueue()
-            self.sampleMemoryFootprint()
+            self.refreshIntegrationStatus(forceContainerProbe: false)
         }
 
         executor.onOpenSettings = { [weak self] in
@@ -169,7 +179,8 @@ final class FrostClickAppState {
     }
 
     func refreshIntegrationStatus(forceContainerProbe: Bool = true) {
-        extensionEnabled = FIFinderSyncController.isExtensionEnabled
+        let simulatedDisabled = diagnosticsEngine.activeSimulation == .extensionDisabled
+        extensionEnabled = simulatedDisabled ? false : FIFinderSyncController.isExtensionEnabled
         containerResolution = store.resolveContainer(forceRefresh: forceContainerProbe)
         let customPath = settings.toolbox.items.first(where: { $0.kind == .quickZipArchive })?.appPath
         let detected = QuickZipLinkageHelper.locateQuickZipAppURL(customPath: customPath)
@@ -181,6 +192,179 @@ final class FrostClickAppState {
         quickNoteInstalled = (detectedNote != nil)
         quickNoteAppPath = detectedNote?.path
         sampleMemoryFootprint()
+        refreshHealthDiagnostics(forceContainerProbe: false)
+    }
+
+    func refreshHealthDiagnostics(forceContainerProbe: Bool = true) {
+        if forceContainerProbe {
+            containerResolution = store.resolveContainer(forceRefresh: true)
+            let simulatedDisabled = diagnosticsEngine.activeSimulation == .extensionDisabled
+            extensionEnabled = simulatedDisabled ? false : FIFinderSyncController.isExtensionEnabled
+            sampleMemoryFootprint()
+        }
+        healthReport = diagnosticsEngine.evaluate(
+            settings: settings,
+            extensionMemoryMB: extensionMemoryFootprintMB,
+            forceContainerProbe: false,
+            previousFeedback: healthFeedbackByKind
+        )
+    }
+
+    func performHealthRepairAction(_ action: HealthRepairActionKind) {
+        guard !isRunningHealthRepair else { return }
+        isRunningHealthRepair = true
+        defer { isRunningHealthRepair = false }
+
+        switch action {
+        case .openExtensionSettings:
+            if diagnosticsEngine.activeSimulation == .extensionDisabled {
+                diagnosticsEngine.clearSimulationIfMatching(.extensionDisabled)
+                let msg = "已修复访达扩展状态，复检通过。"
+                healthFeedbackByKind[.finderExtension] = msg
+                lastStatusMessage = msg
+            } else {
+                openExtensionSettings()
+                let msg = "已打开系统扩展设置，请在「访达扩展」勾选「快捷扩展」后点击复检。"
+                healthFeedbackByKind[.finderExtension] = msg
+                lastStatusMessage = msg
+            }
+            refreshIntegrationStatus(forceContainerProbe: false)
+
+        case .recheckExtension:
+            if diagnosticsEngine.activeSimulation == .extensionDisabled {
+                diagnosticsEngine.clearSimulationIfMatching(.extensionDisabled)
+            }
+            refreshIntegrationStatus(forceContainerProbe: true)
+            let msg = extensionEnabled == true
+                ? "复检通过：Finder 扩展已启用。"
+                : "复检完成：系统尚未启用「快捷扩展」，请确认已在访达扩展中勾选。"
+            healthFeedbackByKind[.finderExtension] = msg
+            refreshHealthDiagnostics(forceContainerProbe: false)
+            lastStatusMessage = msg
+
+        case .rebuildContainerAndCache:
+            switch diagnosticsEngine.repairSharedContainerAndCache(settings: settings) {
+            case let .success(msg):
+                healthFeedbackByKind[.sharedContainerAndCache] = msg
+                lastStatusMessage = msg
+            case let .failure(err):
+                let msg = "重建共享目录与缓存失败：\(err.localizedDescription)"
+                healthFeedbackByKind[.sharedContainerAndCache] = msg
+                lastErrorMessage = msg
+            }
+            refreshIntegrationStatus(forceContainerProbe: true)
+
+        case .repairBookmarksAndFolders:
+            var updated = settings
+            let msg = diagnosticsEngine.repairBookmarksAndFolders(settings: &updated)
+            if updated != settings {
+                settings = updated
+                persistSettings()
+            }
+            healthFeedbackByKind[.bookmarksAndFolders] = msg
+            lastStatusMessage = msg
+            refreshHealthDiagnostics(forceContainerProbe: false)
+
+        case .reauthorizeFolder:
+            if let result = bookmarkManager.pickAuthorizedFolder() {
+                switch result {
+                case let .success(entry):
+                    diagnosticsEngine.clearSimulationIfMatching(.brokenFolders)
+                    let msg = "已重新授权目录「\(entry.displayName)」。"
+                    healthFeedbackByKind[.bookmarksAndFolders] = msg
+                    lastStatusMessage = msg
+                case let .failure(err):
+                    let msg = err.messageZh
+                    healthFeedbackByKind[.bookmarksAndFolders] = msg
+                    lastErrorMessage = msg
+                }
+            }
+            refreshHealthDiagnostics(forceContainerProbe: false)
+
+        case .locateQuickNote:
+            diagnosticsEngine.clearSimulationIfMatching(.companionMissing)
+            locateQuickNoteAppInteractively()
+            if quickNoteInstalled {
+                healthFeedbackByKind[.companionLinkage] = "已重新定位并关联 QuickNote。"
+            }
+            refreshHealthDiagnostics(forceContainerProbe: false)
+
+        case .disableQuickNoteLinkage:
+            diagnosticsEngine.clearSimulationIfMatching(.companionMissing)
+            setQuickNoteLinkageEnabled(false)
+            let msg = "已关闭 QuickNote 联动，安装后可随时在「右键动作」重新开启。"
+            healthFeedbackByKind[.companionLinkage] = msg
+            lastStatusMessage = msg
+            refreshIntegrationStatus(forceContainerProbe: false)
+
+        case .downloadQuickNote:
+            openQuickNoteDownloadPage()
+            healthFeedbackByKind[.companionLinkage] = "已打开 QuickNote 官方下载页。"
+            refreshHealthDiagnostics(forceContainerProbe: false)
+
+        case .locateQuickZip:
+            diagnosticsEngine.clearSimulationIfMatching(.companionMissing)
+            locateQuickZipAppInteractively()
+            if quickZipInstalled {
+                healthFeedbackByKind[.companionLinkage] = "已重新定位并关联 QuickZip。"
+            }
+            refreshHealthDiagnostics(forceContainerProbe: false)
+
+        case .disableQuickZipLinkage:
+            diagnosticsEngine.clearSimulationIfMatching(.companionMissing)
+            setQuickZipLinkageEnabled(false)
+            let msg = "已关闭 QuickZip 联动，安装后可随时在「右键动作」重新开启。"
+            healthFeedbackByKind[.companionLinkage] = msg
+            lastStatusMessage = msg
+            refreshIntegrationStatus(forceContainerProbe: false)
+
+        case .downloadQuickZip:
+            openQuickZipDownloadPage()
+            healthFeedbackByKind[.companionLinkage] = "已打开 QuickZip 官方下载页。"
+            refreshHealthDiagnostics(forceContainerProbe: false)
+        }
+    }
+
+    func repairAllHealthIssues() {
+        guard !isRunningHealthRepair else { return }
+        isRunningHealthRepair = true
+        defer { isRunningHealthRepair = false }
+
+        let currentReport = diagnosticsEngine.evaluate(
+            settings: settings,
+            extensionMemoryMB: extensionMemoryFootprintMB,
+            forceContainerProbe: true,
+            previousFeedback: healthFeedbackByKind
+        )
+        guard !currentReport.isAllHealthy else {
+            healthReport = currentReport
+            lastStatusMessage = "全部 4 项健康检查均已正常。"
+            return
+        }
+
+        var updated = settings
+        let outcome = diagnosticsEngine.repairAll(
+            settings: &updated,
+            report: currentReport,
+            openExtensionSettings: { [weak self] in
+                self?.openExtensionSettings()
+            }
+        )
+        if updated != settings {
+            settings = updated
+            persistSettings()
+        }
+        for (kind, msg) in outcome.feedbackByKind {
+            healthFeedbackByKind[kind] = msg
+        }
+
+        refreshIntegrationStatus(forceContainerProbe: true)
+
+        if healthReport.isAllHealthy {
+            lastStatusMessage = "一键修复完成，全部 \(healthReport.items.count) 项健康检查已恢复正常。"
+        } else if let first = outcome.messages.first {
+            lastStatusMessage = first
+        }
     }
 
     func openQuickZipDownloadPage() {
@@ -419,6 +603,7 @@ final class FrostClickAppState {
             if lastErrorMessage != nil {
                 lastErrorMessage = nil
             }
+            refreshHealthDiagnostics(forceContainerProbe: false)
         } catch {
             lastErrorMessage = "保存配置失败：\(error.localizedDescription)"
         }

@@ -36,7 +36,7 @@ public struct AuthorizedAppEntry: Codable, Identifiable, Equatable {
 /// (never shared to App Group). Supports both sandboxed security-scoped bookmarks
 /// and direct-distribution non-sandboxed bookmarks.
 final class ScopeBookmarkManager {
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private let scopesKey = "frostclick.private.authorizedScopes"
     private let appsKey = "frostclick.private.authorizedApps"
 
@@ -55,7 +55,8 @@ final class ScopeBookmarkManager {
     private(set) var scopes: [AuthorizedScopeEntry] = []
     private(set) var apps: [AuthorizedAppEntry] = []
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         load()
     }
 
@@ -130,6 +131,163 @@ final class ScopeBookmarkManager {
 
     func removeScope(id: String) {
         scopes.removeAll { $0.id == id }
+        persist()
+    }
+
+    func removeApp(id: String) {
+        apps.removeAll { $0.id == id }
+        persist()
+    }
+
+    /// Inspects all persisted folder and app bookmarks for stale/unresolvable entries or vanished targets.
+    func auditBookmarks(fileManager: FileManager = .default) -> (
+        staleScopeIDs: [String],
+        brokenScopePaths: [String],
+        brokenAppPaths: [String]
+    ) {
+        var staleScopeIDs: [String] = []
+        var brokenScopePaths: [String] = []
+        var brokenAppPaths: [String] = []
+
+        for entry in scopes {
+            var isStale = false
+            if let resolved = try? URL(
+                resolvingBookmarkData: entry.bookmarkData,
+                options: bookmarkResolutionOptions,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                var isDir: ObjCBool = false
+                if !fileManager.fileExists(atPath: resolved.path, isDirectory: &isDir) || !isDir.boolValue {
+                    brokenScopePaths.append(entry.cachedPath)
+                } else if isStale {
+                    staleScopeIDs.append(entry.id)
+                }
+            } else {
+                brokenScopePaths.append(entry.cachedPath)
+            }
+        }
+
+        for entry in apps {
+            var isStale = false
+            if let resolved = try? URL(
+                resolvingBookmarkData: entry.bookmarkData,
+                options: bookmarkResolutionOptions,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                if !fileManager.fileExists(atPath: resolved.path) {
+                    brokenAppPaths.append(entry.cachedPath)
+                }
+            } else {
+                brokenAppPaths.append(entry.cachedPath)
+            }
+        }
+
+        return (staleScopeIDs, brokenScopePaths, brokenAppPaths)
+    }
+
+    /// Refreshes stale bookmarks whose target still exists on disk and removes unrecoverable/missing entries.
+    func repairBookmarks(fileManager: FileManager = .default) -> (refreshedCount: Int, removedCount: Int) {
+        var refreshedCount = 0
+        var removedCount = 0
+
+        var keptScopes: [AuthorizedScopeEntry] = []
+        for var entry in scopes {
+            var isStale = false
+            if let resolved = try? URL(
+                resolvingBookmarkData: entry.bookmarkData,
+                options: bookmarkResolutionOptions,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ) {
+                var isDir: ObjCBool = false
+                if fileManager.fileExists(atPath: resolved.path, isDirectory: &isDir), isDir.boolValue {
+                    if isStale,
+                       let freshData = try? resolved.bookmarkData(
+                           options: bookmarkCreationOptions,
+                           includingResourceValuesForKeys: nil,
+                           relativeTo: nil
+                       ) {
+                        entry.bookmarkData = freshData
+                        entry.cachedPath = resolved.standardizedFileURL.path
+                        refreshedCount += 1
+                    }
+                    keptScopes.append(entry)
+                } else {
+                    removedCount += 1
+                }
+            } else if !entry.cachedPath.isEmpty {
+                var isDir: ObjCBool = false
+                let candidateURL = URL(fileURLWithPath: entry.cachedPath, isDirectory: true)
+                if fileManager.fileExists(atPath: candidateURL.path, isDirectory: &isDir),
+                   isDir.boolValue,
+                   let freshData = try? candidateURL.bookmarkData(
+                       options: bookmarkCreationOptions,
+                       includingResourceValuesForKeys: nil,
+                       relativeTo: nil
+                   ) {
+                    entry.bookmarkData = freshData
+                    refreshedCount += 1
+                    keptScopes.append(entry)
+                } else {
+                    removedCount += 1
+                }
+            } else {
+                removedCount += 1
+            }
+        }
+
+        var keptApps: [AuthorizedAppEntry] = []
+        for var entry in apps {
+            var isStale = false
+            if let resolved = try? URL(
+                resolvingBookmarkData: entry.bookmarkData,
+                options: bookmarkResolutionOptions,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ), fileManager.fileExists(atPath: resolved.path) {
+                if isStale,
+                   let freshData = try? resolved.bookmarkData(
+                       options: bookmarkCreationOptions,
+                       includingResourceValuesForKeys: nil,
+                       relativeTo: nil
+                   ) {
+                    entry.bookmarkData = freshData
+                    entry.cachedPath = resolved.standardizedFileURL.path
+                    refreshedCount += 1
+                }
+                keptApps.append(entry)
+            } else {
+                let candidateURL = URL(fileURLWithPath: entry.cachedPath)
+                if !entry.cachedPath.isEmpty,
+                   fileManager.fileExists(atPath: candidateURL.path),
+                   let freshData = try? candidateURL.bookmarkData(
+                       options: bookmarkCreationOptions,
+                       includingResourceValuesForKeys: nil,
+                       relativeTo: nil
+                   ) {
+                    entry.bookmarkData = freshData
+                    refreshedCount += 1
+                    keptApps.append(entry)
+                } else {
+                    removedCount += 1
+                }
+            }
+        }
+
+        if refreshedCount > 0 || removedCount > 0 {
+            scopes = keptScopes
+            apps = keptApps
+            persist()
+        }
+        return (refreshedCount, removedCount)
+    }
+
+    /// Saves a synthetic or externally prepared scope entry (primarily for diagnostics & automated tests).
+    func saveScopeEntryForTesting(_ entry: AuthorizedScopeEntry) {
+        scopes.removeAll { $0.id == entry.id }
+        scopes.append(entry)
         persist()
     }
 

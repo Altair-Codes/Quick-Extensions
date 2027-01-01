@@ -34,87 +34,37 @@ public enum QuickThemePresetID: String, CaseIterable, Identifiable, Codable, Sen
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var tokenPresetID: QuickDesignTokens.PresetID {
         switch self {
-        case .classic: return "经典极简"
-        case .paperBasalt: return "暖纸玄武"
-        case .mossPine: return "青苔松夜"
-        case .glacierTide: return "冰岩深潮"
+        case .classic: return .classic
+        case .paperBasalt: return .paperBasalt
+        case .mossPine: return .mossPine
+        case .glacierTide: return .glacierTide
         }
+    }
+
+    public var title: String {
+        tokenPresetID.displayName
     }
 
     public var subtitle: String {
         switch self {
-        case .classic: return "苹果纸感与深邃炭灰"
-        case .paperBasalt: return "护眼长文写作阅读"
-        case .mossPine: return "笔记与代码开发"
-        case .glacierTide: return "冷静克制工具台"
+        case .classic: return "柔灰纸面与两档炭灰 · 家族青蓝"
+        case .paperBasalt: return "护眼暖白桦木与温润玄武"
+        case .mossPine: return "季风青苔与松林静谧深夜"
+        case .glacierTide: return "清透冰岩浅蓝与深海暗潮"
         }
     }
 
     public var palette: QuickThemePalette {
-        switch self {
-        case .classic:
-            return QuickThemePalette(
-                light: QuickThemeColorSet(
-                    canvasHex: "#FFFFFF",
-                    surfaceHex: "#F3F4F6",
-                    accentHex: "#007AFF",
-                    textHex: "#1D1D1F"
-                ),
-                dark: QuickThemeColorSet(
-                    canvasHex: "#181A1E",
-                    surfaceHex: "#22252C",
-                    accentHex: "#4DA3FF",
-                    textHex: "#E7EAF0"
-                )
-            )
-        case .paperBasalt:
-            return QuickThemePalette(
-                light: QuickThemeColorSet(
-                    canvasHex: "#FAF8F2",
-                    surfaceHex: "#EFEADC",
-                    accentHex: "#7A5D0F",
-                    textHex: "#23211B"
-                ),
-                dark: QuickThemeColorSet(
-                    canvasHex: "#15171A",
-                    surfaceHex: "#1F2328",
-                    accentHex: "#F0915A",
-                    textHex: "#E8EAED"
-                )
-            )
-        case .mossPine:
-            return QuickThemePalette(
-                light: QuickThemeColorSet(
-                    canvasHex: "#F3F6EE",
-                    surfaceHex: "#E4EBDA",
-                    accentHex: "#386C2E",
-                    textHex: "#1C2B1A"
-                ),
-                dark: QuickThemeColorSet(
-                    canvasHex: "#0E1714",
-                    surfaceHex: "#172420",
-                    accentHex: "#5FC79A",
-                    textHex: "#E3EEE8"
-                )
-            )
-        case .glacierTide:
-            return QuickThemePalette(
-                light: QuickThemeColorSet(
-                    canvasHex: "#F2F6F9",
-                    surfaceHex: "#E1EAF0",
-                    accentHex: "#1F6F8B",
-                    textHex: "#142A36"
-                ),
-                dark: QuickThemeColorSet(
-                    canvasHex: "#0B1622",
-                    surfaceHex: "#132434",
-                    accentHex: "#4FB3D9",
-                    textHex: "#E2EDF4"
-                )
-            )
-        }
+        QuickThemePalette(
+            light: QuickThemeColorSet(palette: QuickDesignTokens.palette(for: tokenPresetID, isDark: false)),
+            dark: QuickThemeColorSet(palette: QuickDesignTokens.palette(for: tokenPresetID, isDark: true))
+        )
+    }
+
+    public func designPalette(isDark: Bool) -> QuickDesignTokens.Palette {
+        QuickDesignTokens.palette(for: tokenPresetID, isDark: isDark)
     }
 }
 
@@ -122,6 +72,12 @@ public struct QuickThemeRGB: Equatable, Sendable {
     public let red: Double
     public let green: Double
     public let blue: Double
+
+    public init(rgb: QuickDesignTokens.RGB) {
+        self.red = rgb.red
+        self.green = rgb.green
+        self.blue = rgb.blue
+    }
 
     public init(hex: String) {
         var cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -169,23 +125,27 @@ public struct QuickThemeRGB: Equatable, Sendable {
 }
 
 public struct QuickThemeColorSet: Equatable, Sendable {
-    public let canvasHex: String
-    public let surfaceHex: String
-    public let accentHex: String
-    public let textHex: String
+    public let palette: QuickDesignTokens.Palette
 
-    public var canvasRGB: QuickThemeRGB { QuickThemeRGB(hex: canvasHex) }
-    public var surfaceRGB: QuickThemeRGB { QuickThemeRGB(hex: surfaceHex) }
-    public var accentRGB: QuickThemeRGB { QuickThemeRGB(hex: accentHex) }
-    public var textRGB: QuickThemeRGB { QuickThemeRGB(hex: textHex) }
-
-    public var onAccentRGB: QuickThemeRGB {
-        let white = QuickThemeRGB(red: 1, green: 1, blue: 1)
-        let deepInk = QuickThemeRGB(hex: "#0D1318")
-        return accentRGB.contrastRatio(with: white) >= accentRGB.contrastRatio(with: deepInk)
-            ? white
-            : deepInk
+    public init(palette: QuickDesignTokens.Palette) {
+        self.palette = palette
     }
+
+    public var canvasHex: String { palette.canvasHex }
+    public var surfaceHex: String { palette.surfaceHex }
+    public var elevatedHex: String { palette.elevatedHex }
+    public var sidebarHex: String { palette.sidebarHex }
+    public var accentHex: String { palette.accentHex }
+    public var onAccentHex: String { palette.onAccentHex }
+    public var textHex: String { palette.textHex }
+
+    public var canvasRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.canvasRGB) }
+    public var surfaceRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.surfaceRGB) }
+    public var elevatedRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.elevatedRGB) }
+    public var sidebarRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.sidebarRGB) }
+    public var accentRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.accentRGB) }
+    public var onAccentRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.onAccentRGB) }
+    public var textRGB: QuickThemeRGB { QuickThemeRGB(rgb: palette.textRGB) }
 }
 
 public struct QuickThemePalette: Equatable, Sendable {
@@ -201,17 +161,33 @@ public struct QuickThemeTokens: Equatable, Sendable {
     public let presetID: QuickThemePresetID
     public let colorScheme: ColorScheme
     public let isDark: Bool
+    public let palette: QuickDesignTokens.Palette
 
     public let canvas: Color
     public let surface: Color
     public let cardFill: Color
     public let elevatedSurface: Color
+    public let sidebarSurface: Color
+    public let titlebarSurface: Color
+    public let controlSurface: Color
     public let accent: Color
+    public let accentHover: Color
     public let onAccent: Color
     public let text: Color
     public let secondaryText: Color
     public let tertiaryText: Color
     public let divider: Color
+    public let borderHairline: Color
+    public let borderControl: Color
+
+    public let selectionBg: Color
+    public let selectionFg: Color
+    public let selectionIndicator: Color
+
+    public let ambientPrimary: Color
+    public let ambientSecondary: Color
+    public let ambientOpacityPrimary: Double
+    public let ambientOpacitySecondary: Double
 
     public let glassBg: Color
     public let glassElevatedBg: Color
@@ -219,22 +195,26 @@ public struct QuickThemeTokens: Equatable, Sendable {
     public let glassBorder: Color
     public let glassBorderHighContrast: Color
     public let glassHighlight: Color
-    public let glassSheenColors: [Color]
     public let glassShadow: Color
 
     public let toastBg: Color
+    public let toastSolidBg: Color
     public let toastBorder: Color
     public let toastHighlight: Color
     public let toastText: Color
 
     public let statusInfoFg: Color
     public let statusInfoBg: Color
+    public let statusInfoBorder: Color
     public let statusSuccessFg: Color
     public let statusSuccessBg: Color
+    public let statusSuccessBorder: Color
     public let statusWarningFg: Color
     public let statusWarningBg: Color
+    public let statusWarningBorder: Color
     public let statusDangerFg: Color
     public let statusDangerBg: Color
+    public let statusDangerBorder: Color
     public let statusNeutralFg: Color
     public let statusNeutralBg: Color
 
@@ -246,77 +226,81 @@ public struct QuickThemeTokens: Equatable, Sendable {
 
     public static func make(presetID: QuickThemePresetID, colorScheme: ColorScheme) -> QuickThemeTokens {
         let isDark = colorScheme == .dark
-        let set = presetID.palette.colorSet(for: colorScheme)
-        let canvasRGB = set.canvasRGB
-        let surfaceRGB = set.surfaceRGB
-        let accentRGB = set.accentRGB
-        let textRGB = set.textRGB
-        let white = QuickThemeRGB(red: 1, green: 1, blue: 1)
-        let black = QuickThemeRGB(red: 0, green: 0, blue: 0)
+        let palette = QuickDesignTokens.palette(for: presetID.tokenPresetID, isDark: isDark)
 
-        let cardFillRGB: QuickThemeRGB = isDark
-            ? surfaceRGB.mixed(with: canvasRGB, fraction: 0.28)
-            : canvasRGB.mixed(with: white, fraction: 0.55)
-        let elevatedRGB: QuickThemeRGB = isDark
-            ? surfaceRGB.mixed(with: white, fraction: 0.04)
-            : canvasRGB.mixed(with: white, fraction: 0.78)
-        let glassBaseRGB: QuickThemeRGB = isDark
-            ? surfaceRGB.mixed(with: QuickThemeRGB(hex: "#1E2128"), fraction: 0.45)
-            : white.mixed(with: surfaceRGB, fraction: 0.22)
-        let capsuleBaseRGB: QuickThemeRGB = isDark
-            ? surfaceRGB.mixed(with: QuickThemeRGB(hex: "#242730"), fraction: 0.45)
-            : white.mixed(with: surfaceRGB, fraction: 0.16)
+        let capsuleSpec = QuickDesignTokens.Glass.capsule
+        let sidebarSpec = QuickDesignTokens.Glass.sidebar
+        let popoverSpec = QuickDesignTokens.Glass.popover
 
-        let borderBase = isDark ? white : QuickThemeRGB(hex: "#0F172A")
-        let successBase = isDark ? QuickThemeRGB(hex: "#58D197") : QuickThemeRGB(hex: "#0F7A50")
-        let warningBase = isDark ? QuickThemeRGB(hex: "#F4B459") : QuickThemeRGB(hex: "#A85B05")
-        let dangerBase = isDark ? QuickThemeRGB(hex: "#FF7B83") : QuickThemeRGB(hex: "#BE2431")
-
-        let toastRGB = isDark ? QuickThemeRGB(hex: "#12141A") : QuickThemeRGB(hex: "#17191F")
-        let toastFg = QuickThemeRGB(hex: "#F5F7FA")
+        let borderColor = palette.borderBaseRGB.color(
+            opacity: sidebarSpec.borderOpacity(isDark: isDark, highContrast: false, reducedTransparency: false)
+        )
+        let highContrastBorder = palette.borderBaseRGB.color(
+            opacity: sidebarSpec.highContrastBorderOpacity
+        )
 
         return QuickThemeTokens(
             presetID: presetID,
             colorScheme: colorScheme,
             isDark: isDark,
-            canvas: canvasRGB.color(),
-            surface: surfaceRGB.color(),
-            cardFill: cardFillRGB.color(opacity: isDark ? 0.88 : 0.90),
-            elevatedSurface: elevatedRGB.color(),
-            accent: accentRGB.color(),
-            onAccent: set.onAccentRGB.color(),
-            text: textRGB.color(),
-            secondaryText: textRGB.color(opacity: isDark ? 0.72 : 0.65),
-            tertiaryText: textRGB.color(opacity: isDark ? 0.50 : 0.44),
-            divider: borderBase.color(opacity: isDark ? 0.12 : 0.10),
-            glassBg: glassBaseRGB.color(opacity: isDark ? 0.72 : 0.68),
-            glassElevatedBg: elevatedRGB.color(opacity: isDark ? 0.86 : 0.84),
-            glassCapsuleBg: capsuleBaseRGB.color(opacity: isDark ? 0.74 : 0.72),
-            glassBorder: borderBase.color(opacity: isDark ? 0.11 : 0.105),
-            glassBorderHighContrast: borderBase.color(opacity: 0.35),
-            glassHighlight: white.color(opacity: isDark ? 0.14 : 0.88),
-            glassSheenColors: isDark
-                ? [white.color(opacity: 0.08), white.color(opacity: 0.02), .clear]
-                : [white.color(opacity: 0.54), white.color(opacity: 0.10), QuickThemeRGB(hex: "#0F172A").color(opacity: 0.025)],
-            glassShadow: black.color(opacity: isDark ? 0.32 : 0.08),
-            toastBg: toastRGB.color(opacity: isDark ? 0.90 : 0.88),
-            toastBorder: white.color(opacity: isDark ? 0.14 : 0.16),
-            toastHighlight: white.color(opacity: 0.24),
-            toastText: toastFg.color(),
-            statusInfoFg: accentRGB.color(),
-            statusInfoBg: accentRGB.color(opacity: isDark ? 0.18 : 0.12),
-            statusSuccessFg: successBase.color(),
-            statusSuccessBg: successBase.color(opacity: isDark ? 0.18 : 0.12),
-            statusWarningFg: warningBase.color(),
-            statusWarningBg: warningBase.color(opacity: isDark ? 0.18 : 0.13),
-            statusDangerFg: dangerBase.color(),
-            statusDangerBg: dangerBase.color(opacity: isDark ? 0.20 : 0.12),
-            statusNeutralFg: textRGB.color(opacity: isDark ? 0.74 : 0.66),
-            statusNeutralBg: textRGB.color(opacity: isDark ? 0.12 : 0.075),
-            accentSoftBg: accentRGB.color(opacity: isDark ? 0.16 : 0.10),
-            subtleControlBg: borderBase.color(opacity: isDark ? 0.08 : 0.045),
-            subtleControlPressedBg: borderBase.color(opacity: isDark ? 0.14 : 0.09)
+            palette: palette,
+            canvas: palette.canvas,
+            surface: palette.surface,
+            cardFill: palette.elevated,
+            elevatedSurface: palette.elevated,
+            sidebarSurface: palette.sidebar,
+            titlebarSurface: palette.titlebar,
+            controlSurface: palette.control,
+            accent: palette.accent,
+            accentHover: palette.accentHover,
+            onAccent: palette.onAccent,
+            text: palette.text,
+            secondaryText: palette.textSecondary,
+            tertiaryText: palette.muted,
+            divider: palette.divider,
+            borderHairline: palette.borderHairline,
+            borderControl: palette.borderControl,
+            selectionBg: palette.selectionBg,
+            selectionFg: palette.selectionFg,
+            selectionIndicator: palette.selectionIndicator,
+            ambientPrimary: palette.ambientPrimary,
+            ambientSecondary: palette.ambientSecondary,
+            ambientOpacityPrimary: palette.ambientOpacityPrimary,
+            ambientOpacitySecondary: palette.ambientOpacitySecondary,
+            glassBg: palette.tintColor(for: sidebarSpec.tintRole, opacity: sidebarSpec.tintOpacity(isDark: isDark)),
+            glassElevatedBg: palette.tintColor(for: popoverSpec.tintRole, opacity: popoverSpec.tintOpacity(isDark: isDark)),
+            glassCapsuleBg: palette.tintColor(for: capsuleSpec.tintRole, opacity: capsuleSpec.tintOpacity(isDark: isDark)),
+            glassBorder: borderColor,
+            glassBorderHighContrast: highContrastBorder,
+            glassHighlight: Color.white.opacity(sidebarSpec.topHighlightOpacity(isDark: isDark)),
+            glassShadow: Color.black.opacity(sidebarSpec.shadowOpacity(isDark: isDark)),
+            toastBg: palette.islandBg,
+            toastSolidBg: palette.islandSolidBg,
+            toastBorder: palette.islandBorder,
+            toastHighlight: palette.islandHighlight,
+            toastText: palette.islandText,
+            statusInfoFg: palette.semantic.info.fg,
+            statusInfoBg: palette.semantic.info.bg,
+            statusInfoBorder: palette.semantic.info.border,
+            statusSuccessFg: palette.semantic.success.fg,
+            statusSuccessBg: palette.semantic.success.bg,
+            statusSuccessBorder: palette.semantic.success.border,
+            statusWarningFg: palette.semantic.warning.fg,
+            statusWarningBg: palette.semantic.warning.bg,
+            statusWarningBorder: palette.semantic.warning.border,
+            statusDangerFg: palette.semantic.danger.fg,
+            statusDangerBg: palette.semantic.danger.bg,
+            statusDangerBorder: palette.semantic.danger.border,
+            statusNeutralFg: palette.textSecondary,
+            statusNeutralBg: palette.subtleFill,
+            accentSoftBg: palette.selectionBg,
+            subtleControlBg: palette.subtleFill,
+            subtleControlPressedBg: palette.hoverFill
         )
+    }
+
+    public func glassSpec(for tier: QuickDesignTokens.GlassTier) -> QuickDesignTokens.GlassTierSpec {
+        QuickDesignTokens.Glass.spec(for: tier)
     }
 }
 
@@ -329,14 +313,24 @@ public final class QuickSuiteThemeStore {
     public var mode: QuickThemeMode {
         didSet {
             defaults.set(mode.rawValue, forKey: Self.modeDefaultsKey)
+            if oldValue != mode {
+                themeTransitionNonce &+= 1
+            }
         }
     }
 
     public var presetID: QuickThemePresetID {
         didSet {
             defaults.set(presetID.rawValue, forKey: Self.presetDefaultsKey)
+            if oldValue != presetID {
+                themeTransitionNonce &+= 1
+            }
         }
     }
+
+    /// Incremented on theme mode or palette changes to drive the subtle circular reveal transition.
+    public var themeTransitionNonce: Int = 0
+    public var themeTransitionOrigin: UnitPoint = .topTrailing
 
     @ObservationIgnored
     private let defaults: UserDefaults
@@ -390,14 +384,28 @@ public final class QuickSuiteThemeStore {
     }
 
     @discardableResult
-    public func toggleDayNight(systemColorScheme: ColorScheme) -> QuickThemeMode {
+    public func toggleDayNight(systemColorScheme: ColorScheme, origin: UnitPoint = .topTrailing) -> QuickThemeMode {
+        themeTransitionOrigin = origin
         let effective = resolvedColorScheme(systemColorScheme: systemColorScheme)
         let next: QuickThemeMode = (effective == .dark) ? .light : .dark
         mode = next
         return next
     }
 
-    public func resetToSystem() {
+    public func selectMode(_ nextMode: QuickThemeMode, origin: UnitPoint = .center) {
+        guard mode != nextMode else { return }
+        themeTransitionOrigin = origin
+        mode = nextMode
+    }
+
+    public func selectPreset(_ nextPreset: QuickThemePresetID, origin: UnitPoint = .center) {
+        guard presetID != nextPreset else { return }
+        themeTransitionOrigin = origin
+        presetID = nextPreset
+    }
+
+    public func resetToSystem(origin: UnitPoint = .topTrailing) {
+        themeTransitionOrigin = origin
         mode = .system
     }
 }
@@ -417,6 +425,10 @@ struct QuickSuiteThemedRoot<Content: View>: View {
     let themeStore: QuickSuiteThemeStore
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var waveScale: CGFloat = 0.01
+    @State private var waveOpacity: Double = 0
+    @State private var waveTask: Task<Void, Never>?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -424,12 +436,63 @@ struct QuickSuiteThemedRoot<Content: View>: View {
         let tokens = QuickThemeTokens.make(presetID: themeStore.presetID, colorScheme: effectiveScheme)
 
         content()
+            .overlay {
+                if !reduceMotion && !reduceTransparency && waveOpacity > 0.001 {
+                    GeometryReader { proxy in
+                        let maxDim = max(proxy.size.width, proxy.size.height) * 2.4
+                        let anchorX = proxy.size.width * themeStore.themeTransitionOrigin.x
+                        let anchorY = proxy.size.height * themeStore.themeTransitionOrigin.y
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        tokens.accent.opacity(tokens.isDark ? 0.16 : 0.12),
+                                        tokens.canvas.opacity(tokens.isDark ? 0.14 : 0.10),
+                                        .clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 2,
+                                    endRadius: max(120, maxDim * 0.5)
+                                )
+                            )
+                            .frame(width: maxDim, height: maxDim)
+                            .scaleEffect(waveScale)
+                            .position(x: anchorX, y: anchorY)
+                            .opacity(waveOpacity)
+                    }
+                    .allowsHitTesting(false)
+                    .clipped()
+                }
+            }
             .environment(themeStore)
             .environment(\.quickSuiteTokens, tokens)
             .tint(tokens.accent)
             .foregroundStyle(tokens.text)
             .preferredColorScheme(themeStore.preferredColorScheme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: effectiveScheme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: themeStore.presetID)
+            .animation(reduceMotion ? nil : QuickDesignTokens.Springs.gentle.animation, value: effectiveScheme)
+            .animation(reduceMotion ? nil : QuickDesignTokens.Springs.gentle.animation, value: themeStore.presetID)
+            .onChange(of: themeStore.themeTransitionNonce) { _, _ in
+                triggerCircularWave()
+            }
+    }
+
+    private func triggerCircularWave() {
+        guard !reduceMotion, !reduceTransparency else { return }
+        waveTask?.cancel()
+        waveScale = 0.06
+        waveOpacity = 0.92
+        withAnimation(QuickDesignTokens.Springs.gentle.animation) {
+            waveScale = 1.05
+        }
+        withAnimation(.easeOut(duration: 0.42)) {
+            waveOpacity = 0
+        }
+        waveTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            if !Task.isCancelled {
+                waveScale = 0.01
+                waveOpacity = 0
+            }
+        }
     }
 }

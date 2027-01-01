@@ -530,7 +530,7 @@ final class SettingsAndSafetyTests: XCTestCase {
 
     @MainActor
     func testQuickSuiteThemePresetsContrastAndPersistence() throws {
-        // Verify all 4 natural palettes match the exact design system tokens and meet strong readability contrast.
+        // Verify all 4 natural palettes match the single-source v2.0 tokens and meet strong WCAG contrast.
         XCTAssertEqual(QuickThemePresetID.allCases.map(\.rawValue), [
             "classic",
             "paper-basalt",
@@ -538,16 +538,49 @@ final class SettingsAndSafetyTests: XCTestCase {
             "glacier-tide",
         ])
 
+        // Verify v2.0 classic tokens: family cyan-blue (no #007AFF), #F5F5F7 light canvas, and two-step dark hierarchy.
+        let classicLight = QuickThemePresetID.classic.designPalette(isDark: false)
+        let classicDark = QuickThemePresetID.classic.designPalette(isDark: true)
+        XCTAssertEqual(classicLight.canvasHex, "#F5F5F7")
+        XCTAssertEqual(classicLight.elevatedHex, "#FFFFFF")
+        XCTAssertEqual(classicLight.accentHex, "#066698")
+        XCTAssertNotEqual(classicLight.accentHex.uppercased(), "#007AFF")
+        XCTAssertEqual(classicDark.canvasHex, "#121418")
+        XCTAssertEqual(classicDark.surfaceHex, "#1C1F26")
+        XCTAssertEqual(classicDark.elevatedHex, "#252932")
+        XCTAssertEqual(classicDark.sidebarHex, "#1D2129")
+        XCTAssertEqual(classicDark.accentHex, "#4DC4F0")
+        XCTAssertEqual(QuickDesignTokens.Glass.capsule.innerBorderWidth, 1)
+        XCTAssertEqual(QuickDesignTokens.Glass.sidebar.innerBorderWidth, 1)
+        XCTAssertGreaterThan(QuickDesignTokens.Glass.capsule.rimHighlightOpacity(isDark: false), 0.5)
+        XCTAssertGreaterThan(QuickDesignTokens.Glass.sidebar.rimHighlightOpacity(isDark: true), 0.1)
+        XCTAssertEqual(QuickDesignTokens.Glass.capsule.rimHighlightOpacity(isDark: false, reducedTransparency: true), 0)
+        XCTAssertEqual(QuickDesignTokens.Typography.caption, 11)
+        XCTAssertEqual(QuickDesignTokens.Typography.body, 13)
+        XCTAssertEqual(QuickDesignTokens.Typography.title, 15)
+        XCTAssertEqual(QuickDesignTokens.Selection.backgroundOpacity, 0.12, accuracy: 0.0001)
+        XCTAssertEqual(QuickDesignTokens.Selection.indicatorWidth, 3)
+
         for preset in QuickThemePresetID.allCases {
             for set in [preset.palette.light, preset.palette.dark] {
+                XCTAssertNotEqual(set.accentHex.uppercased(), "#007AFF")
                 let textCanvas = set.textRGB.contrastRatio(with: set.canvasRGB)
                 let textSurface = set.textRGB.contrastRatio(with: set.surfaceRGB)
+                let textElevated = set.textRGB.contrastRatio(with: set.elevatedRGB)
                 let onAccent = set.onAccentRGB.contrastRatio(with: set.accentRGB)
+                let accentCanvas = set.accentRGB.contrastRatio(with: set.canvasRGB)
                 XCTAssertGreaterThanOrEqual(textCanvas, 7.0, "AAA text/canvas failed for \(preset.rawValue)")
                 XCTAssertGreaterThanOrEqual(textSurface, 7.0, "AAA text/surface failed for \(preset.rawValue)")
-                XCTAssertGreaterThanOrEqual(onAccent, 3.8, "Accent foreground contrast too low for \(preset.rawValue)")
+                XCTAssertGreaterThanOrEqual(textElevated, 7.0, "AAA text/elevated failed for \(preset.rawValue)")
+                XCTAssertGreaterThanOrEqual(onAccent, 4.5, "AA onAccent/accent failed for \(preset.rawValue)")
+                XCTAssertGreaterThanOrEqual(accentCanvas, 4.5, "AA accent/canvas failed for \(preset.rawValue)")
             }
         }
+
+        // Semantic colors must be derived per palette (e.g. classic vs paper-basalt differ harmoniously).
+        let paperLight = QuickThemePresetID.paperBasalt.designPalette(isDark: false)
+        XCTAssertNotEqual(classicLight.semantic.success.fgHex, paperLight.semantic.success.fgHex)
+        XCTAssertNotEqual(classicLight.semantic.warning.fgHex, paperLight.semantic.warning.fgHex)
 
         // Verify persistence and day/night/system toggle transitions in an isolated UserDefaults suite.
         let suiteName = "com.altair.quickextensions.tests.theme.\(UUID().uuidString)"
@@ -593,5 +626,283 @@ final class SettingsAndSafetyTests: XCTestCase {
 
         general.menuDisplayStyle = .expanded
         XCTAssertFalse(general.compactAllIntoSubmenu)
+    }
+
+    // MARK: - Health Self-Check & One-Click Repair Tests
+
+    private func makeHealthyTestFixture(
+        baseDir: URL
+    ) throws -> (store: SharedContainerStore, homeDir: URL, settings: FrostClickSettings, bookmarks: ScopeBookmarkManager, suiteName: String) {
+        let storeDir = baseDir.appendingPathComponent("container", isDirectory: true)
+        let homeDir = baseDir.appendingPathComponent("home", isDirectory: true)
+        let favDir = homeDir.appendingPathComponent("Desktop", isDirectory: true)
+        let sendDir = homeDir.appendingPathComponent("Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: storeDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: favDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: sendDir, withIntermediateDirectories: true)
+
+        var settings = FrostClickSettings.defaultSettings()
+        settings.favorites.items = [FolderShortcutItem(id: "fav.desk", path: "~/Desktop", displayName: "桌面")]
+        settings.sendTo.destinations = [FolderShortcutItem(id: "send.dl", path: "~/Downloads", displayName: "下载")]
+        // Ensure both companion items are enabled so tests control locator behavior explicitly.
+        for idx in settings.toolbox.items.indices {
+            if settings.toolbox.items[idx].kind == .quickNoteEditor || settings.toolbox.items[idx].kind == .quickZipArchive {
+                settings.toolbox.items[idx].enabled = true
+            }
+        }
+
+        let store = SharedContainerStore(overrideRootURL: storeDir)
+        try store.writeSettingsAtomically(settings)
+        MenuIconCacheBaker.bakeAllSync(for: settings, store: store, force: true)
+
+        let suiteName = "com.altair.quickextensions.tests.health.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let bookmarks = ScopeBookmarkManager(defaults: defaults)
+        return (store, homeDir, settings, bookmarks, suiteName)
+    }
+
+    func testHealthDiagnosticsAllHealthyPassesFourDimensions() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-allok-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        let engine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in URL(fileURLWithPath: "/Applications/QuickNote.app") },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: nil
+        )
+
+        let report = engine.evaluate(settings: fx.settings, extensionMemoryMB: 7.4)
+        XCTAssertEqual(report.items.count, 4)
+        XCTAssertTrue(report.isAllHealthy)
+        XCTAssertEqual(report.issueCount, 0)
+        XCTAssertEqual(report.healthyCount, 4)
+        XCTAssertEqual(report.highestSeverity, .healthy)
+        XCTAssertTrue(report.summaryHeadline.contains("4 项检查正常"))
+    }
+
+    func testHealthDiagnosticsDetectsExtensionDisabledAndSimulationRepairFlow() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-ext-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        // Real extension disabled triggers critical issue with open settings + recheck actions.
+        var extIsEnabled = false
+        var openedSettingsCount = 0
+        let realEngine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { extIsEnabled },
+            quickNoteLocator: { _ in URL(fileURLWithPath: "/Applications/QuickNote.app") },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: nil
+        )
+
+        let initialReport = realEngine.evaluate(settings: fx.settings)
+        XCTAssertFalse(initialReport.isAllHealthy)
+        let extItem = try XCTUnwrap(initialReport.item(for: .finderExtension))
+        XCTAssertEqual(extItem.severity, .critical)
+        XCTAssertTrue(extItem.actions.contains { $0.kind == .openExtensionSettings })
+        XCTAssertTrue(extItem.actions.contains { $0.kind == .recheckExtension })
+
+        var settingsCopy = fx.settings
+        let outcome = realEngine.repairAll(
+            settings: &settingsCopy,
+            report: initialReport,
+            openExtensionSettings: { openedSettingsCount += 1 }
+        )
+        XCTAssertEqual(openedSettingsCount, 1)
+        XCTAssertTrue(outcome.openedExternalSettings)
+
+        extIsEnabled = true
+        let afterRecheck = realEngine.evaluate(settings: settingsCopy)
+        XCTAssertTrue(afterRecheck.isAllHealthy)
+
+        // Explicit simulation mode transitions cleanly back to healthy after repairAll.
+        let simEngine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in URL(fileURLWithPath: "/Applications/QuickNote.app") },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: .extensionDisabled
+        )
+        let simBefore = simEngine.evaluate(settings: fx.settings)
+        XCTAssertFalse(simBefore.isAllHealthy)
+        XCTAssertEqual(simBefore.item(for: .finderExtension)?.severity, .critical)
+
+        var simSettings = fx.settings
+        let simOutcome = simEngine.repairAll(settings: &simSettings, report: simBefore, openExtensionSettings: {})
+        XCTAssertEqual(simOutcome.repairedCount, 1)
+        XCTAssertTrue(simEngine.evaluate(settings: simSettings).isAllHealthy)
+    }
+
+    func testHealthDiagnosticsContainerAndIconCacheRebuildRepair() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-cache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        // Corrupt the pre-baked icon cache directory by deleting it.
+        let menuIconsDir = try fx.store.menuIconsDirectoryURL()
+        try FileManager.default.removeItem(at: menuIconsDir)
+
+        let engine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in URL(fileURLWithPath: "/Applications/QuickNote.app") },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: nil
+        )
+
+        let before = engine.evaluate(settings: fx.settings)
+        XCTAssertFalse(before.isAllHealthy)
+        let cacheItem = try XCTUnwrap(before.item(for: .sharedContainerAndCache))
+        XCTAssertEqual(cacheItem.severity, .warning)
+        XCTAssertTrue(cacheItem.actions.contains { $0.kind == .rebuildContainerAndCache })
+
+        let repairResult = engine.repairSharedContainerAndCache(settings: fx.settings)
+        guard case .success = repairResult else {
+            return XCTFail("Expected container & cache rebuild to succeed")
+        }
+
+        let after = engine.evaluate(settings: fx.settings)
+        XCTAssertTrue(after.isAllHealthy)
+        XCTAssertEqual(after.item(for: .sharedContainerAndCache)?.severity, .healthy)
+    }
+
+    func testHealthDiagnosticsDetectsAndRepairsBrokenBookmarksAndFolders() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-folders-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        var settings = fx.settings
+        settings.favorites.items.append(FolderShortcutItem(id: "fav.missing", path: "~/GhostFolder", displayName: "已删除"))
+        settings.sendTo.destinations.append(FolderShortcutItem(id: "send.missing", path: "~/GhostSendTo", displayName: "失效目标"))
+        fx.bookmarks.saveScopeEntryForTesting(AuthorizedScopeEntry(
+            id: "scope.broken",
+            displayName: "Vanished",
+            bookmarkData: Data("corrupt-bookmark".utf8),
+            cachedPath: tmpDir.appendingPathComponent("does-not-exist").path
+        ))
+
+        let engine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in URL(fileURLWithPath: "/Applications/QuickNote.app") },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: nil
+        )
+
+        let before = engine.evaluate(settings: settings)
+        let folderItem = try XCTUnwrap(before.item(for: .bookmarksAndFolders))
+        XCTAssertEqual(folderItem.severity, .warning)
+        XCTAssertEqual(folderItem.affectedPaths.count, 3)
+
+        let msg = engine.repairBookmarksAndFolders(settings: &settings)
+        XCTAssertTrue(msg.contains("清理失效书签 1 项"))
+        XCTAssertTrue(msg.contains("清理失效常用目录 1 个"))
+        XCTAssertTrue(msg.contains("清理失效发送目标 1 个"))
+        XCTAssertTrue(fx.bookmarks.scopes.isEmpty)
+        XCTAssertEqual(settings.favorites.items.count, 1)
+        XCTAssertEqual(settings.sendTo.destinations.count, 1)
+
+        let after = engine.evaluate(settings: settings)
+        XCTAssertTrue(after.isAllHealthy)
+    }
+
+    func testHealthDiagnosticsCompanionMissingVsDisabledNoFalsePositive() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-companion-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        // Case A: Companion linkages enabled but neither app is installed -> warning with repair actions.
+        let engine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in nil },
+            quickZipLocator: { _ in nil },
+            simulation: nil
+        )
+        let whenEnabledMissing = engine.evaluate(settings: fx.settings)
+        let compItem = try XCTUnwrap(whenEnabledMissing.item(for: .companionLinkage))
+        XCTAssertEqual(compItem.severity, .warning)
+        XCTAssertTrue(compItem.actions.contains { $0.kind == .locateQuickNote })
+        XCTAssertTrue(compItem.actions.contains { $0.kind == .disableQuickNoteLinkage })
+        XCTAssertTrue(compItem.actions.contains { $0.kind == .downloadQuickNote })
+        XCTAssertTrue(compItem.actions.contains { $0.kind == .locateQuickZip })
+        XCTAssertTrue(compItem.actions.contains { $0.kind == .disableQuickZipLinkage })
+
+        // Case B: When linkages are disabled and uninstalled -> healthy neutral status (no false alarm).
+        var disabledSettings = fx.settings
+        for idx in disabledSettings.toolbox.items.indices {
+            if disabledSettings.toolbox.items[idx].kind == .quickNoteEditor
+                || disabledSettings.toolbox.items[idx].kind == .quickZipArchive {
+                disabledSettings.toolbox.items[idx].enabled = false
+            }
+        }
+        let whenDisabledUninstalled = engine.evaluate(settings: disabledSettings)
+        XCTAssertTrue(whenDisabledUninstalled.isAllHealthy)
+        XCTAssertEqual(whenDisabledUninstalled.item(for: .companionLinkage)?.severity, .healthy)
+    }
+
+    func testHealthDiagnosticsRepairAllTransitionsMultipleIssuesToHealthy() throws {
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("qe-health-repairall-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let fx = try makeHealthyTestFixture(baseDir: tmpDir)
+        defer { UserDefaults(suiteName: fx.suiteName)?.removePersistentDomain(forName: fx.suiteName) }
+
+        var settings = fx.settings
+        settings.favorites.items.append(FolderShortcutItem(id: "fav.dead", path: "~/MissingFolder", displayName: "坏路径"))
+        try FileManager.default.removeItem(at: try fx.store.menuIconsDirectoryURL())
+
+        let engine = HealthDiagnosticsEngine(
+            store: fx.store,
+            bookmarkManager: fx.bookmarks,
+            homeDirectoryProvider: { fx.homeDir },
+            extensionEnabledProvider: { true },
+            quickNoteLocator: { _ in nil },
+            quickZipLocator: { _ in URL(fileURLWithPath: "/Applications/QuickZip.app") },
+            simulation: .extensionDisabled
+        )
+
+        let before = engine.evaluate(settings: settings)
+        XCTAssertEqual(before.issueCount, 4)
+
+        let outcome = engine.repairAll(settings: &settings, report: before, openExtensionSettings: {})
+        XCTAssertEqual(outcome.repairedCount, 4)
+        XCTAssertEqual(outcome.feedbackByKind.count, 4)
+
+        let after = engine.evaluate(settings: settings)
+        XCTAssertTrue(after.isAllHealthy)
+        XCTAssertEqual(after.issueCount, 0)
     }
 }

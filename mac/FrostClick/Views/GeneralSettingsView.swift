@@ -250,11 +250,30 @@ struct GeneralSettingsView: View {
                 .foregroundStyle(tokens.secondaryText)
             }
 
-            Toggle("将全部右键动作精简收纳到「快捷扩展」子菜单中", isOn: Binding(
-                get: { state.settings.general.compactAllIntoSubmenu },
-                set: { state.settings.general.compactAllIntoSubmenu = $0; state.persistSettings() }
-            ))
-            .toggleStyle(.switch)
+            Rectangle().fill(tokens.divider).frame(height: 1)
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("右键菜单显示方式")
+                        .font(.subheadline.weight(.medium))
+                    Text(state.settings.general.menuDisplayStyle.summaryText)
+                        .font(.caption)
+                        .foregroundStyle(tokens.secondaryText)
+                }
+                Spacer(minLength: 8)
+                QuickSpringSegmentedPicker(
+                    options: ContextMenuDisplayStyle.allCases,
+                    selection: Binding(
+                        get: { state.settings.general.menuDisplayStyle },
+                        set: {
+                            state.settings.general.menuDisplayStyle = $0
+                            state.persistSettings()
+                        }
+                    ),
+                    title: { $0.displayTitle },
+                    systemImage: { $0.systemImage }
+                )
+            }
 
             Rectangle().fill(tokens.divider).frame(height: 1)
 

@@ -221,45 +221,52 @@ struct OverviewDashboardView: View {
         let activeApps = activeTools.filter { $0.kind == .openApp }.prefix(3).map(\.displayName)
         let quickZipEnabled = activeTools.contains { $0.kind == .quickZipArchive }
         let quickNoteEnabled = activeTools.contains { $0.kind == .quickNoteEditor }
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 Label("右键动作与 IDE", systemImage: "wrench.and.screwdriver")
                     .font(.headline)
                     .lineLimit(1)
-                Spacer()
-                if quickNoteEnabled {
-                    StatusPill(
-                        text: state.quickNoteInstalled ? "已联动 QuickNote" : "QuickNote 未安装",
-                        tone: state.quickNoteInstalled ? .green : .orange
-                    )
-                }
-                if quickZipEnabled {
-                    StatusPill(
-                        text: state.quickZipInstalled ? "已联动 QuickZip" : "QuickZip 未安装",
-                        tone: state.quickZipInstalled ? .green : .orange
-                    )
-                }
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
                 StatusPill(text: "已启用 \(activeTools.count) 项", tone: .ice)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(activeApps.isEmpty ? "已配置终端与文件工具箱" : activeApps.joined(separator: " · "))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Text("含快捷笔记与快捷压缩联动、拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
-                    .font(.caption)
-                    .foregroundStyle(tokens.secondaryText)
+                if quickNoteEnabled || quickZipEnabled {
+                    HStack(spacing: 6) {
+                        if quickNoteEnabled {
+                            StatusPill(
+                                text: state.quickNoteInstalled ? "已联动 QuickNote" : "QuickNote 未安装",
+                                tone: state.quickNoteInstalled ? .green : .orange
+                            )
+                        }
+                        if quickZipEnabled {
+                            StatusPill(
+                                text: state.quickZipInstalled ? "已联动 QuickZip" : "QuickZip 未安装",
+                                tone: state.quickZipInstalled ? .green : .orange
+                            )
+                        }
+                    }
+                } else {
+                    Text("含拷贝路径、文件信息、剪切移动、解散文件夹、图片转换等动作。")
+                        .font(.caption)
+                        .foregroundStyle(tokens.secondaryText)
+                }
             }
 
             Spacer(minLength: 0)
 
             HStack {
-                Toggle("收纳进子菜单", isOn: Binding(
+                Toggle("收纳进「快捷扩展」", isOn: Binding(
                     get: { state.settings.general.compactAllIntoSubmenu },
                     set: { state.settings.general.compactAllIntoSubmenu = $0; state.persistSettings() }
                 ))
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .help("开启后 Finder 右键仅显示「快捷扩展 ›」，悬停按分类展开多级子菜单；关闭则直接展开在右键菜单中")
 
                 Spacer()
 

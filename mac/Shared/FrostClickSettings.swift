@@ -28,6 +28,36 @@ public enum LanguageMode: String, Codable, CaseIterable, Sendable {
     }
 }
 
+public enum ContextMenuDisplayStyle: String, CaseIterable, Identifiable, Sendable {
+    case nestedInBrand
+    case expanded
+
+    public var id: String { rawValue }
+
+    public var displayTitle: String {
+        switch self {
+        case .nestedInBrand: return "收纳进快捷扩展"
+        case .expanded: return "直接展开"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .nestedInBrand: return "list.bullet.indent"
+        case .expanded: return "list.bullet"
+        }
+    }
+
+    public var summaryText: String {
+        switch self {
+        case .nestedInBrand:
+            return "右键仅显示「快捷扩展 ›」，悬停展开分类及下级子菜单（1 › 1.1、1.2）"
+        case .expanded:
+            return "各功能分类直接平铺展开在 Finder 右键一级菜单中"
+        }
+    }
+}
+
 public struct GeneralSettings: Codable, Equatable, Sendable {
     public var showInDock: Bool
     public var showMenuBarIcon: Bool
@@ -36,6 +66,11 @@ public struct GeneralSettings: Codable, Equatable, Sendable {
     public var scopeMode: ScopeMode
     public var customScopePaths: [String]
     public var compactAllIntoSubmenu: Bool
+
+    public var menuDisplayStyle: ContextMenuDisplayStyle {
+        get { compactAllIntoSubmenu ? .nestedInBrand : .expanded }
+        set { compactAllIntoSubmenu = (newValue == .nestedInBrand) }
+    }
 
     enum CodingKeys: String, CodingKey {
         case showInDock

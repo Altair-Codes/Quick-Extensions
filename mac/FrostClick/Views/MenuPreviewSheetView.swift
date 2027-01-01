@@ -10,11 +10,22 @@ struct MenuPreviewSheetView: View {
         var id: String { rawValue }
     }
 
-    let settings: FrostClickSettings
+    @Bindable var state: FrostClickAppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.quickSuiteTokens) private var tokens
     @State private var scene: PreviewScene = .singleFile
-    @State private var compactPreviewOverride: Bool = false
+
+    private var settings: FrostClickSettings {
+        state.settings
+    }
+
+    private var resolvedLocale: LocalePreference {
+        switch settings.general.language {
+        case .en: return .en
+        case .zhHans: return .zhHans
+        case .system: return FrostClickLocalization.currentSystemPreference()
+        }
+    }
 
     private struct PreviewNode: Identifiable {
         let id = UUID()
@@ -32,13 +43,7 @@ struct MenuPreviewSheetView: View {
     }
 
     private var strings: MenuStrings {
-        let pref: LocalePreference
-        switch settings.general.language {
-        case .en: pref = .en
-        case .zhHans: pref = .zhHans
-        case .system: pref = FrostClickLocalization.currentSystemPreference()
-        }
-        return FrostClickLocalization.menuStrings(for: pref)
+        FrostClickLocalization.menuStrings(for: resolvedLocale)
     }
 
     var body: some View {
@@ -48,7 +53,7 @@ struct MenuPreviewSheetView: View {
                     Text("右键菜单实时预览")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(tokens.text)
-                    Text("仅预览快捷扩展提供的菜单层级（不执行任何磁盘操作，系统菜单由 Finder 决定位置）。")
+                    Text("仅预览快捷扩展提供的菜单层级，切换收纳或展开模式会实时保存生效。")
                         .font(.caption)
                         .foregroundStyle(tokens.secondaryText)
                 }
@@ -66,17 +71,26 @@ struct MenuPreviewSheetView: View {
 
                 Spacer()
 
-                Toggle("收纳进「快捷扩展」子菜单", isOn: $compactPreviewOverride)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
+                QuickSpringSegmentedPicker(
+                    options: ContextMenuDisplayStyle.allCases,
+                    selection: Binding(
+                        get: { state.settings.general.menuDisplayStyle },
+                        set: {
+                            state.settings.general.menuDisplayStyle = $0
+                            state.persistSettings()
+                        }
+                    ),
+                    title: { $0.displayTitle },
+                    systemImage: { $0.systemImage }
+                )
             }
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 4) {
                     let nodes = buildPreviewNodes()
-                    if compactPreviewOverride {
+                    if settings.general.compactAllIntoSubmenu {
                         previewRow(node: PreviewNode(
-                            title: FrostClickLocalization.brandName(for: settings.general.language == .en ? .en : .zhHans),
+                            title: FrostClickLocalization.brandName(for: resolvedLocale),
                             symbol: "cursorarrow.click.2",
                             children: nodes
                         ), depth: 0)
@@ -93,12 +107,9 @@ struct MenuPreviewSheetView: View {
             .scrollIndicators(.hidden)
         }
         .padding(20)
-        .frame(width: 540, height: 520)
+        .frame(width: 560, height: 520)
         .background(tokens.canvas)
         .hideMacOSScrollBars(trigger: scene)
-        .onAppear {
-            compactPreviewOverride = settings.general.compactAllIntoSubmenu
-        }
     }
 
     private func previewRow(node: PreviewNode, depth: Int) -> AnyView {

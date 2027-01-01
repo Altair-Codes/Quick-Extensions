@@ -197,30 +197,59 @@ struct ToolboxSettingsView: View {
                 .buttonStyle(FrostSecondaryPillButtonStyle())
             }
 
-            HStack(spacing: 16) {
-                Toggle("显示图标", isOn: Binding(
-                    get: { state.settings.toolbox.showIcons },
-                    set: { state.settings.toolbox.showIcons = $0; state.persistSettings() }
-                ))
-                Toggle("合并工具箱子菜单", isOn: Binding(
-                    get: { state.settings.toolbox.mergeFileActionsSubmenu },
-                    set: { state.settings.toolbox.mergeFileActionsSubmenu = $0; state.persistSettings() }
-                ))
-                Toggle("合并进入 App 子菜单", isOn: Binding(
-                    get: { state.settings.toolbox.mergeOpenAppSubmenu },
-                    set: { state.settings.toolbox.mergeOpenAppSubmenu = $0; state.persistSettings() }
-                ))
-                Toggle("合并图片转换子菜单", isOn: Binding(
-                    get: { state.settings.toolbox.mergeImageConvertSubmenu },
-                    set: { state.settings.toolbox.mergeImageConvertSubmenu = $0; state.persistSettings() }
-                ))
-                Toggle("合并快捷压缩子菜单", isOn: Binding(
-                    get: { state.settings.toolbox.mergeQuickZipSubmenu },
-                    set: { state.settings.toolbox.mergeQuickZipSubmenu = $0; state.persistSettings() }
-                ))
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("右键菜单显示方式")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(tokens.text)
+                        Text(state.settings.general.menuDisplayStyle.summaryText)
+                            .font(.caption)
+                            .foregroundStyle(tokens.secondaryText)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    QuickSpringSegmentedPicker(
+                        options: ContextMenuDisplayStyle.allCases,
+                        selection: Binding(
+                            get: { state.settings.general.menuDisplayStyle },
+                            set: {
+                                state.settings.general.menuDisplayStyle = $0
+                                state.persistSettings()
+                            }
+                        ),
+                        title: { $0.displayTitle },
+                        systemImage: { $0.systemImage }
+                    )
+                }
+
+                Rectangle().fill(tokens.divider).frame(height: 1)
+
+                HStack(spacing: 14) {
+                    Toggle("显示图标", isOn: Binding(
+                        get: { state.settings.toolbox.showIcons },
+                        set: { state.settings.toolbox.showIcons = $0; state.persistSettings() }
+                    ))
+                    Toggle("合并工具箱子菜单", isOn: Binding(
+                        get: { state.settings.toolbox.mergeFileActionsSubmenu },
+                        set: { state.settings.toolbox.mergeFileActionsSubmenu = $0; state.persistSettings() }
+                    ))
+                    Toggle("合并进入 App 子菜单", isOn: Binding(
+                        get: { state.settings.toolbox.mergeOpenAppSubmenu },
+                        set: { state.settings.toolbox.mergeOpenAppSubmenu = $0; state.persistSettings() }
+                    ))
+                    Toggle("合并图片转换子菜单", isOn: Binding(
+                        get: { state.settings.toolbox.mergeImageConvertSubmenu },
+                        set: { state.settings.toolbox.mergeImageConvertSubmenu = $0; state.persistSettings() }
+                    ))
+                    Toggle("合并快捷压缩子菜单", isOn: Binding(
+                        get: { state.settings.toolbox.mergeQuickZipSubmenu },
+                        set: { state.settings.toolbox.mergeQuickZipSubmenu = $0; state.persistSettings() }
+                    ))
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
             }
-            .toggleStyle(.switch)
-            .controlSize(.small)
             .padding(14)
             .frostGlassCard(cornerRadius: QuickRadii.panel)
         }
@@ -228,7 +257,7 @@ struct ToolboxSettingsView: View {
         .padding(.bottom, 18)
         .sheet(isPresented: $showingMenuPreview) {
             QuickSuiteThemedRoot(themeStore: themeStore) {
-                MenuPreviewSheetView(settings: state.settings)
+                MenuPreviewSheetView(state: state)
                     .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
             }
         }

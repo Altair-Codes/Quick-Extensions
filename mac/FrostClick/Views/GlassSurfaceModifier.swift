@@ -626,6 +626,33 @@ struct FixedWindowSizeEnforcer: NSViewRepresentable {
             }
             coordinator.observers.append(token)
         }
+
+        if let closeButton = window.standardWindowButton(.closeButton),
+           let titlebarView = closeButton.superview {
+            titlebarView.postsFrameChangedNotifications = true
+            let tbToken = center.addObserver(
+                forName: NSView.frameDidChangeNotification,
+                object: titlebarView,
+                queue: .main
+            ) { [weak window] _ in
+                guard let window else { return }
+                Self.alignTrafficLights(in: window, coordinator: coordinator)
+            }
+            coordinator.observers.append(tbToken)
+
+            if let containerView = titlebarView.superview {
+                containerView.postsFrameChangedNotifications = true
+                let contToken = center.addObserver(
+                    forName: NSView.frameDidChangeNotification,
+                    object: containerView,
+                    queue: .main
+                ) { [weak window] _ in
+                    guard let window else { return }
+                    Self.alignTrafficLights(in: window, coordinator: coordinator)
+                }
+                coordinator.observers.append(contToken)
+            }
+        }
     }
 
     /// 将系统红绿灯垂直中轴精准对齐至顶栏 48pt 的 centerY = 24pt，左侧留出 16pt 安全边距。

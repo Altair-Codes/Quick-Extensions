@@ -132,6 +132,11 @@
 - **macOS 原生双语显示名**：宿主与 Finder 扩展 `Info.plist` 均启用 `LSHasLocalizedDisplayName = true`，配置 `zh-Hans.lproj/InfoPlist.strings`（`快捷扩展`）与 `en.lproj/InfoPlist.strings`（`QuickExtensions`）。
 - **单一 Universal 通用单包**：移除打包脚本拆分 `arm64`/`x86_64` 逻辑，Release 固定构建 `arm64 + x86_64` 通用包（`QuickExtensions-<version>-universal.dmg` / `.zip`），并内置递归全量 Mach-O `lipo -archs` 校验门禁。
 
+## 新增交付：v0.7.1 顶栏同轴对齐修复与右键菜单收纳/展开双模式设置
+
+- **右键菜单显示方式显性化与全站同步**：新增 `ContextMenuDisplayStyle`（`收纳进快捷扩展` / `直接展开`），在「右键动作」「设置」「菜单预览」均提供实时持久化弹簧分段切换器，开启收纳后右键一级菜单仅展示「快捷扩展 ›」并保留完整多级分类嵌套。
+- **修复顶栏安全区错位与概览卡片截断**：为 `MainSettingsView` 补齐 `.ignoresSafeArea(.container, edges: .top)` 并监听 `NSTitlebarView` / `NSTitlebarContainerView` 保持红绿灯与顶栏元素严格同轴于 `centerY = 24 pt`；调整概览页「右键动作与 IDE」联动徽章位置避免标题截断。
+
 ### 未测场景与下一步
 
 - **未测场景**：下载安装 `Quick-Extensions-0.6.0-macos-universal.dmg` 后真机首次自动迁移旧配置、系统扩展开关激活与全量动作手测；Apple Developer ID 签名公证（未配置付费证书）。

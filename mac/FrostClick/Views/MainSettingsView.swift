@@ -58,6 +58,7 @@ struct MainSettingsView: View {
                     )
             }
         }
+        .ignoresSafeArea(.container, edges: .top)
         .animation(
             reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.22),
             value: activeToast?.id
@@ -65,7 +66,7 @@ struct MainSettingsView: View {
         .background(windowCanvasBackground)
         .sheet(isPresented: $showingTopBarPreview) {
             QuickSuiteThemedRoot(themeStore: themeStore) {
-                MenuPreviewSheetView(settings: state.settings)
+                MenuPreviewSheetView(state: state)
                     .background(WindowAppearanceSync(appearance: themeStore.nsAppearance))
             }
         }
@@ -118,7 +119,7 @@ struct MainSettingsView: View {
             .allowsHitTesting(false)
 
             HStack(spacing: 12) {
-                // Left safe margin for macOS traffic lights (x = 16..74)
+                // Left safe margin for macOS traffic lights (x = 16..76) coaxial at centerY = 24pt
                 HStack(spacing: 6) {
                     Image(systemName: "cursorarrow.click.2")
                         .font(.system(size: 13.5, weight: .medium))
@@ -128,7 +129,7 @@ struct MainSettingsView: View {
                         .foregroundStyle(tokens.text.opacity(0.90))
                         .lineLimit(1)
                 }
-                .padding(.leading, 78)
+                .padding(.leading, 88)
                 .allowsHitTesting(false)
 
                 Spacer(minLength: 16)

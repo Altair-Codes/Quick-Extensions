@@ -577,4 +577,21 @@ final class SettingsAndSafetyTests: XCTestCase {
         XCTAssertNil(reloaded.preferredColorScheme)
         XCTAssertEqual(reloaded.resolvedColorScheme(systemColorScheme: .light), .light)
     }
+
+    func testContextMenuDisplayStyleMapsCompactSubmenuBidirectionally() throws {
+        var general = GeneralSettings()
+        XCTAssertFalse(general.compactAllIntoSubmenu)
+        XCTAssertEqual(general.menuDisplayStyle, .expanded)
+
+        general.menuDisplayStyle = .nestedInBrand
+        XCTAssertTrue(general.compactAllIntoSubmenu)
+
+        let encoded = try JSONEncoder().encode(general)
+        let decoded = try JSONDecoder().decode(GeneralSettings.self, from: encoded)
+        XCTAssertEqual(decoded.menuDisplayStyle, .nestedInBrand)
+        XCTAssertTrue(decoded.compactAllIntoSubmenu)
+
+        general.menuDisplayStyle = .expanded
+        XCTAssertFalse(general.compactAllIntoSubmenu)
+    }
 }

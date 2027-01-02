@@ -163,16 +163,39 @@ rm -f "$ZIP_PATH" "$DMG_PATH" "$MANIFEST_PATH" "$SHA_FILE"
 echo "==> Creating ZIP for in-app auto-update ($ZIP_NAME)..."
 ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_PATH"
 
+run_hdiutil_with_retry() {
+  local label="$1"
+  shift
+  local attempt=1
+  local max_attempts=5
+  while true; do
+    if "$@"; then
+      return 0
+    fi
+    if [ "$attempt" -ge "$max_attempts" ]; then
+      echo "ERROR: ${label} failed after ${max_attempts} attempts." >&2
+      return 1
+    fi
+    local delay=$((attempt * 2))
+    echo "WARN: ${label} failed (attempt ${attempt}/${max_attempts}), retrying in ${delay}s..." >&2
+    sleep "$delay"
+    attempt=$((attempt + 1))
+  done
+}
+
 echo "==> Creating DMG installer ($DMG_NAME)..."
 ditto "$APP_BUNDLE" "$STAGE_DMG_DIR/${APP_NAME}.app"
 ln -s /Applications "$STAGE_DMG_DIR/Applications"
-hdiutil create \
+run_hdiutil_with_retry "hdiutil create" \
+  hdiutil create \
   -volname "${APP_NAME} ${VERSION}" \
   -srcfolder "$STAGE_DMG_DIR" \
   -ov \
   -format UDZO \
   "$DMG_PATH"
-hdiutil verify "$DMG_PATH"
+sync
+sleep 2
+run_hdiutil_with_retry "hdiutil verify" hdiutil verify "$DMG_PATH"
 
 ZIP_SHA256="$(shasum -a 256 "$ZIP_PATH" | awk '{print $1}')"
 DMG_SHA256="$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')"
